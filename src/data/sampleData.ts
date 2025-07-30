@@ -1,4 +1,4 @@
-// Sample data for the SCIB ERP system
+// Sample data for the GRD ERP system
 
 export interface Student {
   id: string;
@@ -79,7 +79,7 @@ export const sampleStudents: Student[] = [
     id: 'student-1',
     firstName: 'Emma',
     lastName: 'Rodriguez',
-    email: 'student@scib.edu',
+    email: 'student@grd.edu',
     grade: '10',
     dateOfBirth: '2008-05-15',
     address: '123 Oak Street, Springfield, IL 62701',
@@ -133,7 +133,7 @@ export const sampleStudents: Student[] = [
     id: 'student-2',
     firstName: 'James',
     lastName: 'Thompson',
-    email: 'james.thompson@scib.edu',
+    email: 'james.thompson@grd.edu',
     grade: '10',
     dateOfBirth: '2008-08-22',
     address: '456 Maple Avenue, Springfield, IL 62702',

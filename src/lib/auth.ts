@@ -19,52 +19,114 @@ export interface AuthState {
 export const sampleUsers: User[] = [
   {
     id: 'admin-1',
-    email: 'admin@example.com',
+    email: 'admin@grd.edu',
     name: 'Dr. Sarah Wilson',
     role: 'admin',
-    institution: 'Educational Institution',
+    institution: 'GRD Institute',
     isActive: true,
     createdAt: '2024-01-01T00:00:00Z'
   },
   {
     id: 'teacher-1',
-    email: 'teacher@example.com',
+    email: 'teacher@grd.edu',
     name: 'Mr. David Chen',
     role: 'teacher',
-    institution: 'Educational Institution',
+    institution: 'GRD Institute',
     isActive: true,
     createdAt: '2024-01-15T00:00:00Z'
   },
   {
     id: 'student-1',
-    email: 'student@example.com',
+    email: 'student@grd.edu',
     name: 'Emma Rodriguez',
     role: 'student',
-    institution: 'Educational Institution',
+    institution: 'GRD Institute',
     isActive: true,
     createdAt: '2024-02-01T00:00:00Z'
   },
   {
     id: 'parent-1',
-    email: 'parent@example.com',
+    email: 'parent@grd.edu',
     name: 'Maria Rodriguez',
     role: 'parent',
-    institution: 'Educational Institution',
+    institution: 'GRD Institute',
     isActive: true,
     createdAt: '2024-02-01T00:00:00Z'
   }
 ];
 
 class AuthService {
-  private storageKey = 'scib-erp-auth';
+  private storageKey = 'grd-erp-auth';
+  private usersKey = 'grd-erp-users';
+
+  constructor() {
+    // Initialize with sample users if no users exist
+    const users = this.getUsers();
+    if (users.length === 0) {
+      localStorage.setItem(this.usersKey, JSON.stringify(sampleUsers));
+    }
+  }
+
+  private getUsers(): User[] {
+    const stored = localStorage.getItem(this.usersKey);
+    return stored ? JSON.parse(stored) : [];
+  }
+
+  private saveUsers(users: User[]): void {
+    localStorage.setItem(this.usersKey, JSON.stringify(users));
+  }
+
+  signup(userData: {
+    email: string;
+    password: string;
+    name: string;
+    role: User['role'];
+    institution: string;
+  }): { success: boolean; user?: User; error?: string } {
+    const users = this.getUsers();
+    
+    // Check if user already exists
+    if (users.find(u => u.email === userData.email)) {
+      return { success: false, error: 'User with this email already exists' };
+    }
+
+    const newUser: User = {
+      id: `user-${Date.now()}`,
+      email: userData.email,
+      name: userData.name,
+      role: userData.role,
+      institution: userData.institution,
+      isActive: true,
+      createdAt: new Date().toISOString()
+    };
+
+    users.push(newUser);
+    this.saveUsers(users);
+
+    // Also store password (in real app, this would be hashed)
+    const passwords = JSON.parse(localStorage.getItem('grd-erp-passwords') || '{}');
+    passwords[userData.email] = userData.password;
+    localStorage.setItem('grd-erp-passwords', JSON.stringify(passwords));
+
+    this.setAuthState({ user: newUser, isAuthenticated: true, institution: newUser.institution });
+    return { success: true, user: newUser };
+  }
 
   login(email: string, password: string): User | null {
-    // Simple demo authentication - in real app, this would validate against backend
-    const user = sampleUsers.find(u => u.email === email);
-    if (user && password === 'demo123') {
+    const users = this.getUsers();
+    const user = users.find(u => u.email === email);
+    
+    if (!user) return null;
+
+    // Check password
+    const passwords = JSON.parse(localStorage.getItem('grd-erp-passwords') || '{}');
+    const storedPassword = passwords[email];
+    
+    if (storedPassword && storedPassword === password) {
       this.setAuthState({ user, isAuthenticated: true, institution: user.institution });
       return user;
     }
+    
     return null;
   }
 

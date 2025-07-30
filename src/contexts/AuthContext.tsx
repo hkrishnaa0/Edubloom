@@ -5,6 +5,13 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => boolean;
+  signup: (userData: {
+    email: string;
+    password: string;
+    name: string;
+    role: User['role'];
+    institution: string;
+  }) => { success: boolean; error?: string };
   logout: () => void;
   loading: boolean;
 }
@@ -41,6 +48,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return false;
   };
 
+  const signup = (userData: {
+    email: string;
+    password: string;
+    name: string;
+    role: User['role'];
+    institution: string;
+  }) => {
+    const result = authService.signup(userData);
+    if (result.success && result.user) {
+      setUser(result.user);
+      return { success: true };
+    }
+    return { success: false, error: result.error };
+  };
+
   const logout = () => {
     authService.logout();
     setUser(null);
@@ -50,6 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user,
     isAuthenticated: !!user,
     login,
+    signup,
     logout,
     loading
   };

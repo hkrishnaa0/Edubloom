@@ -4,58 +4,71 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { GraduationCap, User, Lock, Building } from 'lucide-react';
+import { GraduationCap, User, Lock, Building, Mail, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import { sampleUsers } from '@/lib/auth';
+
+type FormMode = 'login' | 'signup';
 
 export const LoginForm = () => {
+  const [mode, setMode] = useState<FormMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [selectedRole, setSelectedRole] = useState('');
-  const { login } = useAuth();
+  const [name, setName] = useState('');
+  const [role, setRole] = useState<'admin' | 'teacher' | 'student' | 'parent'>('student');
+  const [institution, setInstitution] = useState('GRD Institute');
+  const { login, signup } = useAuth();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!email || !password) {
       toast({
         title: "Missing Information",
-        description: "Please enter both email and password.",
+        description: "Please fill in all required fields.",
         variant: "destructive"
       });
       return;
     }
 
-    const success = login(email, password);
-    if (success) {
-      toast({
-        title: "Welcome to SCIB ERP",
-        description: "Login successful!",
-        variant: "default"
-      });
-    } else {
-      toast({
-        title: "Login Failed",
-        description: "Invalid email or password. Try demo123 as password.",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleQuickLogin = (userEmail: string) => {
-    setEmail(userEmail);
-    setPassword('demo123');
-    setTimeout(() => {
-      const success = login(userEmail, 'demo123');
+    if (mode === 'login') {
+      const success = login(email, password);
       if (success) {
         toast({
-          title: "Welcome to SCIB ERP",
-          description: "Quick login successful!",
-          variant: "default"
+          title: "Welcome to GRD ERP",
+          description: "Login successful!",
+        });
+      } else {
+        toast({
+          title: "Login Failed",
+          description: "Invalid email or password.",
+          variant: "destructive"
         });
       }
-    }, 100);
+    } else {
+      if (!name) {
+        toast({
+          title: "Missing Information",
+          description: "Please enter your full name.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const result = signup({ email, password, name, role, institution });
+      if (result.success) {
+        toast({
+          title: "Account Created",
+          description: "Welcome to GRD ERP!",
+        });
+      } else {
+        toast({
+          title: "Signup Failed",
+          description: result.error || "An error occurred.",
+          variant: "destructive"
+        });
+      }
+    }
   };
 
   return (
@@ -68,24 +81,46 @@ export const LoginForm = () => {
               <GraduationCap size={48} />
             </div>
           </div>
-          <h1 className="text-3xl font-bold mb-2">SCIB ERP</h1>
+          <h1 className="text-3xl font-bold mb-2">GRD ERP</h1>
           <p className="text-white/90">Educational Resource Planning System</p>
         </div>
 
-        {/* Login Card */}
+        {/* Login/Signup Card */}
         <Card className="border-0 shadow-xl">
           <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-semibold">Sign In</CardTitle>
+            <CardTitle className="text-2xl font-semibold">
+              {mode === 'login' ? 'Sign In' : 'Create Account'}
+            </CardTitle>
             <CardDescription>
-              Enter your credentials to access the system
+              {mode === 'login' 
+                ? 'Enter your credentials to access the system'
+                : 'Register for a new account'
+              }
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {mode === 'signup' && (
+                <div className="space-y-2">
+                  <Label htmlFor="name">Full Name</Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="name"
+                      type="text"
+                      placeholder="Enter your full name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <div className="relative">
-                  <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
@@ -112,10 +147,62 @@ export const LoginForm = () => {
                 </div>
               </div>
 
+              {mode === 'signup' && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="role">Role</Label>
+                    <Select value={role} onValueChange={(value: any) => setRole(value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select your role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="student">Student</SelectItem>
+                        <SelectItem value="teacher">Teacher</SelectItem>
+                        <SelectItem value="parent">Parent</SelectItem>
+                        <SelectItem value="admin">Administrator</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="institution">Institution</Label>
+                    <div className="relative">
+                      <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="institution"
+                        type="text"
+                        placeholder="Enter your institution"
+                        value={institution}
+                        onChange={(e) => setInstitution(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
               <Button type="submit" className="w-full">
-                Sign In
+                {mode === 'login' ? 'Sign In' : 'Create Account'}
               </Button>
             </form>
+
+            <div className="mt-4 text-center">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setMode(mode === 'login' ? 'signup' : 'login');
+                  setEmail('');
+                  setPassword('');
+                  setName('');
+                }}
+                className="text-sm"
+              >
+                {mode === 'login' 
+                  ? "Don't have an account? Sign up"
+                  : "Already have an account? Sign in"
+                }
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
