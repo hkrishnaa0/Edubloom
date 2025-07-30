@@ -116,51 +116,6 @@ export const LoginForm = () => {
                 Sign In
               </Button>
             </form>
-
-            {/* Quick Login Demo */}
-            <div className="mt-6">
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">
-                    Demo Accounts
-                  </span>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-2 mt-4">
-                {sampleUsers.map((user) => (
-                  <Button
-                    key={user.id}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleQuickLogin(user.email)}
-                    className="text-xs"
-                  >
-                    {user.role}
-                  </Button>
-                ))}
-              </div>
-              
-              <p className="text-xs text-muted-foreground mt-2 text-center">
-                Password: demo123
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Institution Info */}
-        <Card className="border-0 bg-white/10 text-white">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <Building className="h-5 w-5" />
-              <div>
-                <p className="font-medium">SCIB Academy</p>
-                <p className="text-sm text-white/80">Springfield Campus</p>
-              </div>
-            </div>
           </CardContent>
         </Card>
       </div>

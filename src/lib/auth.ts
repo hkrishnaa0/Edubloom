@@ -19,37 +19,37 @@ export interface AuthState {
 export const sampleUsers: User[] = [
   {
     id: 'admin-1',
-    email: 'admin@scib.edu',
+    email: 'admin@example.com',
     name: 'Dr. Sarah Wilson',
     role: 'admin',
-    institution: 'SCIB Academy',
+    institution: 'Educational Institution',
     isActive: true,
     createdAt: '2024-01-01T00:00:00Z'
   },
   {
     id: 'teacher-1',
-    email: 'teacher@scib.edu',
+    email: 'teacher@example.com',
     name: 'Mr. David Chen',
     role: 'teacher',
-    institution: 'SCIB Academy',
+    institution: 'Educational Institution',
     isActive: true,
     createdAt: '2024-01-15T00:00:00Z'
   },
   {
     id: 'student-1',
-    email: 'student@scib.edu',
+    email: 'student@example.com',
     name: 'Emma Rodriguez',
     role: 'student',
-    institution: 'SCIB Academy',
+    institution: 'Educational Institution',
     isActive: true,
     createdAt: '2024-02-01T00:00:00Z'
   },
   {
     id: 'parent-1',
-    email: 'parent@scib.edu',
+    email: 'parent@example.com',
     name: 'Maria Rodriguez',
     role: 'parent',
-    institution: 'SCIB Academy',
+    institution: 'Educational Institution',
     isActive: true,
     createdAt: '2024-02-01T00:00:00Z'
   }
