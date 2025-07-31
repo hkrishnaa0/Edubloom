@@ -19,7 +19,7 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['Inter', 'system-ui', 'sans-serif'],
+				sans: ['Exo-2', 'system-ui', 'sans-serif'],
 			},
 			colors: {
 				border: 'hsl(var(--border))',
@@ -73,12 +73,25 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
+				},
+				// Edubloom specific colors
+				edubloom: {
+					primary: 'hsl(var(--edubloom-primary))',
+					secondary: 'hsl(var(--edubloom-secondary))',
+					accent: 'hsl(var(--edubloom-accent))',
+					success: 'hsl(var(--edubloom-success))',
+					warning: 'hsl(var(--edubloom-warning))',
+					info: 'hsl(var(--edubloom-info))',
+					light: 'hsl(var(--edubloom-light))',
+					dark: 'hsl(var(--edubloom-dark))',
+					gradient: 'hsl(var(--edubloom-gradient))'
 				}
 			},
 			backgroundImage: {
 				'gradient-primary': 'var(--gradient-primary)',
 				'gradient-secondary': 'var(--gradient-secondary)',
-				'gradient-accent': 'var(--gradient-accent)'
+				'gradient-accent': 'var(--gradient-accent)',
+				'gradient-edubloom': 'var(--gradient-edubloom)'
 			},
 			borderRadius: {
 				lg: 'var(--radius)',

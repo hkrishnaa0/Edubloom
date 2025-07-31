@@ -1,119 +1,400 @@
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800&display=swap');
+
+/* Edubloom Design System */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* SCIB ERP Design System - Educational Platform Theme
-All colors MUST be HSL. Educational color palette with blues and greens.
-*/
+/* Custom CSS Variables */
+:root {
+  /* HSL Color Palette */
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  
+  /* Card Colors */
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  
+  /* Popover Colors */
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  
+  /* Primary Colors - Purple/Blue Theme */
+  --primary: 262.1 83.3% 57.8%;
+  --primary-foreground: 210 40% 98%;
+  
+  /* Secondary Colors */
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  
+  /* Muted Colors */
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  
+  /* Accent Colors */
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  
+  /* Destructive Colors */
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  
+  /* Success Colors */
+  --success: 142.1 76.2% 36.3%;
+  --success-foreground: 355.7 100% 97.3%;
+  
+  /* Warning Colors */
+  --warning: 38 92% 50%;
+  --warning-foreground: 48 96% 89%;
+  
+  /* Border Colors */
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 262.1 83.3% 57.8%;
+  
+  /* Sidebar Colors */
+  --sidebar: 222.2 84% 4.9%;
+  --sidebar-foreground: 210 40% 98%;
+  --sidebar-border: 217.2 32.6% 17.5%;
+  --sidebar-accent: 217.2 32.6% 17.5%;
+  --sidebar-accent-foreground: 210 40% 98%;
+  --sidebar-primary: 262.1 83.3% 57.8%;
+  --sidebar-primary-foreground: 210 40% 98%;
+  
+  /* Radius */
+  --radius: 0.5rem;
+}
 
-@layer base {
-  :root {
-    /* Educational Background Colors */
-    --background: 210 20% 98%;
-    --foreground: 215 25% 15%;
+/* Dark Theme (Default) */
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 262.1 83.3% 57.8%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 262.1 83.3% 57.8%;
+  --sidebar: 222.2 84% 4.9%;
+  --sidebar-foreground: 210 40% 98%;
+  --sidebar-border: 217.2 32.6% 17.5%;
+  --sidebar-accent: 217.2 32.6% 17.5%;
+  --sidebar-accent-foreground: 210 40% 98%;
+  --sidebar-primary: 262.1 83.3% 57.8%;
+  --sidebar-primary-foreground: 210 40% 98%;
+}
 
-    /* Card & Surface Colors */
-    --card: 0 0% 100%;
-    --card-foreground: 215 25% 15%;
+/* Light Theme */
+.light {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 262.1 83.3% 57.8%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222.2 84% 4.9%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 84% 4.9%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 262.1 83.3% 57.8%;
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 222.2 84% 4.9%;
+  --sidebar-border: 214.3 31.8% 91.4%;
+  --sidebar-accent: 210 40% 96.1%;
+  --sidebar-accent-foreground: 222.2 84% 4.9%;
+  --sidebar-primary: 262.1 83.3% 57.8%;
+  --sidebar-primary-foreground: 210 40% 98%;
+}
 
-    /* Popover Colors */
-    --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 15%;
+/* Base Styles */
+* {
+  border-color: hsl(var(--border));
+}
 
-    /* Primary Educational Blue */
-    --primary: 210 90% 45%;
-    --primary-foreground: 0 0% 98%;
-    --primary-hover: 210 90% 40%;
+body {
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  font-family: 'Exo 2', sans-serif;
+}
 
-    /* Secondary Success Green */
-    --secondary: 142 65% 85%;
-    --secondary-foreground: 142 65% 25%;
+/* Mobile-First Responsive Utilities */
+@layer utilities {
+  /* Mobile-specific spacing */
+  .mobile-p-2 { padding: 0.5rem; }
+  .mobile-p-4 { padding: 1rem; }
+  .mobile-p-6 { padding: 1.5rem; }
+  
+  /* Mobile-specific margins */
+  .mobile-m-2 { margin: 0.5rem; }
+  .mobile-m-4 { margin: 1rem; }
+  .mobile-m-6 { margin: 1.5rem; }
+  
+  /* Mobile-specific text sizes */
+  .mobile-text-xs { font-size: 0.75rem; line-height: 1rem; }
+  .mobile-text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+  .mobile-text-base { font-size: 1rem; line-height: 1.5rem; }
+  .mobile-text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+  .mobile-text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+  .mobile-text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  
+  /* Mobile-specific grid */
+  .mobile-grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+  .mobile-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  
+  /* Mobile-specific flex */
+  .mobile-flex-col { flex-direction: column; }
+  .mobile-flex-row { flex-direction: row; }
+  .mobile-items-start { align-items: flex-start; }
+  .mobile-items-center { align-items: center; }
+  .mobile-justify-start { justify-content: flex-start; }
+  .mobile-justify-center { justify-content: center; }
+  .mobile-justify-between { justify-content: space-between; }
+  
+  /* Mobile-specific gaps */
+  .mobile-gap-2 { gap: 0.5rem; }
+  .mobile-gap-4 { gap: 1rem; }
+  .mobile-gap-6 { gap: 1.5rem; }
+  
+  /* Mobile-specific widths */
+  .mobile-w-full { width: 100%; }
+  .mobile-w-auto { width: auto; }
+  
+  /* Mobile-specific heights */
+  .mobile-h-auto { height: auto; }
+  .mobile-min-h-screen { min-height: 100vh; }
+  
+  /* Mobile-specific overflow */
+  .mobile-overflow-hidden { overflow: hidden; }
+  .mobile-overflow-auto { overflow: auto; }
+  
+  /* Mobile-specific position */
+  .mobile-relative { position: relative; }
+  .mobile-absolute { position: absolute; }
+  .mobile-fixed { position: fixed; }
+  
+  /* Mobile-specific z-index */
+  .mobile-z-10 { z-index: 10; }
+  .mobile-z-20 { z-index: 20; }
+  .mobile-z-30 { z-index: 30; }
+  .mobile-z-40 { z-index: 40; }
+  .mobile-z-50 { z-index: 50; }
+}
 
-    /* Muted Educational Gray */
-    --muted: 210 20% 95%;
-    --muted-foreground: 215 15% 50%;
+/* Responsive Breakpoints */
+@media (min-width: 640px) {
+  .sm\:mobile-p-2 { padding: 0.5rem; }
+  .sm\:mobile-p-4 { padding: 1rem; }
+  .sm\:mobile-p-6 { padding: 1.5rem; }
+  .sm\:mobile-text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+  .sm\:mobile-text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+  .sm\:mobile-text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  .sm\:mobile-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sm\:mobile-grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sm\:mobile-flex-row { flex-direction: row; }
+  .sm\:mobile-items-center { align-items: center; }
+  .sm\:mobile-justify-between { justify-content: space-between; }
+}
 
-    /* Accent Learning Purple */
-    --accent: 250 65% 92%;
-    --accent-foreground: 250 65% 35%;
+@media (min-width: 768px) {
+  .md\:mobile-p-6 { padding: 1.5rem; }
+  .md\:mobile-text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+  .md\:mobile-text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  .md\:mobile-grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .md\:mobile-grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
-    /* Alert Colors */
-    --destructive: 0 75% 55%;
-    --destructive-foreground: 0 0% 98%;
-    --warning: 35 85% 55%;
-    --warning-foreground: 35 85% 15%;
-    --success: 142 65% 45%;
-    --success-foreground: 0 0% 98%;
+@media (min-width: 1024px) {
+  .lg\:mobile-p-6 { padding: 1.5rem; }
+  .lg\:mobile-text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  .lg\:mobile-grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lg\:mobile-grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 
-    /* Border & Input */
-    --border: 210 20% 88%;
-    --input: 210 20% 92%;
-    --ring: 210 90% 45%;
+@media (min-width: 1280px) {
+  .xl\:mobile-grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .xl\:mobile-grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 
-    /* Radius */
-    --radius: 0.75rem;
+/* Custom Gradients */
+.gradient-primary {
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(262.1 83.3% 67.8%) 100%);
+}
 
-    /* Educational Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(210 90% 45%), hsl(220 85% 55%));
-    --gradient-secondary: linear-gradient(135deg, hsl(142 65% 45%), hsl(152 65% 55%));
-    --gradient-accent: linear-gradient(135deg, hsl(250 65% 55%), hsl(260 65% 65%));
+.gradient-secondary {
+  background: linear-gradient(135deg, hsl(var(--secondary)) 0%, hsl(217.2 32.6% 27.5%) 100%);
+}
 
-    /* Sidebar Educational Theme */
-    --sidebar-background: 215 25% 15%;
-    --sidebar-foreground: 210 20% 90%;
-    --sidebar-primary: 210 90% 45%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 215 25% 20%;
-    --sidebar-accent-foreground: 210 20% 85%;
-    --sidebar-border: 215 25% 25%;
-    --sidebar-ring: 210 90% 45%;
-  }
+.gradient-accent {
+  background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(217.2 32.6% 27.5%) 100%);
+}
 
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+/* Custom Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+@keyframes slideIn {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+.animate-slide-in {
+  animation: slideIn 0.3s ease-out;
+}
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+.animate-pulse-slow {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+}
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground));
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--foreground));
+}
+
+/* Focus Styles */
+.focus-visible:focus {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Selection Styles */
+::selection {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+/* Print Styles */
+@media print {
+  .no-print {
+    display: none !important;
   }
 }
 
-@layer base {
-  * {
-    @apply border-border;
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  :root {
+    --border: 0 0% 100%;
+    --input: 0 0% 100%;
   }
+}
 
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Mobile-specific improvements */
+@media (max-width: 768px) {
+  /* Improve touch targets */
+  button, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Improve text readability */
   body {
-    @apply bg-background text-foreground;
+    font-size: 16px; /* Prevent zoom on iOS */
+  }
+  
+  /* Improve form elements */
+  input, select, textarea {
+    font-size: 16px; /* Prevent zoom on iOS */
+  }
+  
+  /* Improve spacing for mobile */
+  .mobile-container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  
+  /* Improve card layouts */
+  .mobile-card {
+    margin-bottom: 1rem;
+  }
+  
+  /* Improve table responsiveness */
+  .mobile-table {
+    font-size: 0.875rem;
+  }
+  
+  /* Improve dialog responsiveness */
+  .mobile-dialog {
+    margin: 1rem;
+    max-width: calc(100vw - 2rem);
+  }
+  
+  /* Improve navigation responsiveness */
+  .mobile-nav {
+    padding: 0.5rem;
+  }
+  
+  /* Improve button responsiveness */
+  .mobile-button {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+  }
+  
+  /* Improve grid responsiveness */
+  .mobile-grid {
+    gap: 0.75rem;
+  }
+  
+  /* Improve text responsiveness */
+  .mobile-text-responsive {
+    font-size: clamp(0.875rem, 2.5vw, 1rem);
+  }
+  
+  /* Improve heading responsiveness */
+  .mobile-heading-responsive {
+    font-size: clamp(1.25rem, 4vw, 1.5rem);
   }
 }

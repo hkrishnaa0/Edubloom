@@ -35,7 +35,7 @@ export const LoginForm = () => {
       const success = login(email, password);
       if (success) {
         toast({
-          title: "Welcome to GRD ERP",
+          title: "Welcome to Edubloom",
           description: "Login successful!",
         });
       } else {
@@ -59,7 +59,7 @@ export const LoginForm = () => {
       if (result.success) {
         toast({
           title: "Account Created",
-          description: "Welcome to GRD ERP!",
+          description: "Welcome to Edubloom!",
         });
       } else {
         toast({
@@ -81,7 +81,7 @@ export const LoginForm = () => {
               <GraduationCap size={48} />
             </div>
           </div>
-          <h1 className="text-3xl font-bold mb-2">GRD ERP</h1>
+          <h1 className="text-3xl font-bold mb-2">Edubloom</h1>
           <p className="text-white/90">Educational Resource Planning System</p>
         </div>
 
