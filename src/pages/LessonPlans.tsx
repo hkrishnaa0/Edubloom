@@ -469,9 +469,9 @@ export const LessonPlans: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 p-3 md:space-y-6 md:p-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
           <h1 className="text-2xl font-bold">{language === 'en' ? 'Lesson Plans' : 'பாட திட்டங்கள்'}</h1>
           <p className="text-muted-foreground">
@@ -480,12 +480,12 @@ export const LessonPlans: React.FC = () => {
         </div>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
-            <Button disabled={isLoading}>
+            <Button disabled={isLoading} className="w-full sm:w-auto">
               {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
               {language === 'en' ? 'Create Lesson Plan' : 'பாட திட்டத்தை உருவாக்கவும்'}
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+          <DialogContent className="max-w-full w-full sm:max-w-4xl max-h-[90vh] overflow-hidden">
             <DialogHeader>
               <DialogTitle>{language === 'en' ? 'Create New Lesson Plan' : 'புதிய பாட திட்டத்தை உருவாக்கவும்'}</DialogTitle>
               <DialogDescription>
@@ -512,7 +512,7 @@ export const LessonPlans: React.FC = () => {
           <CardTitle>{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">
             <div className="space-y-2">
               <Label htmlFor="search">{language === 'en' ? 'Search Plans' : 'திட்டங்களைத் தேடுங்கள்'}</Label>
               <div className="relative">
@@ -577,7 +577,7 @@ export const LessonPlans: React.FC = () => {
       </Card>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{language === 'en' ? 'Total Plans' : 'மொத்த திட்டங்கள்'}</CardTitle>
@@ -656,69 +656,71 @@ export const LessonPlans: React.FC = () => {
               <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{language === 'en' ? 'Title' : 'தலைப்பு'}</TableHead>
-                  <TableHead>{language === 'en' ? 'Subject' : 'பாடம்'}</TableHead>
-                  <TableHead>{language === 'en' ? 'Grade' : 'தரம்'}</TableHead>
-                  <TableHead>{language === 'en' ? 'Date' : 'தேதி'}</TableHead>
-                  <TableHead>{language === 'en' ? 'Status' : 'நிலை'}</TableHead>
-                  <TableHead className="text-right">{language === 'en' ? 'Actions' : 'செயல்கள்'}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredPlans.map((plan) => (
-                  <TableRow key={plan.id}>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium">{plan.title}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {language === 'en' ? 'By' : 'மூலம்'} {plan.teacherName}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{plan.subject}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{language === 'en' ? 'Grade' : 'தரம்'} {plan.grade}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="text-sm text-muted-foreground">
-                        {new Date(plan.date).toLocaleDateString()}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge className={getStatusColor(plan.status)}>
-                        {getStatusLabel(plan.status)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleEdit(plan)}
-                          disabled={isLoading}
-                        >
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDelete(plan)}
-                          className="text-destructive hover:text-destructive"
-                          disabled={isLoading}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{language === 'en' ? 'Title' : 'தலைப்பு'}</TableHead>
+                    <TableHead>{language === 'en' ? 'Subject' : 'பாடம்'}</TableHead>
+                    <TableHead>{language === 'en' ? 'Grade' : 'தரம்'}</TableHead>
+                    <TableHead>{language === 'en' ? 'Date' : 'தேதி'}</TableHead>
+                    <TableHead>{language === 'en' ? 'Status' : 'நிலை'}</TableHead>
+                    <TableHead className="text-right">{language === 'en' ? 'Actions' : 'செயல்கள்'}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {filteredPlans.map((plan) => (
+                    <TableRow key={plan.id}>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">{plan.title}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {language === 'en' ? 'By' : 'மூலம்'} {plan.teacherName}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">{plan.subject}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{language === 'en' ? 'Grade' : 'தரம்'} {plan.grade}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm text-muted-foreground">
+                          {new Date(plan.date).toLocaleDateString()}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={getStatusColor(plan.status)}>
+                          {getStatusLabel(plan.status)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleEdit(plan)}
+                            disabled={isLoading}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDelete(plan)}
+                            className="text-destructive hover:text-destructive"
+                            disabled={isLoading}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
 
           {!isLoading && filteredPlans.length === 0 && (
@@ -742,7 +744,7 @@ export const LessonPlans: React.FC = () => {
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+        <DialogContent className="max-w-full w-full sm:max-w-4xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle>{language === 'en' ? 'Edit Lesson Plan' : 'பாட திட்டத்தைத் திருத்தவும்'}</DialogTitle>
             <DialogDescription>

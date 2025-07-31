@@ -112,13 +112,13 @@ export const Gallery: React.FC = () => {
       },
       {
         id: '4',
-        title: 'Sports Day Celebration',
-        description: 'Annual sports day with various athletic competitions',
-        imageUrl: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop',
-        category: 'events',
-        uploadedBy: 'Physical Education',
+        title: 'Robotics Club Showcase',
+        description: 'Students presenting their robotics projects and innovations',
+        imageUrl: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&h=300&fit=crop',
+        category: 'activities',
+        uploadedBy: 'Robotics Coach',
         uploadedAt: '2024-01-12T16:45:00Z',
-        tags: ['sports', 'athletics', 'competition']
+        tags: ['robotics', 'technology', 'innovation']
       },
       {
         id: '5',
@@ -257,16 +257,16 @@ export const Gallery: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 p-3 md:space-y-6 md:p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
           <h1 className="text-2xl font-bold">{language === 'en' ? 'Gallery' : 'படக்காட்சி'}</h1>
           <p className="text-muted-foreground">
             {language === 'en' ? 'Browse and manage school photos' : 'பள்ளி புகைப்படங்களை உலாவி நிர்வகிக்கவும்'}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button
             variant="ghost"
             size="icon"
@@ -274,22 +274,22 @@ export const Gallery: React.FC = () => {
               setIsTTSEnabled(!isTTSEnabled);
               speakText(language === 'en' ? 
                 (isTTSEnabled ? 'Text to speech disabled' : 'Text to speech enabled') :
-                (isTTSEnabled ? 'உரை முதல் பேச்சு முடக்கப்பட்டது' : 'உரை முதல் பேச்சு இயக்கப்பட்டது')
+                (isTTSEnabled ? 'உரை முத்தல் பேச்சு முடக்கப்பட்டது' : 'உரை முத்தல் பேச்சு இயக்கப்பட்டது')
               );
             }}
             className={isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}
-            aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
+            aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முத்தல் பேச்சை மாற்று'}
           >
             <Volume2 className="h-4 w-4" />
           </Button>
           <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
             <DialogTrigger asChild>
-              <Button disabled={isLoading}>
+              <Button disabled={isLoading} className="w-full sm:w-auto">
                 {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
                 {language === 'en' ? 'Upload Image' : 'படத்தை பதிவேற்றவும்'}
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-full w-full sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>{language === 'en' ? 'Upload New Image' : 'புதிய படத்தை பதிவேற்றவும்'}</DialogTitle>
                 <DialogDescription>
@@ -361,7 +361,7 @@ export const Gallery: React.FC = () => {
           <CardTitle>{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-4">
             <div className="space-y-2">
               <Label htmlFor="search">{language === 'en' ? 'Search Images' : 'படங்களைத் தேடுங்கள்'}</Label>
               <div className="relative">
@@ -412,7 +412,7 @@ export const Gallery: React.FC = () => {
       </Card>
 
       {/* Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{language === 'en' ? 'Total Images' : 'மொத்த படங்கள்'}</CardTitle>
@@ -552,7 +552,7 @@ export const Gallery: React.FC = () => {
                 <p className="text-sm">
                   {searchTerm || selectedCategory !== 'all'
                     ? (language === 'en' ? 'Try adjusting your search or filters' : 'உங்கள் தேடல் அல்லது வடிப்பான்களை சரிசெய்ய முயற்சிக்கவும்')
-                    : (language === 'en' ? 'No images have been uploaded yet' : 'இன்னும் படங்கள் எதுவும் பதிவேற்றப்படவில்லை')
+                    : (language === 'en' ? 'No images have been uploaded yet' : 'இன்னும் படங்கள் பதிவேற்றப்படவில்லை')
                   }
                 </p>
               </div>
@@ -563,7 +563,7 @@ export const Gallery: React.FC = () => {
 
       {/* View Image Dialog */}
       <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-w-full w-full sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>{selectedItem?.title}</DialogTitle>
             <DialogDescription>{selectedItem?.description}</DialogDescription>

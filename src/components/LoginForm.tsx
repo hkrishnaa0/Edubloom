@@ -4,8 +4,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { GraduationCap, User, Lock, Building, Mail, Users } from 'lucide-react';
+import { GraduationCap, User, Lock, Building, Mail, Users, Globe } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
 
 type FormMode = 'login' | 'signup';
@@ -18,14 +19,15 @@ export const LoginForm = () => {
   const [role, setRole] = useState<'admin' | 'teacher' | 'student' | 'parent'>('student');
   const [institution, setInstitution] = useState('GRD Institute');
   const { login, signup } = useAuth();
+  const { language, setLanguage, t, speakText } = useLanguage();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!email || !password) {
       toast({
-        title: "Missing Information",
-        description: "Please fill in all required fields.",
+        title: t('error'),
+        description: t('required'),
         variant: "destructive"
       });
       return;
@@ -34,22 +36,23 @@ export const LoginForm = () => {
     if (mode === 'login') {
       const success = login(email, password);
       if (success) {
+        speakText(t('welcomeBack'));
         toast({
-          title: "Welcome to Edubloom",
-          description: "Login successful!",
+          title: "Edubloom",
+          description: t('welcomeBack'),
         });
       } else {
         toast({
-          title: "Login Failed",
-          description: "Invalid email or password.",
+          title: t('error'),
+          description: t('invalidEmail'),
           variant: "destructive"
         });
       }
     } else {
       if (!name) {
         toast({
-          title: "Missing Information",
-          description: "Please enter your full name.",
+          title: t('error'),
+          description: t('required'),
           variant: "destructive"
         });
         return;
@@ -57,23 +60,45 @@ export const LoginForm = () => {
 
       const result = signup({ email, password, name, role, institution });
       if (result.success) {
+        speakText(t('welcomeBack'));
         toast({
-          title: "Account Created",
-          description: "Welcome to Edubloom!",
+          title: "Edubloom",
+          description: t('welcomeBack'),
         });
       } else {
         toast({
-          title: "Signup Failed",
-          description: result.error || "An error occurred.",
+          title: t('error'),
+          description: result.error || t('error'),
           variant: "destructive"
         });
       }
     }
   };
 
+  const handleLanguageChange = (newLanguage: string) => {
+    setLanguage(newLanguage);
+    speakText(newLanguage === 'en' ? t('languageChangedToEnglish') : t('languageChangedToTamil'));
+  };
+
   return (
     <div className="min-h-screen bg-gradient-primary flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
+        {/* Language Selector */}
+        <div className="flex justify-end">
+          <div className="flex items-center gap-2 bg-white/10 rounded-lg p-2">
+            <Globe className="h-4 w-4 text-white" />
+            <Select value={language} onValueChange={handleLanguageChange}>
+              <SelectTrigger className="w-20 h-8 bg-transparent border-white/20 text-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="en">EN</SelectItem>
+                <SelectItem value="ta">தமிழ்</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         {/* Logo and Header */}
         <div className="text-center text-white">
           <div className="flex justify-center mb-4">
@@ -82,19 +107,33 @@ export const LoginForm = () => {
             </div>
           </div>
           <h1 className="text-3xl font-bold mb-2">Edubloom</h1>
-          <p className="text-white/90">Educational Resource Planning System</p>
+          <p className="text-white/90">
+            {language === 'en' 
+              ? 'Educational Resource Planning System'
+              : 'கல்வி வள மேலாண்மை அமைப்பு'
+            }
+          </p>
         </div>
 
         {/* Login/Signup Card */}
         <Card className="border-0 shadow-xl">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-semibold">
-              {mode === 'login' ? 'Sign In' : 'Create Account'}
+              {mode === 'login' 
+                ? (language === 'en' ? 'Sign In' : 'உள்நுழைக')
+                : (language === 'en' ? 'Create Account' : 'கணக்கை உருவாக்கு')
+              }
             </CardTitle>
             <CardDescription>
               {mode === 'login' 
-                ? 'Enter your credentials to access the system'
-                : 'Register for a new account'
+                ? (language === 'en' 
+                    ? 'Enter your credentials to access the system'
+                    : 'அமைப்பை அணுக உங்கள் விவரங்களை உள்ளிடவும்'
+                  )
+                : (language === 'en' 
+                    ? 'Register for a new account'
+                    : 'புதிய கணக்கிற்கு பதிவு செய்யவும்'
+                  )
               }
             </CardDescription>
           </CardHeader>
@@ -102,13 +141,13 @@ export const LoginForm = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === 'signup' && (
                 <div className="space-y-2">
-                  <Label htmlFor="name">Full Name</Label>
+                  <Label htmlFor="name">{t('name')}</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="name"
                       type="text"
-                      placeholder="Enter your full name"
+                      placeholder={language === 'en' ? "Enter your full name" : "உங்கள் முழு பெயரை உள்ளிடவும்"}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="pl-10"
@@ -118,13 +157,13 @@ export const LoginForm = () => {
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t('email')}</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
-                    placeholder="Enter your email"
+                    placeholder={language === 'en' ? "Enter your email" : "உங்கள் மின்னஞ்சலை உள்ளிடவும்"}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-10"
@@ -133,13 +172,13 @@ export const LoginForm = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t('password')}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="password"
                     type="password"
-                    placeholder="Enter your password"
+                    placeholder={language === 'en' ? "Enter your password" : "உங்கள் கடவுச்சொல்லை உள்ளிடவும்"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="pl-10"
@@ -150,28 +189,28 @@ export const LoginForm = () => {
               {mode === 'signup' && (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="role">Role</Label>
+                    <Label htmlFor="role">{t('role')}</Label>
                     <Select value={role} onValueChange={(value: any) => setRole(value)}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select your role" />
+                        <SelectValue placeholder={language === 'en' ? "Select your role" : "உங்கள் பங்கைத் தேர்ந்தெடுக்கவும்"} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="student">Student</SelectItem>
-                        <SelectItem value="teacher">Teacher</SelectItem>
-                        <SelectItem value="parent">Parent</SelectItem>
-                        <SelectItem value="admin">Administrator</SelectItem>
+                        <SelectItem value="student">{t('student')}</SelectItem>
+                        <SelectItem value="teacher">{t('teacher')}</SelectItem>
+                        <SelectItem value="parent">{t('parent')}</SelectItem>
+                        <SelectItem value="admin">{t('admin')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="institution">Institution</Label>
+                    <Label htmlFor="institution">{t('institution')}</Label>
                     <div className="relative">
                       <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="institution"
                         type="text"
-                        placeholder="Enter your institution"
+                        placeholder={language === 'en' ? "Enter your institution" : "உங்கள் நிறுவனத்தை உள்ளிடவும்"}
                         value={institution}
                         onChange={(e) => setInstitution(e.target.value)}
                         className="pl-10"
@@ -182,7 +221,10 @@ export const LoginForm = () => {
               )}
 
               <Button type="submit" className="w-full">
-                {mode === 'login' ? 'Sign In' : 'Create Account'}
+                {mode === 'login' 
+                  ? (language === 'en' ? 'Sign In' : 'உள்நுழைக')
+                  : (language === 'en' ? 'Create Account' : 'கணக்கை உருவாக்கு')
+                }
               </Button>
             </form>
 
@@ -198,8 +240,14 @@ export const LoginForm = () => {
                 className="text-sm"
               >
                 {mode === 'login' 
-                  ? "Don't have an account? Sign up"
-                  : "Already have an account? Sign in"
+                  ? (language === 'en' 
+                      ? "Don't have an account? Sign up"
+                      : "கணக்கு இல்லையா? பதிவு செய்யவும்"
+                    )
+                  : (language === 'en' 
+                      ? "Already have an account? Sign in"
+                      : "ஏற்கனவே கணக்கு உள்ளதா? உள்நுழையவும்"
+                    )
                 }
               </Button>
             </div>

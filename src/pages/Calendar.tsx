@@ -335,9 +335,9 @@ export const Calendar: React.FC = () => {
   const canCreateEvents = user?.role === 'admin' || user?.role === 'teacher';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 p-3 md:space-y-6 md:p-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
           <h1 className="text-2xl font-bold">Calendar & Events</h1>
           <p className="text-muted-foreground">Manage school events and schedules</p>
@@ -345,12 +345,12 @@ export const Calendar: React.FC = () => {
         {canCreateEvents && (
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="w-full sm:w-auto">
                 <Plus className="w-4 h-4 mr-2" />
                 Create Event
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-full w-full sm:max-w-2xl">
               <DialogHeader>
                 <DialogTitle>Create New Event</DialogTitle>
                 <DialogDescription>
@@ -503,7 +503,7 @@ export const Calendar: React.FC = () => {
           <CardTitle>Filters</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">
             <div className="space-y-2">
               <Label htmlFor="search">Search Events</Label>
               <div className="relative">
@@ -690,7 +690,7 @@ export const Calendar: React.FC = () => {
 
       {/* Event Viewer Dialog */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-full w-full sm:max-w-2xl">
           {selectedEvent && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 mb-4">
@@ -741,7 +741,7 @@ export const Calendar: React.FC = () => {
 
       {/* Edit Event Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-full w-full sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Edit Event</DialogTitle>
             <DialogDescription>

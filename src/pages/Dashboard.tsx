@@ -14,14 +14,18 @@ import {
   Clock,
   GraduationCap,
   Loader2,
-  Volume2
+  Plus,
+  FileText,
+  Image
 } from 'lucide-react';
 import { dataService } from '@/lib/dataService';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
+  const { t, speakText } = useLanguage();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [stats, setStats] = useState({
@@ -32,8 +36,6 @@ export const Dashboard: React.FC = () => {
     upcomingEvents: 0,
     recentNotices: 0,
   });
-  const [language, setLanguage] = useState('en');
-  const [isTTSEnabled, setIsTTSEnabled] = useState(false);
 
   useEffect(() => {
     loadDashboardData();
@@ -79,173 +81,134 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  const speakText = (text: string) => {
-    if (isTTSEnabled && 'speechSynthesis' in window) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'en' ? 'en-US' : 'ta-IN';
-      speechSynthesis.speak(utterance);
-    }
-  };
-
   const handleCardClick = (path: string, label: string) => {
     navigate(path);
-    speakText(language === 'en' ? `Navigating to ${label}` : `${label}க்கு செல்கிறது`);
+    speakText(`${t('navigatingTo')} ${t(label)}`);
   };
 
   const quickActions = [
     {
-      title: 'Add Student',
-      description: 'Register a new student',
+      title: 'addStudent',
+      description: 'registerNewStudent',
       icon: Users,
       path: '/students',
       color: 'bg-primary text-primary-foreground',
     },
     {
-      title: 'Mark Attendance',
-      description: 'Record daily attendance',
+      title: 'markAttendance',
+      description: 'recordDailyAttendance',
       icon: UserCheck,
       path: '/attendance',
       color: 'bg-success text-success-foreground',
     },
     {
-      title: 'Create Notice',
-      description: 'Post announcements',
-      icon: BookOpen,
+      title: 'createNotice',
+      description: 'postAnnouncements',
+      icon: FileText,
       path: '/notices',
       color: 'bg-warning text-warning-foreground',
     },
     {
-      title: 'View Reports',
-      description: 'Analytics and insights',
+      title: 'viewReports',
+      description: 'analyticsAndInsights',
       icon: BarChart3,
       path: '/reports',
       color: 'bg-secondary text-secondary-foreground',
     },
   ];
 
+  const statCards = [
+    {
+      title: 'totalStudents',
+      value: stats.totalStudents,
+      icon: Users,
+      description: 'enrolledStudents',
+      color: 'text-muted-foreground'
+    },
+    {
+      title: 'activeStudents',
+      value: stats.activeStudents,
+      icon: UserCheck,
+      description: 'currentlyActive',
+      color: 'text-success'
+    },
+    {
+      title: 'averageAttendance',
+      value: `${stats.averageAttendance}%`,
+      icon: TrendingUp,
+      description: 'overallRate',
+      color: 'text-primary'
+    },
+    {
+      title: 'totalEvents',
+      value: stats.totalEvents,
+      icon: Calendar,
+      description: 'scheduledEvents',
+      color: 'text-warning'
+    },
+    {
+      title: 'upcomingEvents',
+      value: stats.upcomingEvents,
+      icon: Clock,
+      description: 'nextEvents',
+      color: 'text-info'
+    },
+    {
+      title: 'recentNotices',
+      value: stats.recentNotices,
+      icon: BookOpen,
+      description: 'last30Days',
+      color: 'text-secondary'
+    },
+  ];
+
   return (
-    <div className="space-y-4 md:space-y-6 p-4 md:p-6">
+    <div className="space-y-6 p-4 md:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold">Dashboard</h1>
-          <p className="text-sm md:text-base text-muted-foreground">
-            Welcome back, {user?.name}! Here's what's happening today.
+          <h1 className="text-2xl font-bold">{t('dashboard')}</h1>
+          <p className="text-muted-foreground">
+            {t('welcomeBack')}, {user?.name}! {t('overview')}
           </p>
         </div>
         <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => {
-            setIsTTSEnabled(!isTTSEnabled);
-            speakText(language === 'en' ? 
-              (isTTSEnabled ? 'Text to speech disabled' : 'Text to speech enabled') :
-              (isTTSEnabled ? 'உரை முதல் பேச்சு முடக்கப்பட்டது' : 'உரை முதல் பேச்சு இயக்கப்பட்டது')
-            );
-          }}
-          className={`h-8 w-8 md:h-9 md:w-9 ${isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}`}
-          aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
+          variant="outline"
+          size="sm"
+          className="flex items-center gap-2"
+          onClick={() => handleCardClick('/students', 'addStudent')}
         >
-          <Volume2 className="h-4 w-4 md:h-5 md:w-5" />
+          <Plus className="h-4 w-4" />
+          {t('addStudent')}
         </Button>
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
-            <Users className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold">{stats.totalStudents}</div>
-            <p className="text-xs text-muted-foreground">
-              Enrolled students
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Active Students</CardTitle>
-            <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-success" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-success">
-              {stats.activeStudents}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Currently active
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Avg Attendance</CardTitle>
-            <TrendingUp className="h-3 w-3 md:h-4 md:w-4 text-primary" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-primary">
-              {stats.averageAttendance}%
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Overall rate
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Total Events</CardTitle>
-            <Calendar className="h-3 w-3 md:h-4 md:w-4 text-warning" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-warning">
-              {stats.totalEvents}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Scheduled events
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Upcoming</CardTitle>
-            <Clock className="h-3 w-3 md:h-4 md:w-4 text-info" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-info">
-              {stats.upcomingEvents}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Next events
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Recent Notices</CardTitle>
-            <BookOpen className="h-3 w-3 md:h-4 md:w-4 text-secondary" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-secondary">
-              {stats.recentNotices}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Last 30 days
-            </p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        {statCards.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <Card key={stat.title} className="p-4">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+                <CardTitle className="text-sm font-medium">{t(stat.title)}</CardTitle>
+                <Icon className={`h-4 w-4 ${stat.color}`} />
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="text-2xl font-bold">{stat.value}</div>
+                <p className="text-xs text-muted-foreground">
+                  {t(stat.description)}
+                </p>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {/* Quick Actions */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base md:text-lg">Quick Actions</CardTitle>
-          <CardDescription>Common tasks and shortcuts</CardDescription>
+          <CardTitle className="text-lg">{t('quickActions')}</CardTitle>
+          <CardDescription>{t('commonTasks')}</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -253,23 +216,23 @@ export const Dashboard: React.FC = () => {
               <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {quickActions.map((action) => {
                 const Icon = action.icon;
                 return (
                   <Button
                     key={action.path}
                     variant="outline"
-                    className="h-auto p-4 md:p-6 flex flex-col items-center gap-3 text-left"
+                    className="h-auto p-6 flex flex-col items-center gap-3 text-left"
                     onClick={() => handleCardClick(action.path, action.title)}
                   >
                     <div className={`p-2 rounded-lg ${action.color}`}>
-                      <Icon className="h-4 w-4 md:h-5 md:w-5" />
+                      <Icon className="h-5 w-5" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-medium text-sm md:text-base">{action.title}</h3>
-                      <p className="text-xs md:text-sm text-muted-foreground mt-1">
-                        {action.description}
+                      <h3 className="font-medium text-base">{t(action.title)}</h3>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {t(action.description)}
                       </p>
                     </div>
                   </Button>
@@ -281,11 +244,11 @@ export const Dashboard: React.FC = () => {
       </Card>
 
       {/* Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base md:text-lg">Recent Students</CardTitle>
-            <CardDescription>Latest student registrations</CardDescription>
+            <CardTitle className="text-lg">{t('latestRegistrations')}</CardTitle>
+            <CardDescription>{t('recentActivity')}</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -301,10 +264,10 @@ export const Dashboard: React.FC = () => {
                     </div>
                     <div className="flex-1">
                       <p className="font-medium text-sm">{`${student.firstName} ${student.lastName}`}</p>
-                      <p className="text-xs text-muted-foreground">Grade {student.grade}</p>
+                      <p className="text-xs text-muted-foreground">{t('grade')} {student.grade}</p>
                     </div>
                     <Badge variant="secondary" className="text-xs">
-                      {student.isActive ? 'Active' : 'Inactive'}
+                      {student.isActive ? t('active') : t('inactive')}
                     </Badge>
                   </div>
                 ))}
@@ -315,8 +278,8 @@ export const Dashboard: React.FC = () => {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base md:text-lg">Upcoming Events</CardTitle>
-            <CardDescription>Next scheduled events</CardDescription>
+            <CardTitle className="text-lg">{t('nextScheduledEvents')}</CardTitle>
+            <CardDescription>{t('recentActivity')}</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (

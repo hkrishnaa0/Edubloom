@@ -154,7 +154,7 @@ export const Reports: React.FC = () => {
 
   if (!reportData) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 p-3 md:p-6">
         <div className="text-center py-12">
           <div className="text-muted-foreground">
             <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -167,21 +167,21 @@ export const Reports: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 p-3 md:space-y-6 md:p-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
           <h1 className="text-2xl font-bold">Reports & Analytics</h1>
           <p className="text-muted-foreground">Comprehensive insights and data analysis</p>
         </div>
         <Dialog open={isExportOpen} onOpenChange={setIsExportOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button className="w-full sm:w-auto">
               <Download className="w-4 h-4 mr-2" />
               Export Data
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-full w-full sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Export Data</DialogTitle>
               <DialogDescription>
@@ -222,7 +222,7 @@ export const Reports: React.FC = () => {
           <CardTitle>Report Filters</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">
             <div className="space-y-2">
               <Label htmlFor="start-date">Start Date</Label>
               <Input
@@ -279,7 +279,7 @@ export const Reports: React.FC = () => {
       </Card>
 
       {/* Overview Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Students</CardTitle>
@@ -344,7 +344,7 @@ export const Reports: React.FC = () => {
       </div>
 
       {/* Detailed Reports */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 md:gap-6">
         {/* Attendance Report */}
         <Card>
           <CardHeader>
@@ -425,73 +425,75 @@ export const Reports: React.FC = () => {
           <CardDescription>Comprehensive student data and analytics</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Student</TableHead>
-                <TableHead>Grade</TableHead>
-                <TableHead>Attendance Rate</TableHead>
-                <TableHead>Average Grade</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {reportData.students.map((student) => {
-                const studentAttendance = reportData.attendance.find((a: any) => a.studentId === student.id);
-                const studentGrades = reportData.grades.filter((g: any) => g.studentId === student.id);
-                const averageGrade = studentGrades.length > 0 
-                  ? studentGrades.reduce((sum: number, grade: any) => sum + grade.score, 0) / studentGrades.length 
-                  : 0;
-                
-                return (
-                  <TableRow key={student.id}>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium">{student.firstName} {student.lastName}</div>
-                        <div className="text-sm text-muted-foreground">{student.email}</div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">Grade {student.grade}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span className={`font-medium ${getAttendanceColor(studentAttendance?.attendanceRate || 0)}`}>
-                          {studentAttendance?.attendanceRate?.toFixed(1) || 0}%
-                        </span>
-                        <Progress 
-                          value={studentAttendance?.attendanceRate || 0} 
-                          className="w-16 h-2" 
-                        />
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span className={`font-medium ${getGradeColor(getGradeFromScore(averageGrade))}`}>
-                          {averageGrade.toFixed(1)}%
-                        </span>
-                        <Badge variant="outline">{getGradeFromScore(averageGrade)}</Badge>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge 
-                        variant={student.isActive ? "default" : "secondary"}
-                        className={student.isActive ? "bg-success text-success-foreground" : ""}
-                      >
-                        {student.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="outline" size="sm">
-                        View Details
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Grade</TableHead>
+                  <TableHead>Attendance Rate</TableHead>
+                  <TableHead>Average Grade</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {reportData.students.map((student) => {
+                  const studentAttendance = reportData.attendance.find((a: any) => a.studentId === student.id);
+                  const studentGrades = reportData.grades.filter((g: any) => g.studentId === student.id);
+                  const averageGrade = studentGrades.length > 0 
+                    ? studentGrades.reduce((sum: number, grade: any) => sum + grade.score, 0) / studentGrades.length 
+                    : 0;
+                  
+                  return (
+                    <TableRow key={student.id}>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">{student.firstName} {student.lastName}</div>
+                          <div className="text-sm text-muted-foreground">{student.email}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">Grade {student.grade}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <span className={`font-medium ${getAttendanceColor(studentAttendance?.attendanceRate || 0)}`}>
+                            {studentAttendance?.attendanceRate?.toFixed(1) || 0}%
+                          </span>
+                          <Progress 
+                            value={studentAttendance?.attendanceRate || 0} 
+                            className="w-16 h-2" 
+                          />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <span className={`font-medium ${getGradeColor(getGradeFromScore(averageGrade))}`}>
+                            {averageGrade.toFixed(1)}%
+                          </span>
+                          <Badge variant="outline">{getGradeFromScore(averageGrade)}</Badge>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge 
+                          variant={student.isActive ? "default" : "secondary"}
+                          className={student.isActive ? "bg-success text-success-foreground" : ""}
+                        >
+                          {student.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="outline" size="sm">
+                          View Details
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

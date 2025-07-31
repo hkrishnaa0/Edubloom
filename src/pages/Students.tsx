@@ -368,16 +368,16 @@ export const Students: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 md:space-y-6 p-4 md:p-6">
+    <div className="space-y-4 p-3 md:space-y-6 md:p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-bold">Students</h1>
           <p className="text-sm md:text-base text-muted-foreground">
             Manage student records and information
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button
             variant="ghost"
             size="icon"
@@ -393,11 +393,11 @@ export const Students: React.FC = () => {
           >
             <Volume2 className="h-4 w-4 md:h-5 md:w-5" />
           </Button>
-          <Button variant="outline" onClick={handleExport} disabled={isLoading} className="text-sm">
+          <Button variant="outline" onClick={handleExport} disabled={isLoading} className="text-sm w-full sm:w-auto">
             {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
             Export
           </Button>
-          <label className="relative">
+          <label className="relative w-full sm:w-auto">
             <input
               type="file"
               accept=".json"
@@ -405,19 +405,19 @@ export const Students: React.FC = () => {
               className="hidden"
               disabled={isLoading}
             />
-            <Button variant="outline" className="text-sm" disabled={isLoading}>
+            <Button variant="outline" className="text-sm w-full sm:w-auto" disabled={isLoading}>
               {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
               Import
             </Button>
           </label>
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button disabled={isLoading} className="text-sm">
+              <Button disabled={isLoading} className="text-sm w-full sm:w-auto">
                 {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
                 Add Student
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden">
+            <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-hidden">
               <DialogHeader>
                 <DialogTitle>Add New Student</DialogTitle>
                 <DialogDescription>
@@ -563,7 +563,7 @@ export const Students: React.FC = () => {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
         <Card className="p-3 md:p-4">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
@@ -630,7 +630,7 @@ export const Students: React.FC = () => {
           <CardDescription>Filter and search students</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-4">
             <div className="space-y-2">
               <Label htmlFor="search" className="text-sm">Search Students</Label>
               <div className="relative">
@@ -786,7 +786,7 @@ export const Students: React.FC = () => {
 
       {/* Edit Student Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden">
+        <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle>Edit Student</DialogTitle>
             <DialogDescription>

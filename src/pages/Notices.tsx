@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface Notice {
   id: string;
@@ -55,6 +56,7 @@ interface Notice {
 }
 
 export const Notices: React.FC = () => {
+  const { t, speakText, language } = useLanguage();
   const { user } = useAuth();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [filteredNotices, setFilteredNotices] = useState<Notice[]>([]);
@@ -160,8 +162,8 @@ export const Notices: React.FC = () => {
   const handleCreate = () => {
     if (!noticeData.title || !noticeData.content || !noticeData.category) {
       toast({
-        title: "Error",
-        description: "Please fill in all required fields",
+        title: t('error'),
+        description: t('fillInRequiredFields'),
         variant: "destructive",
       });
       return;
@@ -189,8 +191,8 @@ export const Notices: React.FC = () => {
     setNoticeData({ title: '', content: '', category: '', priority: 'medium', tags: '', targetRoles: [] });
     
     toast({
-      title: "Success",
-      description: "Notice created successfully",
+      title: t('success'),
+      description: t('noticeCreatedSuccessfully'),
     });
   };
 
@@ -220,8 +222,8 @@ export const Notices: React.FC = () => {
     setNoticeData({ title: '', content: '', category: '', priority: 'medium', tags: '', targetRoles: [] });
     
     toast({
-      title: "Success",
-      description: "Notice updated successfully",
+      title: t('success'),
+      description: t('noticeUpdatedSuccessfully'),
     });
   };
 
@@ -231,8 +233,8 @@ export const Notices: React.FC = () => {
     localStorage.setItem('notices', JSON.stringify(updatedNotices));
     
     toast({
-      title: "Success",
-      description: "Notice deleted successfully",
+      title: t('success'),
+      description: t('noticeDeletedSuccessfully'),
     });
   };
 
@@ -263,87 +265,85 @@ export const Notices: React.FC = () => {
   const canCreateNotices = user?.role === 'admin' || user?.role === 'teacher';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 p-3 md:space-y-6 md:p-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Notices & Announcements</h1>
-          <p className="text-muted-foreground">Stay updated with school announcements</p>
+          <h1 className="text-2xl font-bold">{t('noticesAndAnnouncements')}</h1>
+          <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
         </div>
         {canCreateNotices && (
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="w-full sm:w-auto">
                 <Plus className="w-4 h-4 mr-2" />
-                Create Notice
+                {t('createNotice')}
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-full w-full sm:max-w-2xl">
               <DialogHeader>
-                <DialogTitle>Create New Notice</DialogTitle>
-                <DialogDescription>
-                  Post a new announcement for the school community
-                </DialogDescription>
+                <DialogTitle>{t('createNewNotice')}</DialogTitle>
+                <DialogDescription>{t('postANewAnnouncementForTheSchoolCommunity')}</DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="title">Title *</Label>
+                  <Label htmlFor="title">{t('title')} *</Label>
                   <Input
                     id="title"
                     value={noticeData.title}
                     onChange={(e) => setNoticeData(prev => ({ ...prev, title: e.target.value }))}
-                    placeholder="Enter notice title"
+                    placeholder={t('enterNoticeTitle')}
                   />
                 </div>
                 <div>
-                  <Label htmlFor="content">Content *</Label>
+                  <Label htmlFor="content">{t('content')} *</Label>
                   <Textarea
                     id="content"
                     value={noticeData.content}
                     onChange={(e) => setNoticeData(prev => ({ ...prev, content: e.target.value }))}
-                    placeholder="Enter notice content"
+                    placeholder={t('enterNoticeContent')}
                     rows={4}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="category">Category *</Label>
+                    <Label htmlFor="category">{t('category')} *</Label>
                     <Select value={noticeData.category} onValueChange={(value) => setNoticeData(prev => ({ ...prev, category: value }))}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder={t('selectCategory')} />
                       </SelectTrigger>
                       <SelectContent>
                         {categories.map(category => (
-                          <SelectItem key={category} value={category}>{category}</SelectItem>
+                          <SelectItem key={category} value={category}>{t(category.toLowerCase())}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <Label htmlFor="priority">Priority</Label>
+                    <Label htmlFor="priority">{t('priority')}</Label>
                     <Select value={noticeData.priority} onValueChange={(value: any) => setNoticeData(prev => ({ ...prev, priority: value }))}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {priorities.map(priority => (
-                          <SelectItem key={priority} value={priority}>{priority.charAt(0).toUpperCase() + priority.slice(1)}</SelectItem>
+                          <SelectItem key={priority} value={priority}>{t(priority)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
                 <div>
-                  <Label htmlFor="tags">Tags</Label>
+                  <Label htmlFor="tags">{t('tags')}</Label>
                   <Input
                     id="tags"
                     value={noticeData.tags}
                     onChange={(e) => setNoticeData(prev => ({ ...prev, tags: e.target.value }))}
-                    placeholder="Enter tags separated by commas"
+                    placeholder={t('enterTagsComma')}
                   />
                 </div>
                 <div>
-                  <Label>Target Roles</Label>
+                  <Label>{t('targetRoles')}</Label>
                   <div className="flex flex-wrap gap-2 mt-2">
                     {roles.map(role => (
                       <Button
@@ -357,7 +357,7 @@ export const Notices: React.FC = () => {
                           setNoticeData(prev => ({ ...prev, targetRoles: updatedRoles }));
                         }}
                       >
-                        {role.charAt(0).toUpperCase() + role.slice(1)}
+                        {t(role)}
                       </Button>
                     ))}
                   </div>
@@ -365,10 +365,10 @@ export const Notices: React.FC = () => {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button onClick={handleCreate}>
-                  Create Notice
+                  {t('createNotice')}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -379,17 +379,17 @@ export const Notices: React.FC = () => {
       {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle>Filters</CardTitle>
+          <CardTitle>{t('filters')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">
             <div className="space-y-2">
-              <Label htmlFor="search">Search Notices</Label>
+              <Label htmlFor="search">{t('searchNotices')}</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="search"
-                  placeholder="Search notices..."
+                  placeholder={t('searchNoticesPlaceholder')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -397,35 +397,35 @@ export const Notices: React.FC = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="category">Category</Label>
+              <Label htmlFor="category">{t('category')}</Label>
               <Select value={selectedCategory} onValueChange={setSelectedCategory}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="all">{t('allCategories')}</SelectItem>
                   {categories.map(category => (
-                    <SelectItem key={category} value={category}>{category}</SelectItem>
+                    <SelectItem key={category} value={category}>{t(category.toLowerCase())}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="priority">Priority</Label>
+              <Label htmlFor="priority">{t('priority')}</Label>
               <Select value={selectedPriority} onValueChange={setSelectedPriority}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Priorities</SelectItem>
+                  <SelectItem value="all">{t('allPriorities')}</SelectItem>
                   {priorities.map(priority => (
-                    <SelectItem key={priority} value={priority}>{priority.charAt(0).toUpperCase() + priority.slice(1)}</SelectItem>
+                    <SelectItem key={priority} value={priority}>{t(priority)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Quick Actions</Label>
+              <Label>{t('quickActions')}</Label>
               <div className="flex gap-2">
                 <Button 
                   variant="outline" 
@@ -436,7 +436,7 @@ export const Notices: React.FC = () => {
                     setSelectedPriority('all');
                   }}
                 >
-                  Clear Filters
+                  {t('clearFilters')}
                 </Button>
               </div>
             </div>
@@ -455,9 +455,9 @@ export const Notices: React.FC = () => {
                     <h3 className="text-lg font-semibold">{notice.title}</h3>
                     <Badge className={getPriorityColor(notice.priority)}>
                       {getPriorityIcon(notice.priority)}
-                      <span className="ml-1 capitalize">{notice.priority}</span>
+                      <span className="ml-1 capitalize">{t(notice.priority)}</span>
                     </Badge>
-                    <Badge variant="secondary">{notice.category}</Badge>
+                    <Badge variant="secondary">{t(notice.category.toLowerCase())}</Badge>
                   </div>
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1">
@@ -535,11 +535,11 @@ export const Notices: React.FC = () => {
             <CardContent className="text-center py-12">
               <div className="text-muted-foreground">
                 <Megaphone className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">No notices found</h3>
+                <h3 className="text-lg font-medium mb-2">{t('noNoticesFound')}</h3>
                 <p className="text-sm">
                   {searchTerm || selectedCategory !== 'all' || selectedPriority !== 'all'
-                    ? 'Try adjusting your search or filters'
-                    : 'No notices have been posted yet'
+                    ? t('tryAdjustingYourSearchOrFilters')
+                    : t('noNoticesHaveBeenPostedYet')
                   }
                 </p>
               </div>
@@ -550,15 +550,15 @@ export const Notices: React.FC = () => {
 
       {/* Notice Viewer Dialog */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-full w-full sm:max-w-2xl">
           {selectedNotice && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 mb-4">
                 <Badge className={getPriorityColor(selectedNotice.priority)}>
                   {getPriorityIcon(selectedNotice.priority)}
-                  <span className="ml-1 capitalize">{selectedNotice.priority}</span>
+                  <span className="ml-1 capitalize">{t(selectedNotice.priority)}</span>
                 </Badge>
-                <Badge variant="secondary">{selectedNotice.category}</Badge>
+                <Badge variant="secondary">{t(selectedNotice.category.toLowerCase())}</Badge>
               </div>
               <h3 className="text-xl font-bold">{selectedNotice.title}</h3>
               <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
@@ -589,72 +589,70 @@ export const Notices: React.FC = () => {
 
       {/* Edit Notice Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-full w-full sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Edit Notice</DialogTitle>
-            <DialogDescription>
-              Update the notice information
-            </DialogDescription>
+            <DialogTitle>{t('editNotice')}</DialogTitle>
+            <DialogDescription>{t('updateNoticeInfo')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label htmlFor="edit-title">Title *</Label>
+              <Label htmlFor="edit-title">{t('title')} *</Label>
               <Input
                 id="edit-title"
                 value={noticeData.title}
                 onChange={(e) => setNoticeData(prev => ({ ...prev, title: e.target.value }))}
-                placeholder="Enter notice title"
+                placeholder={t('enterNoticeTitle')}
               />
             </div>
             <div>
-              <Label htmlFor="edit-content">Content *</Label>
+              <Label htmlFor="edit-content">{t('content')} *</Label>
               <Textarea
                 id="edit-content"
                 value={noticeData.content}
                 onChange={(e) => setNoticeData(prev => ({ ...prev, content: e.target.value }))}
-                placeholder="Enter notice content"
+                placeholder={t('enterNoticeContent')}
                 rows={4}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="edit-category">Category *</Label>
+                <Label htmlFor="edit-category">{t('category')} *</Label>
                 <Select value={noticeData.category} onValueChange={(value) => setNoticeData(prev => ({ ...prev, category: value }))}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
+                    <SelectValue placeholder={t('selectCategory')} />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map(category => (
-                      <SelectItem key={category} value={category}>{category}</SelectItem>
+                      <SelectItem key={category} value={category}>{t(category.toLowerCase())}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label htmlFor="edit-priority">Priority</Label>
+                <Label htmlFor="edit-priority">{t('priority')}</Label>
                 <Select value={noticeData.priority} onValueChange={(value: any) => setNoticeData(prev => ({ ...prev, priority: value }))}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {priorities.map(priority => (
-                      <SelectItem key={priority} value={priority}>{priority.charAt(0).toUpperCase() + priority.slice(1)}</SelectItem>
+                      <SelectItem key={priority} value={priority}>{t(priority)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div>
-              <Label htmlFor="edit-tags">Tags</Label>
+              <Label htmlFor="edit-tags">{t('tags')}</Label>
               <Input
                 id="edit-tags"
                 value={noticeData.tags}
                 onChange={(e) => setNoticeData(prev => ({ ...prev, tags: e.target.value }))}
-                placeholder="Enter tags separated by commas"
+                placeholder={t('enterTagsComma')}
               />
             </div>
             <div>
-              <Label>Target Roles</Label>
+              <Label>{t('targetRoles')}</Label>
               <div className="flex flex-wrap gap-2 mt-2">
                 {roles.map(role => (
                   <Button
@@ -668,18 +666,18 @@ export const Notices: React.FC = () => {
                       setNoticeData(prev => ({ ...prev, targetRoles: updatedRoles }));
                     }}
                   >
-                    {role.charAt(0).toUpperCase() + role.slice(1)}
+                    {t(role)}
                   </Button>
                 ))}
               </div>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setIsEditOpen(false)}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button onClick={handleEdit}>
-              Update Notice
+              {t('updateNotice')}
             </Button>
           </DialogFooter>
         </DialogContent>
