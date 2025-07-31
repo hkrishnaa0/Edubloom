@@ -24,8 +24,7 @@ import {
   Search,
   Filter,
   Loader2,
-  Plus,
-  Volume2
+  Plus
 } from 'lucide-react';
 import { dataService } from '@/lib/dataService';
 import { useAuth } from '@/contexts/AuthContext';
@@ -53,8 +52,6 @@ export const Attendance: React.FC = () => {
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
   const [attendanceStatus, setAttendanceStatus] = useState<'present' | 'absent' | 'late' | 'excused'>('present');
   const [notes, setNotes] = useState('');
-  const [language, setLanguage] = useState('en');
-  const [isTTSEnabled, setIsTTSEnabled] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -87,14 +84,6 @@ export const Attendance: React.FC = () => {
     }
   };
 
-  const speakText = (text: string) => {
-    if (isTTSEnabled && 'speechSynthesis' in window) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'en' ? 'en-US' : 'ta-IN';
-      speechSynthesis.speak(utterance);
-    }
-  };
-
   const handleMarkAttendance = async () => {
     if (!selectedStudent) return;
 
@@ -117,7 +106,6 @@ export const Attendance: React.FC = () => {
         setAttendanceStatus('present');
         setNotes('');
         loadData();
-        speakText(language === 'en' ? 'Attendance marked successfully' : 'வருகை வெற்றிகரமாக குறிக்கப்பட்டது');
       } else {
         toast({
           title: "Error",
@@ -151,7 +139,6 @@ export const Attendance: React.FC = () => {
       });
 
       loadData();
-      speakText(language === 'en' ? `Marked all students as ${status}` : `அனைத்து மாணவர்களும் ${status} ஆக குறிக்கப்பட்டனர்`);
     } catch (error) {
       toast({
         title: "Error",
@@ -185,11 +172,11 @@ export const Attendance: React.FC = () => {
     const absentCount = attendanceRecords.filter(r => r.status === 'absent').length;
     const lateCount = attendanceRecords.filter(r => r.status === 'late').length;
     const excusedCount = attendanceRecords.filter(r => r.status === 'excused').length;
-
+    
     // Calculate percentage based on present vs absent (excluding excused)
     const markedStudents = presentCount + absentCount + lateCount;
     const attendancePercentage = markedStudents > 0 ? ((presentCount + lateCount) / markedStudents) * 100 : 0;
-
+    
     return {
       totalStudents,
       presentCount,
@@ -213,181 +200,169 @@ export const Attendance: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold">{language === 'en' ? 'Attendance' : 'வருகை'}</h1>
+          <h1 className="text-xl md:text-2xl font-bold">Attendance</h1>
           <p className="text-sm md:text-base text-muted-foreground">
-            {language === 'en' ? 'Track and manage student attendance' : 'மாணவர் வருகையை கண்காணித்து நிர்வகிக்கவும்'}
+            Track and manage student attendance
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              setIsTTSEnabled(!isTTSEnabled);
-              speakText(language === 'en' ?
-                (isTTSEnabled ? 'Text to speech disabled' : 'Text to speech enabled') :
-                (isTTSEnabled ? 'உரை முதல் பேச்சு முடக்கப்பட்டது' : 'உரை முதல் பேச்சு இயக்கப்பட்டது')
-              );
-            }}
-            className={isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}
-            aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
-          >
-            <Volume2 className="h-4 w-4" />
-          </Button>
-          <Button variant="outline" onClick={() => handleBulkAttendance('present')} disabled={isLoading}>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Button variant="outline" onClick={() => handleBulkAttendance('present')} disabled={isLoading} className="text-sm">
             {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle className="w-4 h-4 mr-2" />}
-            {language === 'en' ? 'Mark All Present' : 'அனைவரும் வந்ததாக குறிக்கவும்'}
+            Mark All Present
           </Button>
-          <Button variant="outline" onClick={() => handleBulkAttendance('absent')} disabled={isLoading}>
+          <Button variant="outline" onClick={() => handleBulkAttendance('absent')} disabled={isLoading} className="text-sm">
             {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <X className="w-4 h-4 mr-2" />}
-            {language === 'en' ? 'Mark All Absent' : 'அனைவரும் வரவில்லை என குறிக்கவும்'}
+            Mark All Absent
           </Button>
         </div>
       </div>
 
       {/* Filters and Statistics */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 md:gap-6">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-base md:text-lg">{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</CardTitle>
-            <CardDescription>{language === 'en' ? 'Filter attendance records' : 'வருகை பதிவுகளை வடிக்கவும்'}</CardDescription>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+        <Card className="lg:col-span-1">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Filters</CardTitle>
+            <CardDescription>Filter attendance records</CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="date">{language === 'en' ? 'Date' : 'தேதி'}</Label>
+              <Label htmlFor="date" className="text-sm">Date</Label>
               <Input
                 id="date"
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 disabled={isLoading}
+                className="text-sm"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="grade-filter">{language === 'en' ? 'Grade Level' : 'தரம்'}</Label>
+              <Label htmlFor="grade-filter" className="text-sm">Grade Level</Label>
               <Select value={selectedGrade} onValueChange={setSelectedGrade} disabled={isLoading}>
-                <SelectTrigger>
+                <SelectTrigger className="text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{language === 'en' ? 'All Grades' : 'அனைத்து தரங்களும்'}</SelectItem>
-                  <SelectItem value="9">{language === 'en' ? 'Grade 9' : 'தரம் 9'}</SelectItem>
-                  <SelectItem value="10">{language === 'en' ? 'Grade 10' : 'தரம் 10'}</SelectItem>
-                  <SelectItem value="11">{language === 'en' ? 'Grade 11' : 'தரம் 11'}</SelectItem>
-                  <SelectItem value="12">{language === 'en' ? 'Grade 12' : 'தரம் 12'}</SelectItem>
+                  <SelectItem value="all">All Grades</SelectItem>
+                  <SelectItem value="9">Grade 9</SelectItem>
+                  <SelectItem value="10">Grade 10</SelectItem>
+                  <SelectItem value="11">Grade 11</SelectItem>
+                  <SelectItem value="12">Grade 12</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="md:col-span-2 space-y-2">
-              <Label htmlFor="search">{language === 'en' ? 'Search Student' : 'மாணவரைத் தேடுங்கள்'}</Label>
+            <div className="space-y-2">
+              <Label htmlFor="search" className="text-sm">Search Student</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="search"
-                  placeholder={language === 'en' ? 'Search by name or ID...' : 'பெயர் அல்லது ஐடி மூலம் தேடுங்கள்...'}
+                  placeholder="Search by name or ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 text-sm"
                   disabled={isLoading}
                 />
               </div>
             </div>
-            <div className="md:col-span-2 flex justify-end">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSearchTerm('');
-                  setSelectedGrade('all');
-                }}
-                disabled={isLoading}
-              >
-                {language === 'en' ? 'Clear Filters' : 'வடிப்பான்களை அழிக்கவும்'}
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSearchTerm('');
+                setSelectedGrade('all');
+              }}
+              disabled={isLoading}
+              className="w-full"
+            >
+              Clear Filters
+            </Button>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Total Students' : 'மொத்த மாணவர்கள்'}</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalStudents}</div>
-            <p className="text-xs text-muted-foreground">
-              {language === 'en' ? 'Enrolled students' : 'பதிவு செய்யப்பட்ட மாணவர்கள்'}
-            </p>
-          </CardContent>
-        </Card>
+        {/* Statistics Cards */}
+        <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+          <Card className="p-3 md:p-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+              <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
+              <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="text-lg md:text-2xl font-bold">{stats.totalStudents}</div>
+              <p className="text-xs text-muted-foreground">
+                Enrolled students
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Present Today' : 'இன்று வந்தவர்கள்'}</CardTitle>
-            <CheckCircle className="h-4 w-4 text-success" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-success">
-              {stats.presentCount}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {language === 'en' ? 'Students present' : 'வந்த மாணவர்கள்'}
-            </p>
-          </CardContent>
-        </Card>
+          <Card className="p-3 md:p-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+              <CardTitle className="text-xs md:text-sm font-medium">Present Today</CardTitle>
+              <CheckCircle className="h-3 w-3 md:h-4 md:w-4 text-success" />
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="text-lg md:text-2xl font-bold text-success">
+                {stats.presentCount}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Students present
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Absent Today' : 'இன்று வரவில்லை'}</CardTitle>
-            <X className="h-4 w-4 text-destructive" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-destructive">
-              {stats.absentCount}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {language === 'en' ? 'Students absent' : 'வராத மாணவர்கள்'}
-            </p>
-          </CardContent>
-        </Card>
+          <Card className="p-3 md:p-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+              <CardTitle className="text-xs md:text-sm font-medium">Absent Today</CardTitle>
+              <X className="h-3 w-3 md:h-4 md:w-4 text-destructive" />
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="text-lg md:text-2xl font-bold text-destructive">
+                {stats.absentCount}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Students absent
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Late Today' : 'இன்று தாமதமாக வந்தவர்கள்'}</CardTitle>
-            <Clock className="h-4 w-4 text-warning" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-warning">
-              {stats.lateCount}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {language === 'en' ? 'Students late' : 'தாமதமாக வந்த மாணவர்கள்'}
-            </p>
-          </CardContent>
-        </Card>
+          <Card className="p-3 md:p-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+              <CardTitle className="text-xs md:text-sm font-medium">Late Today</CardTitle>
+              <Clock className="h-3 w-3 md:h-4 md:w-4 text-warning" />
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="text-lg md:text-2xl font-bold text-warning">
+                {stats.lateCount}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Students late
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Attendance Rate' : 'வருகை விகிதம்'}</CardTitle>
-            <UserCheck className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary">
-              {stats.attendancePercentage}%
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {language === 'en' ? 'Present + Late' : 'வந்தவர்கள் + தாமதமாக வந்தவர்கள்'}
-            </p>
-          </CardContent>
-        </Card>
+          <Card className="p-3 md:p-4 col-span-2 md:col-span-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+              <CardTitle className="text-xs md:text-sm font-medium">Attendance Rate</CardTitle>
+              <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-primary" />
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="text-lg md:text-2xl font-bold text-primary">
+                {stats.attendancePercentage}%
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Present + Late
+              </p>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Attendance Table */}
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base md:text-lg">{language === 'en' ? 'Attendance Records' : 'வருகை பதிவுகள்'}</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base md:text-lg">Attendance Records</CardTitle>
           <CardDescription>
-            {filteredStudents.length} {language === 'en' ? 'students' : 'மாணவர்கள்'} • {selectedDate}
+            {filteredStudents.length} students • {selectedDate}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -400,11 +375,11 @@ export const Attendance: React.FC = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{language === 'en' ? 'Student' : 'மாணவர்'}</TableHead>
-                    <TableHead>{language === 'en' ? 'Grade' : 'தரம்'}</TableHead>
-                    <TableHead>{language === 'en' ? 'Status' : 'நிலை'}</TableHead>
-                    <TableHead>{language === 'en' ? 'Notes' : 'குறிப்புகள்'}</TableHead>
-                    <TableHead className="text-right">{language === 'en' ? 'Actions' : 'செயல்கள்'}</TableHead>
+                    <TableHead className="text-xs md:text-sm">Student</TableHead>
+                    <TableHead className="text-xs md:text-sm">Grade</TableHead>
+                    <TableHead className="text-xs md:text-sm">Status</TableHead>
+                    <TableHead className="text-xs md:text-sm">Notes</TableHead>
+                    <TableHead className="text-right text-xs md:text-sm">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -415,14 +390,14 @@ export const Attendance: React.FC = () => {
                       <TableRow key={student.id}>
                         <TableCell>
                           <div>
-                            <div className="font-medium text-sm">{`${student.firstName} ${student.lastName}`}</div>
+                            <div className="font-medium text-xs md:text-sm">{`${student.firstName} ${student.lastName}`}</div>
                             <div className="text-xs text-muted-foreground">
                               {student.studentId}
                             </div>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="secondary" className="text-xs">{language === 'en' ? 'Grade' : 'தரம்'} {student.grade}</Badge>
+                          <Badge variant="secondary" className="text-xs">Grade {student.grade}</Badge>
                         </TableCell>
                         <TableCell>
                           {currentStatus ? (
@@ -430,7 +405,7 @@ export const Attendance: React.FC = () => {
                               {currentStatus.charAt(0).toUpperCase() + currentStatus.slice(1)}
                             </Badge>
                           ) : (
-                            <Badge variant="outline" className="text-xs">{language === 'en' ? 'Not Marked' : 'குறிக்கப்படவில்லை'}</Badge>
+                            <Badge variant="outline" className="text-xs">Not Marked</Badge>
                           )}
                         </TableCell>
                         <TableCell>
@@ -449,8 +424,9 @@ export const Attendance: React.FC = () => {
                               setIsMarkAttendanceOpen(true);
                             }}
                             disabled={isLoading}
+                            className="text-xs"
                           >
-                            {currentStatus ? (language === 'en' ? 'Edit' : 'திருத்து') : (language === 'en' ? 'Mark' : 'குறிக்கவும்')}
+                            {currentStatus ? 'Edit' : 'Mark'}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -466,12 +442,12 @@ export const Attendance: React.FC = () => {
               <div className="text-muted-foreground">
                 <UserCheck className="w-12 h-12 mx-auto mb-4 opacity-50" />
                 <h3 className="text-lg font-medium mb-2">
-                  {language === 'en' ? 'No students found' : 'மாணவர்கள் எவரும் கிடைக்கவில்லை'}
+                  No students found
                 </h3>
                 <p className="text-sm">
                   {searchTerm || selectedGrade !== 'all'
-                    ? (language === 'en' ? 'Try adjusting your search or filters' : 'உங்கள் தேடல் அல்லது வடிப்பான்களை சரிசெய்ய முயற்சிக்கவும்')
-                    : (language === 'en' ? 'No students are enrolled in the selected grade' : 'தேர்ந்தெடுக்கப்பட்ட தரத்தில் மாணவர்கள் எவரும் பதிவு செய்யப்படவில்லை')
+                    ? 'Try adjusting your search or filters'
+                    : 'No students are enrolled in the selected grade'
                   }
                 </p>
               </div>
@@ -484,44 +460,44 @@ export const Attendance: React.FC = () => {
       <Dialog open={isMarkAttendanceOpen} onOpenChange={setIsMarkAttendanceOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{language === 'en' ? 'Mark Attendance' : 'வருகையை குறிக்கவும்'}</DialogTitle>
+            <DialogTitle>Mark Attendance</DialogTitle>
             <DialogDescription>
-              {language === 'en' ? 'Mark attendance for' : 'வருகையை குறிக்கவும்'} {selectedStudent?.firstName} {selectedStudent?.lastName}
+              Mark attendance for {selectedStudent?.firstName} {selectedStudent?.lastName}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="status">{language === 'en' ? 'Status' : 'நிலை'}</Label>
+              <Label htmlFor="status">Status</Label>
               <Select value={attendanceStatus} onValueChange={(value: any) => setAttendanceStatus(value)} disabled={isLoading}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="present">{language === 'en' ? 'Present' : 'வந்துள்ளார்'}</SelectItem>
-                  <SelectItem value="absent">{language === 'en' ? 'Absent' : 'வரவில்லை'}</SelectItem>
-                  <SelectItem value="late">{language === 'en' ? 'Late' : 'தாமதமாக வந்துள்ளார்'}</SelectItem>
-                  <SelectItem value="excused">{language === 'en' ? 'Excused' : 'விடுப்பு'}</SelectItem>
+                  <SelectItem value="present">Present</SelectItem>
+                  <SelectItem value="absent">Absent</SelectItem>
+                  <SelectItem value="late">Late</SelectItem>
+                  <SelectItem value="excused">Excused</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="notes">{language === 'en' ? 'Notes (Optional)' : 'குறிப்புகள் (விருப்பம்)'}</Label>
+              <Label htmlFor="notes">Notes (Optional)</Label>
               <Input
                 id="notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder={language === 'en' ? 'Add any notes...' : 'ஏதேனும் குறிப்புகளை சேர்க்கவும்...'}
+                placeholder="Add any notes..."
                 disabled={isLoading}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsMarkAttendanceOpen(false)} disabled={isLoading}>
-              {language === 'en' ? 'Cancel' : 'ரத்து'}
+              Cancel
             </Button>
             <Button onClick={handleMarkAttendance} disabled={isLoading}>
               {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-              {language === 'en' ? 'Mark Attendance' : 'வருகையை குறிக்கவும்'}
+              Mark Attendance
             </Button>
           </DialogFooter>
         </DialogContent>

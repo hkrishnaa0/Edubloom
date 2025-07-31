@@ -1,57 +1,58 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card, CardContent, CardDescription, CardHeader, CardTitle
+} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
-  Search, 
-  UserPlus,
-  Eye, 
-  Edit, 
-  Trash2,
-  Phone,
-  Mail,
-  MapPin,
-  Calendar,
-  GraduationCap,
-  TrendingUp,
-  Filter,
-  Download,
-  Upload,
-  Users,
-  CheckCircle,
-  Loader2
-} from 'lucide-react';
-import { 
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  Plus,
+  Search,
+  Filter,
+  Download,
+  Upload,
+  Edit,
+  Trash2,
+  Users,
+  UserCheck,
+  Clock,
+  GraduationCap,
+  Loader2,
+  Volume2
+} from 'lucide-react';
 import { dataService } from '@/lib/dataService';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import type { Student } from '@/lib/types';
+
+interface Student {
+  id: string;
+  firstName: string;
+  lastName: string;
+  studentId: string;
+  email: string;
+  phone: string;
+  grade: string;
+  gender: string;
+  dateOfBirth: string;
+  address: string;
+  parentName: string;
+  parentPhone: string;
+  parentEmail: string;
+  enrollmentDate: string;
+  attendanceRate: number;
+  isActive: boolean;
+}
 
 export const Students: React.FC = () => {
   const { user } = useAuth();
@@ -62,22 +63,24 @@ export const Students: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [language, setLanguage] = useState('en');
+  const [isTTSEnabled, setIsTTSEnabled] = useState(false);
+
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
-    email: '',
-    grade: '',
-    section: '',
     studentId: '',
-    dateOfBirth: '',
-    gender: '',
+    email: '',
     phone: '',
+    grade: '',
+    gender: '',
+    dateOfBirth: '',
     address: '',
-    emergencyContactName: '',
-    emergencyContactRelation: '',
-    emergencyContactPhone: '',
+    parentName: '',
+    parentPhone: '',
+    parentEmail: '',
   });
 
   useEffect(() => {
@@ -88,9 +91,29 @@ export const Students: React.FC = () => {
     filterStudents();
   }, [students, searchTerm, selectedGrade, selectedStatus]);
 
-  const loadStudents = () => {
-    const allStudents = dataService.getStudents();
-    setStudents(allStudents);
+  const loadStudents = async () => {
+    setIsLoading(true);
+    try {
+      const data = dataService.getStudents();
+      setStudents(data as Student[]);
+    } catch (error) {
+      console.error('Error loading students:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load students",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const speakText = (text: string) => {
+    if (isTTSEnabled && 'speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = language === 'en' ? 'en-US' : 'ta-IN';
+      speechSynthesis.speak(utterance);
+    }
   };
 
   const filterStudents = () => {
@@ -118,94 +141,131 @@ export const Students: React.FC = () => {
     setFilteredStudents(filtered);
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleSelectChange = (name: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
   const resetForm = () => {
     setFormData({
       firstName: '',
       lastName: '',
-      email: '',
-      grade: '',
-      section: '',
       studentId: '',
-      dateOfBirth: '',
-      gender: '',
+      email: '',
       phone: '',
+      grade: '',
+      gender: '',
+      dateOfBirth: '',
       address: '',
-      emergencyContactName: '',
-      emergencyContactRelation: '',
-      emergencyContactPhone: '',
+      parentName: '',
+      parentPhone: '',
+      parentEmail: '',
     });
-    setSelectedStudent(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsLoading(true);
     
-    const studentData = {
-      firstName: formData.firstName,
-      lastName: formData.lastName,
-      email: formData.email,
-      grade: formData.grade,
-      section: formData.section,
-      studentId: formData.studentId,
-      dateOfBirth: formData.dateOfBirth,
-      gender: formData.gender,
-      contactInfo: {
-        phone: formData.phone,
-        address: formData.address,
-        emergencyContact: {
-          name: formData.emergencyContactName,
-          relation: formData.emergencyContactRelation,
-          phone: formData.emergencyContactPhone,
-        },
-      },
-    };
+    if (!formData.firstName || !formData.lastName || !formData.studentId || !formData.grade) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
 
+    setIsLoading(true);
     try {
-      if (selectedStudent) {
-        const updated = await dataService.updateStudent(selectedStudent.id, studentData);
-        if (updated) {
-          toast({
-            title: "Success",
-            description: "Student updated successfully",
-          });
-          setIsEditDialogOpen(false);
-          resetForm();
-        }
-      } else {
-        const added = await dataService.addStudent(studentData);
-        if (added) {
-          toast({
-            title: "Success",
-            description: "Student added successfully",
-          });
-          setIsAddDialogOpen(false);
-          resetForm();
-        }
-      }
+      const newStudent: Student = {
+        id: Date.now().toString(),
+        ...formData,
+        enrollmentDate: new Date().toISOString(),
+        attendanceRate: 0,
+        isActive: true,
+      };
 
+      await dataService.addStudent(newStudent as any);
+      
+      toast({
+        title: "Success",
+        description: "Student added successfully",
+      });
+      
+      resetForm();
+      setIsAddDialogOpen(false);
       loadStudents();
-      await dataService.syncData();
+      speakText(language === 'en' ? 'Student added successfully' : 'மாணவர் வெற்றிகரமாக சேர்க்கப்பட்டார்');
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to save student data",
+        description: "Failed to add student",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleUpdate = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (!editingStudent || !formData.firstName || !formData.lastName || !formData.studentId || !formData.grade) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const updatedStudent: Student = {
+        ...editingStudent,
+        ...formData,
+      };
+
+      await dataService.updateStudent(updatedStudent);
+      
+      toast({
+        title: "Success",
+        description: "Student updated successfully",
+      });
+      
+      resetForm();
+      setIsEditDialogOpen(false);
+      setEditingStudent(null);
+      loadStudents();
+      speakText(language === 'en' ? 'Student updated successfully' : 'மாணவர் வெற்றிகரமாக புதுப்பிக்கப்பட்டார்');
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update student",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDelete = async (studentId: string) => {
+    if (!window.confirm(language === 'en' ? "Are you sure you want to delete this student?" : "இந்த மாணவரை நீக்க விரும்புகிறீர்களா?")) {
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await dataService.deleteStudent(studentId);
+      
+      toast({
+        title: "Success",
+        description: "Student deleted successfully",
+      });
+      
+      loadStudents();
+      speakText(language === 'en' ? 'Student deleted successfully' : 'மாணவர் வெற்றிகரமாக நீக்கப்பட்டார்');
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete student",
         variant: "destructive",
       });
     } finally {
@@ -214,70 +274,45 @@ export const Students: React.FC = () => {
   };
 
   const handleEdit = (student: Student) => {
-    setSelectedStudent(student);
+    setEditingStudent(student);
     setFormData({
       firstName: student.firstName,
       lastName: student.lastName,
-      email: student.email,
-      grade: student.grade,
-      section: student.section,
       studentId: student.studentId,
-      dateOfBirth: student.dateOfBirth,
+      email: student.email,
+      phone: student.phone,
+      grade: student.grade,
       gender: student.gender,
-      phone: student.contactInfo.phone,
-      address: student.contactInfo.address,
-      emergencyContactName: student.contactInfo.emergencyContact.name,
-      emergencyContactRelation: student.contactInfo.emergencyContact.relation,
-      emergencyContactPhone: student.contactInfo.emergencyContact.phone,
+      dateOfBirth: student.dateOfBirth,
+      address: student.address,
+      parentName: student.parentName,
+      parentPhone: student.parentPhone,
+      parentEmail: student.parentEmail,
     });
     setIsEditDialogOpen(true);
-  };
-
-  const handleDelete = async (student: Student) => {
-    if (window.confirm("Are you sure you want to delete this student?")) {
-      setIsLoading(true);
-      try {
-        const success = await dataService.deleteStudent(student.id);
-        if (success) {
-          toast({
-            title: "Success",
-            description: "Student deleted successfully",
-          });
-          loadStudents();
-          await dataService.syncData();
-        } else {
-          toast({
-            title: "Error",
-            description: "Failed to delete student",
-            variant: "destructive",
-          });
-        }
-      } catch (error) {
-        toast({
-          title: "Error",
-          description: "Failed to delete student",
-          variant: "destructive",
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    }
   };
 
   const handleExport = async () => {
     setIsLoading(true);
     try {
-      const success = dataService.exportData('students');
-      if (success) {
-        toast({
-          title: "Success",
-          description: "Students data exported successfully",
-        });
-      }
+      const data = JSON.stringify(students, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'students.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      toast({
+        title: "Success",
+        description: "Students exported successfully",
+      });
+      speakText(language === 'en' ? 'Students exported successfully' : 'மாணவர்கள் வெற்றிகரமாக ஏற்றுமதி செய்யப்பட்டனர்');
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to export data",
+        description: "Failed to export students",
         variant: "destructive",
       });
     } finally {
@@ -285,259 +320,100 @@ export const Students: React.FC = () => {
     }
   };
 
-  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      setIsLoading(true);
-      dataService.importData(file).then((success) => {
-        if (success) {
-          toast({
-            title: "Success",
-            description: "Data imported successfully",
-          });
-          loadStudents();
-        } else {
-          toast({
-            title: "Error",
-            description: "Failed to import data",
-            variant: "destructive",
-          });
-        }
-        setIsLoading(false);
+    if (!file) return;
+
+    setIsLoading(true);
+    try {
+      const text = await file.text();
+      const importedStudents = JSON.parse(text);
+      
+      await dataService.importData(importedStudents);
+      
+      toast({
+        title: "Success",
+        description: "Students imported successfully",
       });
+      
+      loadStudents();
+      speakText(language === 'en' ? 'Students imported successfully' : 'மாணவர்கள் வெற்றிகரமாக இறக்குமதி செய்யப்பட்டனர்');
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to import students",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const calculateAge = (dateOfBirth: string) => {
-    const today = new Date();
-    const birthDate = new Date(dateOfBirth);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
+  const handleSelectChange = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const getAttendanceColor = (rate: number) => {
-    if (rate >= 90) return 'text-success';
-    if (rate >= 80) return 'text-primary';
-    if (rate >= 70) return 'text-warning';
-    return 'text-destructive';
+  const stats = {
+    totalStudents: students.length,
+    activeStudents: students.filter(s => s.isActive).length,
+    averageAttendance: students.length > 0 
+      ? Math.round(students.reduce((sum, s) => sum + s.attendanceRate, 0) / students.length) 
+      : 0,
+    recentAdditions: students.filter(s => {
+      const enrollmentDate = new Date(s.enrollmentDate);
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      return enrollmentDate > thirtyDaysAgo;
+    }).length,
   };
-
-  const StudentForm = () => (
-    <div className="space-y-4 max-h-[70vh] overflow-y-auto">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="firstName">First Name *</Label>
-          <Input
-            id="firstName"
-            name="firstName"
-            value={formData.firstName}
-            onChange={handleInputChange}
-            required
-            disabled={isLoading}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="lastName">Last Name *</Label>
-          <Input
-            id="lastName"
-            name="lastName"
-            value={formData.lastName}
-            onChange={handleInputChange}
-            required
-            disabled={isLoading}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email *</Label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            value={formData.email}
-            onChange={handleInputChange}
-            required
-            disabled={isLoading}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="studentId">Student ID *</Label>
-          <Input
-            id="studentId"
-            name="studentId"
-            value={formData.studentId}
-            onChange={handleInputChange}
-            required
-            disabled={isLoading}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="grade">Grade *</Label>
-          <Select 
-            value={formData.grade} 
-            onValueChange={(value) => handleSelectChange('grade', value)} 
-            disabled={isLoading}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select grade" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="9">Grade 9</SelectItem>
-              <SelectItem value="10">Grade 10</SelectItem>
-              <SelectItem value="11">Grade 11</SelectItem>
-              <SelectItem value="12">Grade 12</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="section">Section *</Label>
-          <Input
-            id="section"
-            name="section"
-            value={formData.section}
-            onChange={handleInputChange}
-            required
-            disabled={isLoading}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="dateOfBirth">Date of Birth *</Label>
-          <Input
-            id="dateOfBirth"
-            name="dateOfBirth"
-            type="date"
-            value={formData.dateOfBirth}
-            onChange={handleInputChange}
-            required
-            disabled={isLoading}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="gender">Gender *</Label>
-          <Select 
-            value={formData.gender} 
-            onValueChange={(value) => handleSelectChange('gender', value)} 
-            disabled={isLoading}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select gender" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Male">Male</SelectItem>
-              <SelectItem value="Female">Female</SelectItem>
-              <SelectItem value="Other">Other</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="phone">Phone *</Label>
-        <Input
-          id="phone"
-          name="phone"
-          value={formData.phone}
-          onChange={handleInputChange}
-          required
-          disabled={isLoading}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="address">Address *</Label>
-        <Input
-          id="address"
-          name="address"
-          value={formData.address}
-          onChange={handleInputChange}
-          required
-          disabled={isLoading}
-        />
-      </div>
-
-      <div className="space-y-4">
-        <h4 className="text-sm font-medium">Emergency Contact</h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="emergencyContactName">Name *</Label>
-            <Input
-              id="emergencyContactName"
-              name="emergencyContactName"
-              value={formData.emergencyContactName}
-              onChange={handleInputChange}
-              required
-              disabled={isLoading}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="emergencyContactRelation">Relation *</Label>
-            <Input
-              id="emergencyContactRelation"
-              name="emergencyContactRelation"
-              value={formData.emergencyContactRelation}
-              onChange={handleInputChange}
-              required
-              disabled={isLoading}
-            />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="emergencyContactPhone">Emergency Contact Phone *</Label>
-          <Input
-            id="emergencyContactPhone"
-            name="emergencyContactPhone"
-            value={formData.emergencyContactPhone}
-            onChange={handleInputChange}
-            required
-            disabled={isLoading}
-          />
-        </div>
-      </div>
-    </div>
-  );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6 p-4 md:p-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Students</h1>
-          <p className="text-muted-foreground">Manage student records and information</p>
+          <h1 className="text-xl md:text-2xl font-bold">Students</h1>
+          <p className="text-sm md:text-base text-muted-foreground">
+            Manage student records and information
+          </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExport} disabled={isLoading}>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              setIsTTSEnabled(!isTTSEnabled);
+              speakText(language === 'en' ? 
+                (isTTSEnabled ? 'Text to speech disabled' : 'Text to speech enabled') :
+                (isTTSEnabled ? 'உரை முதல் பேச்சு முடக்கப்பட்டது' : 'உரை முதல் பேச்சு இயக்கப்பட்டது')
+              );
+            }}
+            className={`h-8 w-8 md:h-9 md:w-9 ${isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}`}
+            aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
+          >
+            <Volume2 className="h-4 w-4 md:h-5 md:w-5" />
+          </Button>
+          <Button variant="outline" onClick={handleExport} disabled={isLoading} className="text-sm">
             {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
             Export
           </Button>
-          <div className="relative">
+          <label className="relative">
             <input
               type="file"
               accept=".json"
               onChange={handleImport}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              className="hidden"
               disabled={isLoading}
             />
-            <Button variant="outline" disabled={isLoading}>
+            <Button variant="outline" className="text-sm" disabled={isLoading}>
               {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
               Import
             </Button>
-          </div>
+          </label>
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button disabled={isLoading}>
-                {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <UserPlus className="w-4 h-4 mr-2" />}
+              <Button disabled={isLoading} className="text-sm">
+                {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
                 Add Student
               </Button>
             </DialogTrigger>
@@ -545,10 +421,133 @@ export const Students: React.FC = () => {
               <DialogHeader>
                 <DialogTitle>Add New Student</DialogTitle>
                 <DialogDescription>
-                  Enter the student's information below
+                  Enter the student's information below.
                 </DialogDescription>
               </DialogHeader>
-              <StudentForm />
+              <div className="max-h-[70vh] overflow-y-auto">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="firstName">First Name *</Label>
+                    <Input
+                      id="firstName"
+                      value={formData.firstName}
+                      onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="lastName">Last Name *</Label>
+                    <Input
+                      id="lastName"
+                      value={formData.lastName}
+                      onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="studentId">Student ID *</Label>
+                    <Input
+                      id="studentId"
+                      value={formData.studentId}
+                      onChange={(e) => setFormData(prev => ({ ...prev, studentId: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      id="phone"
+                      value={formData.phone}
+                      onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="grade">Grade *</Label>
+                    <Select value={formData.grade} onValueChange={(value) => handleSelectChange('grade', value)} disabled={isLoading}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select grade" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="9">Grade 9</SelectItem>
+                        <SelectItem value="10">Grade 10</SelectItem>
+                        <SelectItem value="11">Grade 11</SelectItem>
+                        <SelectItem value="12">Grade 12</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="gender">Gender *</Label>
+                    <Select value={formData.gender} onValueChange={(value) => handleSelectChange('gender', value)} disabled={isLoading}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="male">Male</SelectItem>
+                        <SelectItem value="female">Female</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="dateOfBirth">Date of Birth</Label>
+                    <Input
+                      id="dateOfBirth"
+                      type="date"
+                      value={formData.dateOfBirth}
+                      onChange={(e) => setFormData(prev => ({ ...prev, dateOfBirth: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="address">Address</Label>
+                    <Input
+                      id="address"
+                      value={formData.address}
+                      onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="parentName">Parent Name</Label>
+                    <Input
+                      id="parentName"
+                      value={formData.parentName}
+                      onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="parentPhone">Parent Phone</Label>
+                    <Input
+                      id="parentPhone"
+                      value={formData.parentPhone}
+                      onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="parentEmail">Parent Email</Label>
+                    <Input
+                      id="parentEmail"
+                      type="email"
+                      value={formData.parentEmail}
+                      onChange={(e) => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
+                      disabled={isLoading}
+                    />
+                  </div>
+                </div>
+              </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsAddDialogOpen(false)} disabled={isLoading}>
                   Cancel
@@ -563,15 +562,77 @@ export const Students: React.FC = () => {
         </div>
       </div>
 
+      {/* Statistics */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+        <Card className="p-3 md:p-4">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+            <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
+            <Users className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="text-lg md:text-2xl font-bold">{stats.totalStudents}</div>
+            <p className="text-xs text-muted-foreground">
+              Enrolled students
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="p-3 md:p-4">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+            <CardTitle className="text-xs md:text-sm font-medium">Active Students</CardTitle>
+            <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-success" />
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="text-lg md:text-2xl font-bold text-success">
+              {stats.activeStudents}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Currently active
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="p-3 md:p-4">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+            <CardTitle className="text-xs md:text-sm font-medium">Avg Attendance</CardTitle>
+            <Clock className="h-3 w-3 md:h-4 md:w-4 text-warning" />
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="text-lg md:text-2xl font-bold text-warning">
+              {stats.averageAttendance}%
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Average rate
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="p-3 md:p-4">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+            <CardTitle className="text-xs md:text-sm font-medium">Recent Additions</CardTitle>
+            <GraduationCap className="h-3 w-3 md:h-4 md:w-4 text-primary" />
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="text-lg md:text-2xl font-bold text-primary">
+              {stats.recentAdditions}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Last 30 days
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Filters */}
       <Card>
-        <CardHeader>
-          <CardTitle>Filters</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Filters</CardTitle>
+          <CardDescription>Filter and search students</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="search">Search Students</Label>
+              <Label htmlFor="search" className="text-sm">Search Students</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -579,15 +640,15 @@ export const Students: React.FC = () => {
                   placeholder="Search by name, ID, or email..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 text-sm"
                   disabled={isLoading}
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="grade-filter">Grade Level</Label>
+              <Label htmlFor="grade-filter" className="text-sm">Grade Level</Label>
               <Select value={selectedGrade} onValueChange={setSelectedGrade} disabled={isLoading}>
-                <SelectTrigger>
+                <SelectTrigger className="text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -600,9 +661,9 @@ export const Students: React.FC = () => {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="status-filter">Status</Label>
+              <Label htmlFor="status-filter" className="text-sm">Status</Label>
               <Select value={selectedStatus} onValueChange={setSelectedStatus} disabled={isLoading}>
-                <SelectTrigger>
+                <SelectTrigger className="text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -612,99 +673,14 @@ export const Students: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label>Quick Actions</Label>
-              <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => {
-                    setSearchTerm('');
-                    setSelectedGrade('all');
-                    setSelectedStatus('all');
-                  }}
-                  disabled={isLoading}
-                >
-                  Clear Filters
-                </Button>
-              </div>
-            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{students.length}</div>
-            <p className="text-xs text-muted-foreground">
-              Enrolled students
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Students</CardTitle>
-            <CheckCircle className="h-4 w-4 text-success" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-success">
-              {students.filter(s => s.isActive).length}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Currently enrolled
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Average Attendance</CardTitle>
-            <TrendingUp className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary">
-              {students.length > 0 
-                ? (students.reduce((sum, s) => sum + s.attendanceRate, 0) / students.length).toFixed(1)
-                : 0}%
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Overall attendance rate
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Recent Additions</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {students.filter(s => {
-                const enrollmentDate = new Date(s.enrollmentDate);
-                const thirtyDaysAgo = new Date();
-                thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-                return enrollmentDate > thirtyDaysAgo;
-              }).length}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Last 30 days
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Students Table */}
       <Card>
-        <CardHeader>
-          <CardTitle>Student Records</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base md:text-lg">Student Records</CardTitle>
           <CardDescription>
             {filteredStudents.length} students found
           </CardDescription>
@@ -715,96 +691,87 @@ export const Students: React.FC = () => {
               <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Grade</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead>Attendance</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredStudents.map((student) => (
-                  <TableRow key={student.id}>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium">{`${student.firstName} ${student.lastName}`}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {student.studentId} • {calculateAge(student.dateOfBirth)} years old
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <Badge variant="secondary">Grade {student.grade}</Badge>
-                        <div className="text-sm text-muted-foreground mt-1">
-                          Section {student.section}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Phone className="w-3 h-3" />
-                          {student.contactInfo.phone}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Mail className="w-3 h-3" />
-                          {student.email}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span className={`font-medium ${getAttendanceColor(student.attendanceRate)}`}>
-                          {student.attendanceRate.toFixed(1)}%
-                        </span>
-                        <Progress value={student.attendanceRate} className="w-16 h-2" />
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge 
-                        variant={student.isActive ? "default" : "secondary"}
-                        className={student.isActive ? "bg-success text-success-foreground" : ""}
-                      >
-                        {student.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleEdit(student)}
-                          disabled={isLoading}
-                        >
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDelete(student)}
-                          className="text-destructive hover:text-destructive"
-                          disabled={isLoading}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs md:text-sm">Student</TableHead>
+                    <TableHead className="text-xs md:text-sm">Grade</TableHead>
+                    <TableHead className="text-xs md:text-sm">Contact</TableHead>
+                    <TableHead className="text-xs md:text-sm">Attendance</TableHead>
+                    <TableHead className="text-xs md:text-sm">Status</TableHead>
+                    <TableHead className="text-right text-xs md:text-sm">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {filteredStudents.map((student) => (
+                    <TableRow key={student.id}>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium text-xs md:text-sm">{`${student.firstName} ${student.lastName}`}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {student.studentId}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="text-xs">Grade {student.grade}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-xs">
+                          <div>{student.email}</div>
+                          <div className="text-muted-foreground">{student.phone}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span>{student.attendanceRate}%</span>
+                          </div>
+                          <Progress value={student.attendanceRate} className="h-2" />
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={`text-xs ${student.isActive ? 'bg-success text-success-foreground' : 'bg-muted text-muted-foreground'}`}>
+                          {student.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleEdit(student)}
+                            disabled={isLoading}
+                            className="text-xs"
+                          >
+                            <Edit className="h-3 w-3 md:h-4 md:w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDelete(student.id)}
+                            disabled={isLoading}
+                            className="text-xs text-destructive"
+                          >
+                            <Trash2 className="h-3 w-3 md:h-4 md:w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
 
           {!isLoading && filteredStudents.length === 0 && (
             <div className="text-center py-12">
               <div className="text-muted-foreground">
                 <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">No students found</h3>
+                <h3 className="text-lg font-medium mb-2">
+                  No students found
+                </h3>
                 <p className="text-sm">
                   {searchTerm || selectedGrade !== 'all' || selectedStatus !== 'all'
                     ? 'Try adjusting your search or filters'
@@ -817,21 +784,144 @@ export const Students: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Edit Dialog */}
+      {/* Edit Student Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle>Edit Student</DialogTitle>
             <DialogDescription>
-              Update the student's information below
+              Update the student's information below.
             </DialogDescription>
           </DialogHeader>
-          <StudentForm />
+          <div className="max-h-[70vh] overflow-y-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-firstName">First Name *</Label>
+                <Input
+                  id="edit-firstName"
+                  value={formData.firstName}
+                  onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-lastName">Last Name *</Label>
+                <Input
+                  id="edit-lastName"
+                  value={formData.lastName}
+                  onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-studentId">Student ID *</Label>
+                <Input
+                  id="edit-studentId"
+                  value={formData.studentId}
+                  onChange={(e) => setFormData(prev => ({ ...prev, studentId: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-email">Email</Label>
+                <Input
+                  id="edit-email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-phone">Phone</Label>
+                <Input
+                  id="edit-phone"
+                  value={formData.phone}
+                  onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-grade">Grade *</Label>
+                <Select value={formData.grade} onValueChange={(value) => handleSelectChange('grade', value)} disabled={isLoading}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select grade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="9">Grade 9</SelectItem>
+                    <SelectItem value="10">Grade 10</SelectItem>
+                    <SelectItem value="11">Grade 11</SelectItem>
+                    <SelectItem value="12">Grade 12</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-gender">Gender *</Label>
+                <Select value={formData.gender} onValueChange={(value) => handleSelectChange('gender', value)} disabled={isLoading}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select gender" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="male">Male</SelectItem>
+                    <SelectItem value="female">Female</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-dateOfBirth">Date of Birth</Label>
+                <Input
+                  id="edit-dateOfBirth"
+                  type="date"
+                  value={formData.dateOfBirth}
+                  onChange={(e) => setFormData(prev => ({ ...prev, dateOfBirth: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="edit-address">Address</Label>
+                <Input
+                  id="edit-address"
+                  value={formData.address}
+                  onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-parentName">Parent Name</Label>
+                <Input
+                  id="edit-parentName"
+                  value={formData.parentName}
+                  onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-parentPhone">Parent Phone</Label>
+                <Input
+                  id="edit-parentPhone"
+                  value={formData.parentPhone}
+                  onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="edit-parentEmail">Parent Email</Label>
+                <Input
+                  id="edit-parentEmail"
+                  type="email"
+                  value={formData.parentEmail}
+                  onChange={(e) => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} disabled={isLoading}>
               Cancel
             </Button>
-            <Button onClick={handleSubmit} disabled={isLoading}>
+            <Button onClick={handleUpdate} disabled={isLoading}>
               {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
               Update Student
             </Button>

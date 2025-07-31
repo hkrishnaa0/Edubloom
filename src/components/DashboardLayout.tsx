@@ -211,27 +211,27 @@ export const DashboardLayout = () => {
         isSidebarCollapsed ? 'w-16' : 'w-64'
       }`}>
         {/* Header */}
-        <div className="p-4 border-b border-sidebar-border">
+        <div className="p-3 md:p-4 border-b border-sidebar-border">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 flex-1">
-              <div className="bg-sidebar-primary p-2 rounded-lg flex-shrink-0">
-                <GraduationCap className="h-6 w-6 text-sidebar-primary-foreground" />
+            <div className="flex items-center gap-2 md:gap-3 flex-1">
+              <div className="bg-sidebar-primary p-1.5 md:p-2 rounded-lg flex-shrink-0">
+                <GraduationCap className={`${isSidebarCollapsed ? 'h-4 w-4' : 'h-5 w-5 md:h-6 md:w-6'} text-sidebar-primary-foreground`} />
               </div>
               {!isSidebarCollapsed && (
                 <div className="flex-1 min-w-0">
-                  <h1 className="text-xl font-bold">Edubloom</h1>
-                  <p className="text-sm text-sidebar-foreground/70">by GRD College</p>
+                  <h1 className="text-lg md:text-xl font-bold">Edubloom</h1>
+                  <p className="text-xs md:text-sm text-sidebar-foreground/70">by GRD College</p>
                 </div>
               )}
             </div>
             <Button
               variant="ghost"
               size="icon"
-              className="flex-shrink-0 ml-2 z-10"
+              className="flex-shrink-0 ml-2 z-10 h-8 w-8 md:h-9 md:w-9"
               onClick={handleSidebarToggle}
               aria-label={language === 'en' ? 'Toggle sidebar' : 'பக்கப்பட்டையை மாற்று'}
             >
-              <ChevronDown className={`h-4 w-4 transition-transform ${
+              <ChevronDown className={`h-3 w-3 md:h-4 md:w-4 transition-transform ${
                 isSidebarCollapsed ? 'rotate-180' : ''
               }`} />
             </Button>
@@ -239,8 +239,8 @@ export const DashboardLayout = () => {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4">
-          <ul className="space-y-2">
+        <nav className="flex-1 p-2 md:p-4">
+          <ul className="space-y-1 md:space-y-2">
             {filteredNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
@@ -249,19 +249,19 @@ export const DashboardLayout = () => {
                 <li key={item.path}>
                   <Button
                     variant={isActive ? "secondary" : "ghost"}
-                    className={`w-full justify-start gap-3 ${
+                    className={`w-full justify-start gap-2 md:gap-3 ${
                       isActive 
                         ? 'bg-sidebar-accent text-sidebar-accent-foreground' 
                         : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-                    }`}
+                    } ${isSidebarCollapsed ? 'px-2 py-2 h-10' : 'px-3 md:px-4 py-2 md:py-3'}`}
                     onClick={() => handleNavigation(item.path, getLabel(item))}
                     title={isSidebarCollapsed ? getLabel(item) : undefined}
                     aria-label={getLabel(item)}
                   >
-                    <Icon className="h-4 w-4 flex-shrink-0" />
+                    <Icon className={`${isSidebarCollapsed ? 'h-4 w-4' : 'h-4 w-4 md:h-5 md:w-5'} flex-shrink-0`} />
                     {!isSidebarCollapsed && (
                       <div className="flex-1 text-left">
-                        <div className="font-medium">{getLabel(item)}</div>
+                        <div className="font-medium text-sm md:text-base">{getLabel(item)}</div>
                         {getDescription(item) && (
                           <div className="text-xs text-sidebar-foreground/70 truncate">
                             {getDescription(item)}
@@ -280,29 +280,29 @@ export const DashboardLayout = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col">
         {/* Top Navigation Bar */}
-        <header className="bg-card border-b border-border px-4 py-3">
+        <header className="bg-card border-b border-border px-3 md:px-6 py-2 md:py-3">
           <div className="flex items-center justify-between">
             {/* Left Section */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 md:gap-4">
               {/* Mobile Menu Button */}
               <Button
                 variant="ghost"
                 size="icon"
-                className="lg:hidden"
+                className="lg:hidden h-8 w-8 md:h-9 md:w-9"
                 onClick={() => {
                   setIsMobileMenuOpen(!isMobileMenuOpen);
                   speakText(language === 'en' ? 'Mobile menu toggled' : 'மொபைல் மெனு மாற்றப்பட்டது');
                 }}
                 aria-label={language === 'en' ? 'Toggle mobile menu' : 'மொபைல் மெனுவை மாற்று'}
               >
-                {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                {isMobileMenuOpen ? <X className="h-4 w-4 md:h-5 md:w-5" /> : <Menu className="h-4 w-4 md:h-5 md:w-5" />}
               </Button>
 
               {/* Breadcrumb */}
               <div className="hidden sm:flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">Edubloom</span>
+                <span className="text-xs md:text-sm text-muted-foreground">Edubloom</span>
                 <span className="text-muted-foreground">/</span>
-                <span className="text-sm font-medium">
+                <span className="text-xs md:text-sm font-medium">
                   {(() => {
                     const currentItem = navItems.find(item => item.path === location.pathname);
                     return currentItem ? getLabel(currentItem) : (language === 'en' ? 'Dashboard' : 'டாஷ்போர்டு');
@@ -312,7 +312,7 @@ export const DashboardLayout = () => {
             </div>
 
             {/* Right Section */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 md:gap-3">
               {/* TTS Toggle */}
               <Button
                 variant="ghost"
@@ -324,17 +324,17 @@ export const DashboardLayout = () => {
                     (isTTSEnabled ? 'உரை முதல் பேச்சு முடக்கப்பட்டது' : 'உரை முதல் பேச்சு இயக்கப்பட்டது')
                   );
                 }}
-                className={isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}
+                className={`h-8 w-8 md:h-9 md:w-9 ${isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}`}
                 aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
               >
-                <Volume2 className="h-4 w-4" />
+                <Volume2 className="h-4 w-4 md:h-5 md:w-5" />
               </Button>
 
               {/* Language Selector */}
               <div className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-muted-foreground" />
+                <Globe className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
                 <Select value={language} onValueChange={handleLanguageChange}>
-                  <SelectTrigger className="w-20">
+                  <SelectTrigger className="w-16 md:w-20 h-8 md:h-9">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -347,20 +347,20 @@ export const DashboardLayout = () => {
               {/* User Menu - Single profile icon */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="flex items-center gap-2">
-                    <Avatar className="h-8 w-8">
+                  <Button variant="ghost" className="flex items-center gap-2 h-8 md:h-9">
+                    <Avatar className="h-6 w-6 md:h-7 md:w-7">
                       <AvatarFallback className={getRoleColor(user?.role || '')}>
                         {getInitials(user?.name || '')}
                       </AvatarFallback>
                     </Avatar>
                     <div className="hidden sm:block text-left">
-                      <div className="text-sm font-medium">{user?.name}</div>
+                      <div className="text-xs md:text-sm font-medium">{user?.name}</div>
                       <div className="text-xs text-muted-foreground capitalize">{user?.role}</div>
                     </div>
-                    <ChevronDown className="h-4 w-4" />
+                    <ChevronDown className="h-3 w-3 md:h-4 md:w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuContent align="end" className="w-48 md:w-56">
                   <DropdownMenuLabel>{language === 'en' ? 'My Account' : 'என் கணக்கு'}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => handleNavigation('/profile', language === 'en' ? 'Profile' : 'சுயவிவரம்')}>
@@ -389,8 +389,8 @@ export const DashboardLayout = () => {
         {/* Mobile Navigation Menu */}
         {isMobileMenuOpen && (
           <div className="lg:hidden bg-card border-b border-border">
-            <nav className="p-4">
-              <ul className="space-y-2">
+            <nav className="p-3 md:p-4">
+              <ul className="space-y-1 md:space-y-2">
                 {filteredNavItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = location.pathname === item.path;
@@ -409,9 +409,9 @@ export const DashboardLayout = () => {
                           setIsMobileMenuOpen(false);
                         }}
                       >
-                        <Icon className="h-4 w-4" />
+                        <Icon className="h-4 w-4 md:h-5 md:w-5" />
                         <div className="flex-1 text-left">
-                          <div className="font-medium">{getLabel(item)}</div>
+                          <div className="font-medium text-sm md:text-base">{getLabel(item)}</div>
                           {getDescription(item) && (
                             <div className="text-xs text-muted-foreground">
                               {getDescription(item)}
@@ -427,14 +427,14 @@ export const DashboardLayout = () => {
               {/* Mobile User Section */}
               <div className="mt-4 pt-4 border-t border-border">
                 <div className="flex items-center gap-3 mb-3">
-                  <Avatar>
+                  <Avatar className="h-8 w-8 md:h-10 md:w-10">
                     <AvatarFallback className={getRoleColor(user?.role || '')}>
                       {getInitials(user?.name || '')}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="font-medium">{user?.name}</p>
-                    <p className="text-sm text-muted-foreground capitalize">{user?.role}</p>
+                    <p className="font-medium text-sm md:text-base">{user?.name}</p>
+                    <p className="text-xs md:text-sm text-muted-foreground capitalize">{user?.role}</p>
                   </div>
                 </div>
                 <Button
@@ -442,7 +442,7 @@ export const DashboardLayout = () => {
                   className="w-full justify-start gap-3"
                   onClick={handleLogout}
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-4 w-4 md:h-5 md:w-5" />
                   {language === 'en' ? 'Sign Out' : 'வெளியேறு'}
                 </Button>
               </div>
@@ -451,7 +451,7 @@ export const DashboardLayout = () => {
         )}
 
         {/* Page Content */}
-        <main className="flex-1 p-4 md:p-6 overflow-auto">
+        <main className="flex-1 overflow-auto">
           <Outlet />
         </main>
       </div>
