@@ -196,50 +196,60 @@ export const Attendance: React.FC = () => {
   );
 
   return (
-    <div className="space-y-4 md:space-y-6 p-4 md:p-6">
+    <div className="space-y-3 md:space-y-4 p-3 md:p-4 lg:p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold">Attendance</h1>
-          <p className="text-sm md:text-base text-muted-foreground">
+          <h1 className="text-lg md:text-xl lg:text-2xl font-bold">Attendance</h1>
+          <p className="text-xs md:text-sm text-muted-foreground">
             Track and manage student attendance
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2">
-          <Button variant="outline" onClick={() => handleBulkAttendance('present')} disabled={isLoading} className="text-sm">
-            {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <Button 
+            variant="outline" 
+            onClick={() => handleBulkAttendance('present')} 
+            disabled={isLoading} 
+            className="text-xs h-8 md:h-9"
+          >
+            {isLoading ? <Loader2 className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2 animate-spin" /> : <CheckCircle className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2" />}
             Mark All Present
           </Button>
-          <Button variant="outline" onClick={() => handleBulkAttendance('absent')} disabled={isLoading} className="text-sm">
-            {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <X className="w-4 h-4 mr-2" />}
+          <Button 
+            variant="outline" 
+            onClick={() => handleBulkAttendance('absent')} 
+            disabled={isLoading} 
+            className="text-xs h-8 md:h-9"
+          >
+            {isLoading ? <Loader2 className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2 animate-spin" /> : <X className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2" />}
             Mark All Absent
           </Button>
         </div>
       </div>
 
       {/* Filters and Statistics */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4">
         <Card className="lg:col-span-1">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Filters</CardTitle>
-            <CardDescription>Filter attendance records</CardDescription>
+          <CardHeader className="pb-2 md:pb-3">
+            <CardTitle className="text-sm md:text-base">Filters</CardTitle>
+            <CardDescription className="text-xs md:text-sm">Filter attendance records</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="date" className="text-sm">Date</Label>
+          <CardContent className="space-y-3 md:space-y-4">
+            <div className="space-y-1 md:space-y-2">
+              <Label htmlFor="date" className="text-xs md:text-sm">Date</Label>
               <Input
                 id="date"
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 disabled={isLoading}
-                className="text-sm"
+                className="text-xs md:text-sm h-8 md:h-9"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="grade-filter" className="text-sm">Grade Level</Label>
+            <div className="space-y-1 md:space-y-2">
+              <Label htmlFor="grade-filter" className="text-xs md:text-sm">Grade Level</Label>
               <Select value={selectedGrade} onValueChange={setSelectedGrade} disabled={isLoading}>
-                <SelectTrigger className="text-sm">
+                <SelectTrigger className="text-xs md:text-sm h-8 md:h-9">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -251,16 +261,16 @@ export const Attendance: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="search" className="text-sm">Search Student</Label>
+            <div className="space-y-1 md:space-y-2">
+              <Label htmlFor="search" className="text-xs md:text-sm">Search Student</Label>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-2 md:left-3 top-1/2 transform -translate-y-1/2 h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
                 <Input
                   id="search"
                   placeholder="Search by name or ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 text-sm"
+                  className="pl-6 md:pl-10 text-xs md:text-sm h-8 md:h-9"
                   disabled={isLoading}
                 />
               </div>
@@ -273,7 +283,7 @@ export const Attendance: React.FC = () => {
                 setSelectedGrade('all');
               }}
               disabled={isLoading}
-              className="w-full"
+              className="w-full text-xs h-8 md:h-9"
             >
               Clear Filters
             </Button>
@@ -281,27 +291,27 @@ export const Attendance: React.FC = () => {
         </Card>
 
         {/* Statistics Cards */}
-        <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-          <Card className="p-3 md:p-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+        <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 lg:gap-4">
+          <Card className="p-2 md:p-3 lg:p-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
               <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
               <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-lg md:text-2xl font-bold">{stats.totalStudents}</div>
+              <div className="text-base md:text-lg lg:text-2xl font-bold">{stats.totalStudents}</div>
               <p className="text-xs text-muted-foreground">
                 Enrolled students
               </p>
             </CardContent>
           </Card>
 
-          <Card className="p-3 md:p-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+          <Card className="p-2 md:p-3 lg:p-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
               <CardTitle className="text-xs md:text-sm font-medium">Present Today</CardTitle>
               <CheckCircle className="h-3 w-3 md:h-4 md:w-4 text-success" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-lg md:text-2xl font-bold text-success">
+              <div className="text-base md:text-lg lg:text-2xl font-bold text-success">
                 {stats.presentCount}
               </div>
               <p className="text-xs text-muted-foreground">
@@ -310,13 +320,13 @@ export const Attendance: React.FC = () => {
             </CardContent>
           </Card>
 
-          <Card className="p-3 md:p-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+          <Card className="p-2 md:p-3 lg:p-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
               <CardTitle className="text-xs md:text-sm font-medium">Absent Today</CardTitle>
               <X className="h-3 w-3 md:h-4 md:w-4 text-destructive" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-lg md:text-2xl font-bold text-destructive">
+              <div className="text-base md:text-lg lg:text-2xl font-bold text-destructive">
                 {stats.absentCount}
               </div>
               <p className="text-xs text-muted-foreground">
@@ -325,13 +335,13 @@ export const Attendance: React.FC = () => {
             </CardContent>
           </Card>
 
-          <Card className="p-3 md:p-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+          <Card className="p-2 md:p-3 lg:p-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
               <CardTitle className="text-xs md:text-sm font-medium">Late Today</CardTitle>
               <Clock className="h-3 w-3 md:h-4 md:w-4 text-warning" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-lg md:text-2xl font-bold text-warning">
+              <div className="text-base md:text-lg lg:text-2xl font-bold text-warning">
                 {stats.lateCount}
               </div>
               <p className="text-xs text-muted-foreground">
@@ -340,13 +350,13 @@ export const Attendance: React.FC = () => {
             </CardContent>
           </Card>
 
-          <Card className="p-3 md:p-4 col-span-2 md:col-span-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+          <Card className="p-2 md:p-3 lg:p-4 col-span-2 md:col-span-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
               <CardTitle className="text-xs md:text-sm font-medium">Attendance Rate</CardTitle>
               <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-primary" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-lg md:text-2xl font-bold text-primary">
+              <div className="text-base md:text-lg lg:text-2xl font-bold text-primary">
                 {stats.attendancePercentage}%
               </div>
               <p className="text-xs text-muted-foreground">
@@ -359,16 +369,16 @@ export const Attendance: React.FC = () => {
 
       {/* Attendance Table */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base md:text-lg">Attendance Records</CardTitle>
-          <CardDescription>
+        <CardHeader className="pb-2 md:pb-3">
+          <CardTitle className="text-sm md:text-base lg:text-lg">Attendance Records</CardTitle>
+          <CardDescription className="text-xs md:text-sm">
             {filteredStudents.length} students • {selectedDate}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0 md:p-0">
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            <div className="flex items-center justify-center py-8 md:py-12">
+              <Loader2 className="w-6 h-6 md:w-8 md:h-8 animate-spin text-muted-foreground" />
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -424,7 +434,7 @@ export const Attendance: React.FC = () => {
                               setIsMarkAttendanceOpen(true);
                             }}
                             disabled={isLoading}
-                            className="text-xs"
+                            className="text-xs h-7 md:h-8"
                           >
                             {currentStatus ? 'Edit' : 'Mark'}
                           </Button>
@@ -438,13 +448,13 @@ export const Attendance: React.FC = () => {
           )}
 
           {!isLoading && filteredStudents.length === 0 && (
-            <div className="text-center py-12">
+            <div className="text-center py-8 md:py-12">
               <div className="text-muted-foreground">
-                <UserCheck className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">
+                <UserCheck className="w-8 h-8 md:w-12 md:h-12 mx-auto mb-3 md:mb-4 opacity-50" />
+                <h3 className="text-base md:text-lg font-medium mb-2">
                   No students found
                 </h3>
-                <p className="text-sm">
+                <p className="text-xs md:text-sm">
                   {searchTerm || selectedGrade !== 'all'
                     ? 'Try adjusting your search or filters'
                     : 'No students are enrolled in the selected grade'
@@ -458,18 +468,18 @@ export const Attendance: React.FC = () => {
 
       {/* Mark Attendance Dialog */}
       <Dialog open={isMarkAttendanceOpen} onOpenChange={setIsMarkAttendanceOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-sm md:max-w-md">
           <DialogHeader>
-            <DialogTitle>Mark Attendance</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-sm md:text-base">Mark Attendance</DialogTitle>
+            <DialogDescription className="text-xs md:text-sm">
               Mark attendance for {selectedStudent?.firstName} {selectedStudent?.lastName}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="status">Status</Label>
+          <div className="space-y-3 md:space-y-4">
+            <div className="space-y-1 md:space-y-2">
+              <Label htmlFor="status" className="text-xs md:text-sm">Status</Label>
               <Select value={attendanceStatus} onValueChange={(value: any) => setAttendanceStatus(value)} disabled={isLoading}>
-                <SelectTrigger>
+                <SelectTrigger className="text-xs md:text-sm h-8 md:h-9">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -480,23 +490,24 @@ export const Attendance: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="notes">Notes (Optional)</Label>
+            <div className="space-y-1 md:space-y-2">
+              <Label htmlFor="notes" className="text-xs md:text-sm">Notes (Optional)</Label>
               <Input
                 id="notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Add any notes..."
                 disabled={isLoading}
+                className="text-xs md:text-sm h-8 md:h-9"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsMarkAttendanceOpen(false)} disabled={isLoading}>
+            <Button variant="outline" onClick={() => setIsMarkAttendanceOpen(false)} disabled={isLoading} className="text-xs h-8 md:h-9">
               Cancel
             </Button>
-            <Button onClick={handleMarkAttendance} disabled={isLoading}>
-              {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+            <Button onClick={handleMarkAttendance} disabled={isLoading} className="text-xs h-8 md:h-9">
+              {isLoading ? <Loader2 className="w-3 h-3 md:w-4 md:h-4 mr-1 md:mr-2 animate-spin" /> : null}
               Mark Attendance
             </Button>
           </DialogFooter>

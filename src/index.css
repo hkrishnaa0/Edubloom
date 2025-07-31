@@ -6,39 +6,39 @@
 @tailwind utilities;
 
 /* Custom CSS Variables */
-:root {
+  :root {
   /* HSL Color Palette */
-  --background: 222.2 84% 4.9%;
-  --foreground: 210 40% 98%;
-  
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
   /* Card Colors */
-  --card: 222.2 84% 4.9%;
-  --card-foreground: 210 40% 98%;
-  
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
   /* Popover Colors */
-  --popover: 222.2 84% 4.9%;
-  --popover-foreground: 210 40% 98%;
-  
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
   /* Primary Colors - Purple/Blue Theme */
   --primary: 262.1 83.3% 57.8%;
   --primary-foreground: 210 40% 98%;
-  
+
   /* Secondary Colors */
-  --secondary: 217.2 32.6% 17.5%;
-  --secondary-foreground: 210 40% 98%;
-  
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
   /* Muted Colors */
-  --muted: 217.2 32.6% 17.5%;
-  --muted-foreground: 215 20.2% 65.1%;
-  
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
   /* Accent Colors */
-  --accent: 217.2 32.6% 17.5%;
-  --accent-foreground: 210 40% 98%;
-  
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
   /* Destructive Colors */
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
-  
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
   /* Success Colors */
   --success: 142.1 76.2% 36.3%;
   --success-foreground: 355.7 100% 97.3%;
@@ -83,8 +83,8 @@
   --accent-foreground: 210 40% 98%;
   --destructive: 0 62.8% 30.6%;
   --destructive-foreground: 210 40% 98%;
-  --border: 217.2 32.6% 17.5%;
-  --input: 217.2 32.6% 17.5%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
   --ring: 262.1 83.3% 57.8%;
   --sidebar: 222.2 84% 4.9%;
   --sidebar-foreground: 210 40% 98%;
