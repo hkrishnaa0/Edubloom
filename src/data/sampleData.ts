@@ -1,4 +1,4 @@
-// Sample data for the GRD ERP system
+// Sample data for the Edubloom system
 
 export interface Student {
   id: string;

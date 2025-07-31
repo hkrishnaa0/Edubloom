@@ -1,58 +1,73 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { LoginForm } from "@/components/LoginForm";
-import { DashboardLayout } from "@/components/DashboardLayout";
-import { Dashboard } from "@/pages/Dashboard";
-import { Students } from "@/pages/Students";
-import NotFound from "./pages/NotFound";
-
-const queryClient = new QueryClient();
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { DashboardLayout } from '@/components/DashboardLayout';
+import { LoginForm } from '@/components/LoginForm';
+import { Dashboard } from '@/pages/Dashboard';
+import { Students } from '@/pages/Students';
+import { Attendance } from '@/pages/Attendance';
+import { LessonPlans } from '@/pages/LessonPlans';
+import { Gallery } from '@/pages/Gallery';
+import { Notices } from '@/pages/Notices';
+import { Calendar } from '@/pages/Calendar';
+import { Reports } from '@/pages/Reports';
+import NotFound from './pages/NotFound';
+import { useAuth } from '@/contexts/AuthContext';
 
 const AppRoutes = () => {
-  const { isAuthenticated, loading } = useAuth();
+  const { user } = useAuth();
 
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
-  }
-
-  if (!isAuthenticated) {
+  if (!user) {
     return <LoginForm />;
   }
 
   return (
     <Routes>
       <Route path="/" element={<DashboardLayout />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="students" element={<Students />} />
-        <Route path="attendance" element={<div>Attendance coming soon...</div>} />
-        <Route path="lesson-plans" element={<div>Lesson Plans coming soon...</div>} />
-        <Route path="calendar" element={<div>Calendar coming soon...</div>} />
-        <Route path="reports" element={<div>Reports coming soon...</div>} />
-        <Route path="profile" element={<div>Profile coming soon...</div>} />
-        <Route path="settings" element={<div>Settings coming soon...</div>} />
+        <Route path="attendance" element={<Attendance />} />
+        <Route path="lesson-plans" element={<LessonPlans />} />
+        <Route path="gallery" element={<Gallery />} />
+        <Route path="notices" element={<Notices />} />
+        <Route path="calendar" element={<Calendar />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="profile" element={<div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold">Profile</h1>
+              <p className="text-muted-foreground">Manage your profile settings</p>
+            </div>
+          </div>
+          <div className="text-center py-12">
+            <h3 className="text-lg font-medium mb-2">Profile Coming Soon</h3>
+            <p className="text-muted-foreground">This feature is under development</p>
+          </div>
+        </div>} />
+        <Route path="settings" element={<div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold">Settings</h1>
+              <p className="text-muted-foreground">Configure your preferences</p>
+            </div>
+          </div>
+          <div className="text-center py-12">
+            <h3 className="text-lg font-medium mb-2">Settings Coming Soon</h3>
+            <p className="text-muted-foreground">This feature is under development</p>
+          </div>
+        </div>} />
+        <Route path="*" element={<NotFound />} />
       </Route>
-      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 };
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
-  </QueryClientProvider>
-);
+function App() {
+  return (
+    <Router>
+      <AppRoutes />
+    </Router>
+  );
+}
 
 export default App;
