@@ -8,7 +8,6 @@ import {
   Megaphone,
   Plus,
   Search,
-  Filter,
   Calendar,
   User,
   Tag,
@@ -37,9 +36,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useAuth } from '@/contexts/AuthContext';
-import { toast } from '@/hooks/use-toast';
-import { useLanguage } from '@/contexts/LanguageContext';
 
 interface Notice {
   id: string;
@@ -55,8 +51,81 @@ interface Notice {
   targetRoles: string[];
 }
 
+// Mock authentication and language context
+const useAuth = () => ({
+  user: { role: 'admin', name: 'Admin User' }
+});
+
+const useLanguage = () => ({
+  t: (key: string) => {
+    const translations: { [key: string]: string } = {
+      'noticesAndAnnouncements': 'Notices & Announcements',
+      'stayUpdatedWithSchoolAnnouncements': 'Stay updated with school announcements',
+      'createNotice': 'Create Notice',
+      'createNewNotice': 'Create New Notice',
+      'postANewAnnouncementForTheSchoolCommunity': 'Post a new announcement for the school community',
+      'title': 'Title',
+      'content': 'Content',
+      'category': 'Category',
+      'priority': 'Priority',
+      'tags': 'Tags',
+      'targetRoles': 'Target Roles',
+      'enterNoticeTitle': 'Enter notice title',
+      'enterNoticeContent': 'Enter notice content',
+      'selectCategory': 'Select category',
+      'enterTagsComma': 'Enter tags separated by commas',
+      'cancel': 'Cancel',
+      'filters': 'Filters',
+      'searchNotices': 'Search Notices',
+      'searchNoticesPlaceholder': 'Search by title, content, or tags...',
+      'quickActions': 'Quick Actions',
+      'clearFilters': 'Clear Filters',
+      'noNoticesFound': 'No notices found',
+      'tryAdjustingYourSearchOrFilters': 'Try adjusting your search or filters',
+      'noNoticesHaveBeenPostedYet': 'No notices have been posted yet',
+      'editNotice': 'Edit Notice',
+      'updateNoticeInfo': 'Update notice information',
+      'updateNotice': 'Update Notice',
+      'error': 'Error',
+      'success': 'Success',
+      'fillInRequiredFields': 'Please fill in all required fields',
+      'noticeCreatedSuccessfully': 'Notice created successfully',
+      'noticeUpdatedSuccessfully': 'Notice updated successfully',
+      'noticeDeletedSuccessfully': 'Notice deleted successfully',
+      'general': 'General',
+      'events': 'Events',
+      'academic': 'Academic',
+      'sports': 'Sports',
+      'administrative': 'Administrative',
+      'other': 'Other',
+      'low': 'Low',
+      'medium': 'Medium',
+      'high': 'High',
+      'urgent': 'Urgent',
+      'admin': 'Admin',
+      'teacher': 'Teacher',
+      'student': 'Student',
+      'parent': 'Parent'
+    };
+    return translations[key] || key;
+  }
+});
+
+const toast = ({ title, description, variant }: { title: string; description: string; variant?: string }) => {
+  console.log(`${variant === 'destructive' ? 'Error' : 'Success'}: ${title} - ${description}`);
+};
+
+// Utility to convert snake_case or lowercase to Title Case
+function formatLabel(label: string): string {
+  if (!label) return '';
+  return label
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 export const Notices: React.FC = () => {
-  const { t, speakText, language } = useLanguage();
+  // Hooks and State
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [filteredNotices, setFilteredNotices] = useState<Notice[]>([]);
@@ -76,6 +145,13 @@ export const Notices: React.FC = () => {
     targetRoles: [] as string[]
   });
 
+  // Constants
+  const categories = ['General', 'Events', 'Academic', 'Sports', 'Administrative', 'Other'];
+  const priorities = ['low', 'medium', 'high', 'urgent'];
+  const roles = ['admin', 'teacher', 'student', 'parent'];
+  const canCreateNotices = user?.role === 'admin' || user?.role === 'teacher';
+
+  // Effects
   useEffect(() => {
     loadNotices();
   }, []);
@@ -84,55 +160,51 @@ export const Notices: React.FC = () => {
     filterNotices();
   }, [notices, searchTerm, selectedCategory, selectedPriority]);
 
+  // Data Functions
   const loadNotices = () => {
-    const storedNotices = localStorage.getItem('notices');
-    if (storedNotices) {
-      setNotices(JSON.parse(storedNotices));
-    } else {
-      const sampleNotices: Notice[] = [
-        {
-          id: '1',
-          title: 'School Holiday Announcement',
-          content: 'The school will be closed on Monday, January 22nd, 2024 for Martin Luther King Jr. Day. Classes will resume on Tuesday, January 23rd.',
-          category: 'General',
-          priority: 'medium',
-          author: 'Admin',
-          createdAt: '2024-01-15T10:00:00Z',
-          updatedAt: '2024-01-15T10:00:00Z',
-          isPublished: true,
-          tags: ['holiday', 'announcement'],
-          targetRoles: ['admin', 'teacher', 'student', 'parent']
-        },
-        {
-          id: '2',
-          title: 'Parent-Teacher Conference',
-          content: 'Parent-teacher conferences will be held on February 15th and 16th. Please schedule your appointment through the online portal.',
-          category: 'Events',
-          priority: 'high',
-          author: 'Principal',
-          createdAt: '2024-01-14T14:30:00Z',
-          updatedAt: '2024-01-14T14:30:00Z',
-          isPublished: true,
-          tags: ['conference', 'parents'],
-          targetRoles: ['admin', 'teacher', 'parent']
-        },
-        {
-          id: '3',
-          title: 'Science Fair Registration Deadline',
-          content: 'Registration for the annual science fair closes on January 30th. All interested students must submit their project proposals by this date.',
-          category: 'Academic',
-          priority: 'high',
-          author: 'Science Department',
-          createdAt: '2024-01-13T09:00:00Z',
-          updatedAt: '2024-01-13T09:00:00Z',
-          isPublished: true,
-          tags: ['science', 'fair', 'registration'],
-          targetRoles: ['admin', 'teacher', 'student']
-        }
-      ];
-      setNotices(sampleNotices);
-      localStorage.setItem('notices', JSON.stringify(sampleNotices));
-    }
+    // Using in-memory state instead of localStorage for Claude artifacts
+    const sampleNotices: Notice[] = [
+      {
+        id: '1',
+        title: 'School Holiday Announcement',
+        content: 'The school will be closed on Monday, January 22nd, 2024 for Martin Luther King Jr. Day. Classes will resume on Tuesday, January 23rd.',
+        category: 'General',
+        priority: 'medium',
+        author: 'Admin',
+        createdAt: '2024-01-15T10:00:00Z',
+        updatedAt: '2024-01-15T10:00:00Z',
+        isPublished: true,
+        tags: ['holiday', 'announcement'],
+        targetRoles: ['admin', 'teacher', 'student', 'parent']
+      },
+      {
+        id: '2',
+        title: 'Parent-Teacher Conference',
+        content: 'Parent-teacher conferences will be held on February 15th and 16th. Please schedule your appointment through the online portal.',
+        category: 'Events',
+        priority: 'high',
+        author: 'Principal',
+        createdAt: '2024-01-14T14:30:00Z',
+        updatedAt: '2024-01-14T14:30:00Z',
+        isPublished: true,
+        tags: ['conference', 'parents'],
+        targetRoles: ['admin', 'teacher', 'parent']
+      },
+      {
+        id: '3',
+        title: 'Science Fair Registration Deadline',
+        content: 'Registration for the annual science fair closes on January 30th. All interested students must submit their project proposals by this date.',
+        category: 'Academic',
+        priority: 'high',
+        author: 'Science Department',
+        createdAt: '2024-01-13T09:00:00Z',
+        updatedAt: '2024-01-13T09:00:00Z',
+        isPublished: true,
+        tags: ['science', 'fair', 'registration'],
+        targetRoles: ['admin', 'teacher', 'student']
+      }
+    ];
+    setNotices(sampleNotices);
   };
 
   const filterNotices = () => {
@@ -185,7 +257,6 @@ export const Notices: React.FC = () => {
 
     const updatedNotices = [newNotice, ...notices];
     setNotices(updatedNotices);
-    localStorage.setItem('notices', JSON.stringify(updatedNotices));
     
     setIsCreateOpen(false);
     setNoticeData({ title: '', content: '', category: '', priority: 'medium', tags: '', targetRoles: [] });
@@ -215,7 +286,6 @@ export const Notices: React.FC = () => {
     );
 
     setNotices(updatedNotices);
-    localStorage.setItem('notices', JSON.stringify(updatedNotices));
     
     setIsEditOpen(false);
     setSelectedNotice(null);
@@ -230,7 +300,6 @@ export const Notices: React.FC = () => {
   const handleDelete = (noticeId: string) => {
     const updatedNotices = notices.filter(notice => notice.id !== noticeId);
     setNotices(updatedNotices);
-    localStorage.setItem('notices', JSON.stringify(updatedNotices));
     
     toast({
       title: t('success'),
@@ -240,11 +309,11 @@ export const Notices: React.FC = () => {
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'urgent': return 'bg-destructive text-destructive-foreground';
-      case 'high': return 'bg-warning text-warning-foreground';
-      case 'medium': return 'bg-primary text-primary-foreground';
-      case 'low': return 'bg-muted text-muted-foreground';
-      default: return 'bg-muted text-muted-foreground';
+      case 'urgent': return 'bg-red-500 text-white hover:bg-red-600';
+      case 'high': return 'bg-orange-500 text-white hover:bg-orange-600';
+      case 'medium': return 'bg-blue-500 text-white hover:bg-blue-600';
+      case 'low': return 'bg-gray-500 text-white hover:bg-gray-600';
+      default: return 'bg-gray-500 text-white hover:bg-gray-600';
     }
   };
 
@@ -257,12 +326,6 @@ export const Notices: React.FC = () => {
       default: return <Info className="h-4 w-4" />;
     }
   };
-
-  const categories = ['General', 'Events', 'Academic', 'Sports', 'Administrative', 'Other'];
-  const priorities = ['low', 'medium', 'high', 'urgent'];
-  const roles = ['admin', 'teacher', 'student', 'parent'];
-
-  const canCreateNotices = user?.role === 'admin' || user?.role === 'teacher';
 
   return (
     <div className="space-y-4 p-3 md:space-y-6 md:p-6">
@@ -280,7 +343,7 @@ export const Notices: React.FC = () => {
                 {t('createNotice')}
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-full w-full sm:max-w-2xl">
+            <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>{t('createNewNotice')}</DialogTitle>
                 <DialogDescription>{t('postANewAnnouncementForTheSchoolCommunity')}</DialogDescription>
@@ -305,7 +368,7 @@ export const Notices: React.FC = () => {
                     rows={4}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="category">{t('category')} *</Label>
                     <Select value={noticeData.category} onValueChange={(value) => setNoticeData(prev => ({ ...prev, category: value }))}>
@@ -314,7 +377,7 @@ export const Notices: React.FC = () => {
                       </SelectTrigger>
                       <SelectContent>
                         {categories.map(category => (
-                          <SelectItem key={category} value={category}>{t(category.toLowerCase())}</SelectItem>
+                          <SelectItem key={category} value={category}>{formatLabel(category)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -327,7 +390,7 @@ export const Notices: React.FC = () => {
                       </SelectTrigger>
                       <SelectContent>
                         {priorities.map(priority => (
-                          <SelectItem key={priority} value={priority}>{t(priority)}</SelectItem>
+                          <SelectItem key={priority} value={priority}>{formatLabel(priority)}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -357,7 +420,7 @@ export const Notices: React.FC = () => {
                           setNoticeData(prev => ({ ...prev, targetRoles: updatedRoles }));
                         }}
                       >
-                        {t(role)}
+                        {formatLabel(role)}
                       </Button>
                     ))}
                   </div>
@@ -403,9 +466,9 @@ export const Notices: React.FC = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t('allCategories')}</SelectItem>
+                  <SelectItem value="all">All Categories</SelectItem>
                   {categories.map(category => (
-                    <SelectItem key={category} value={category}>{t(category.toLowerCase())}</SelectItem>
+                    <SelectItem key={category} value={category}>{formatLabel(category)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -417,9 +480,9 @@ export const Notices: React.FC = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t('allPriorities')}</SelectItem>
+                  <SelectItem value="all">All Priorities</SelectItem>
                   {priorities.map(priority => (
-                    <SelectItem key={priority} value={priority}>{t(priority)}</SelectItem>
+                    <SelectItem key={priority} value={priority}>{formatLabel(priority)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -449,43 +512,41 @@ export const Notices: React.FC = () => {
         {filteredNotices.map((notice) => (
           <Card key={notice.id} className="hover:shadow-md transition-shadow">
             <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <h3 className="text-lg font-semibold">{notice.title}</h3>
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
                     <Badge className={getPriorityColor(notice.priority)}>
                       {getPriorityIcon(notice.priority)}
-                      <span className="ml-1 capitalize">{t(notice.priority)}</span>
+                      <span className="ml-1 capitalize">{formatLabel(notice.priority)}</span>
                     </Badge>
-                    <Badge variant="secondary">{t(notice.category.toLowerCase())}</Badge>
-                  </div>
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <User className="w-4 h-4" />
-                      {notice.author}
-                    </span>
-                    <span className="flex items-center gap-1">
+                    <Badge variant="secondary">{formatLabel(notice.category)}</Badge>
+                    <span className="flex items-center gap-1 text-sm text-muted-foreground">
                       <Calendar className="w-4 h-4" />
                       {new Date(notice.createdAt).toLocaleDateString()}
                     </span>
+                    <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                      <User className="w-4 h-4" />
+                      {notice.author}
+                    </span>
                   </div>
+                  <CardTitle className="text-xl break-words">{notice.title}</CardTitle>
                 </div>
                 <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedNotice(notice);
-                      setIsViewOpen(true);
+                  <Button 
+                    variant="outline" 
+                    size="icon" 
+                    onClick={() => { 
+                      setSelectedNotice(notice); 
+                      setIsViewOpen(true); 
                     }}
                   >
                     <Eye className="w-4 h-4" />
                   </Button>
                   {canCreateNotices && (
                     <>
-                      <Button
-                        variant="outline"
-                        size="sm"
+                      <Button 
+                        variant="outline" 
+                        size="icon" 
                         onClick={() => {
                           setSelectedNotice(notice);
                           setNoticeData({
@@ -501,11 +562,11 @@ export const Notices: React.FC = () => {
                       >
                         <Edit className="w-4 h-4" />
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
+                      <Button 
+                        variant="outline" 
+                        size="icon" 
                         onClick={() => handleDelete(notice.id)}
-                        className="text-destructive hover:text-destructive"
+                        className="text-red-600 hover:text-red-700"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -515,7 +576,7 @@ export const Notices: React.FC = () => {
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground mb-4 line-clamp-3">
+              <p className="text-base text-gray-700 mb-4 whitespace-pre-line break-words">
                 {notice.content}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -550,18 +611,18 @@ export const Notices: React.FC = () => {
 
       {/* Notice Viewer Dialog */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="max-w-full w-full sm:max-w-2xl">
+        <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           {selectedNotice && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 mb-4">
+              <div className="flex items-center gap-2 mb-4 flex-wrap">
                 <Badge className={getPriorityColor(selectedNotice.priority)}>
                   {getPriorityIcon(selectedNotice.priority)}
-                  <span className="ml-1 capitalize">{t(selectedNotice.priority)}</span>
+                  <span className="ml-1 capitalize">{formatLabel(selectedNotice.priority)}</span>
                 </Badge>
-                <Badge variant="secondary">{t(selectedNotice.category.toLowerCase())}</Badge>
+                <Badge variant="secondary">{formatLabel(selectedNotice.category)}</Badge>
               </div>
-              <h3 className="text-xl font-bold">{selectedNotice.title}</h3>
-              <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
+              <h3 className="text-xl font-bold break-words">{selectedNotice.title}</h3>
+              <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4 flex-wrap">
                 <span className="flex items-center gap-1">
                   <User className="w-4 h-4" />
                   {selectedNotice.author}
@@ -572,7 +633,7 @@ export const Notices: React.FC = () => {
                 </span>
               </div>
               <div className="prose max-w-none">
-                <p className="whitespace-pre-wrap">{selectedNotice.content}</p>
+                <p className="whitespace-pre-wrap break-words">{selectedNotice.content}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {selectedNotice.tags.map((tag, index) => (
@@ -589,7 +650,7 @@ export const Notices: React.FC = () => {
 
       {/* Edit Notice Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-full w-full sm:max-w-2xl">
+        <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('editNotice')}</DialogTitle>
             <DialogDescription>{t('updateNoticeInfo')}</DialogDescription>
@@ -614,7 +675,7 @@ export const Notices: React.FC = () => {
                 rows={4}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="edit-category">{t('category')} *</Label>
                 <Select value={noticeData.category} onValueChange={(value) => setNoticeData(prev => ({ ...prev, category: value }))}>
@@ -623,7 +684,7 @@ export const Notices: React.FC = () => {
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map(category => (
-                      <SelectItem key={category} value={category}>{t(category.toLowerCase())}</SelectItem>
+                      <SelectItem key={category} value={category}>{formatLabel(category)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -636,7 +697,7 @@ export const Notices: React.FC = () => {
                   </SelectTrigger>
                   <SelectContent>
                     {priorities.map(priority => (
-                      <SelectItem key={priority} value={priority}>{t(priority)}</SelectItem>
+                      <SelectItem key={priority} value={priority}>{formatLabel(priority)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -666,13 +727,13 @@ export const Notices: React.FC = () => {
                       setNoticeData(prev => ({ ...prev, targetRoles: updatedRoles }));
                     }}
                   >
-                    {t(role)}
+                    {formatLabel(role)}
                   </Button>
                 ))}
               </div>
             </div>
           </div>
-          <DialogFooter className="flex justify-end gap-2">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditOpen(false)}>
               {t('cancel')}
             </Button>
@@ -682,6 +743,6 @@ export const Notices: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+      </div>
   );
-}; 
+};
