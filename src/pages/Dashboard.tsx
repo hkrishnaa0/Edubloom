@@ -86,81 +86,115 @@ export const Dashboard: React.FC = () => {
     speakText(`${t('navigatingTo')} ${t(label)}`);
   };
 
-  const quickActions = [
-    {
-      title: 'addStudent',
-      description: 'registerNewStudent',
-      icon: Users,
-      path: '/students',
-      color: 'bg-primary text-primary-foreground',
-    },
-    {
-      title: 'markAttendance',
-      description: 'recordDailyAttendance',
-      icon: UserCheck,
-      path: '/attendance',
-      color: 'bg-success text-success-foreground',
-    },
-    {
-      title: 'createNotice',
-      description: 'postAnnouncements',
-      icon: FileText,
-      path: '/notices',
-      color: 'bg-warning text-warning-foreground',
-    },
-    {
+  // Role-based quick actions
+  let quickActions = [];
+  if (user?.role === 'admin' || user?.role === 'teacher') {
+    quickActions.push(
+      {
+        title: 'addStudent',
+        description: 'registerNewStudent',
+        icon: Users,
+        path: '/students',
+        color: 'bg-primary text-primary-foreground',
+      },
+      {
+        title: 'markAttendance',
+        description: 'recordDailyAttendance',
+        icon: UserCheck,
+        path: '/attendance',
+        color: 'bg-success text-success-foreground',
+      },
+      {
+        title: 'createNotice',
+        description: 'postAnnouncements',
+        icon: FileText,
+        path: '/notices',
+        color: 'bg-warning text-warning-foreground',
+      }
+    );
+  }
+  if (user?.role === 'admin') {
+    quickActions.push({
       title: 'viewReports',
       description: 'analyticsAndInsights',
       icon: BarChart3,
       path: '/reports',
       color: 'bg-secondary text-secondary-foreground',
-    },
-  ];
+    });
+  }
 
-  const statCards = [
-    {
-      title: 'totalStudents',
-      value: stats.totalStudents,
-      icon: Users,
-      description: 'enrolledStudents',
-      color: 'text-muted-foreground'
-    },
-    {
-      title: 'activeStudents',
-      value: stats.activeStudents,
-      icon: UserCheck,
-      description: 'currentlyActive',
-      color: 'text-success'
-    },
-    {
-      title: 'averageAttendance',
-      value: `${stats.averageAttendance}%`,
-      icon: TrendingUp,
-      description: 'overallRate',
-      color: 'text-primary'
-    },
-    {
-      title: 'totalEvents',
-      value: stats.totalEvents,
-      icon: Calendar,
-      description: 'scheduledEvents',
-      color: 'text-warning'
-    },
-    {
-      title: 'upcomingEvents',
-      value: stats.upcomingEvents,
-      icon: Clock,
-      description: 'nextEvents',
-      color: 'text-info'
-    },
-    {
-      title: 'recentNotices',
-      value: stats.recentNotices,
-      icon: BookOpen,
-      description: 'last30Days',
-      color: 'text-secondary'
-    },
-  ];
+  // Role-based stat cards
+  let statCards = [];
+  if (user?.role === 'admin' || user?.role === 'teacher') {
+    statCards = [
+      {
+        title: 'totalStudents',
+        value: stats.totalStudents,
+        icon: Users,
+        description: 'enrolledStudents',
+        color: 'text-muted-foreground'
+      },
+      {
+        title: 'activeStudents',
+        value: stats.activeStudents,
+        icon: UserCheck,
+        description: 'currentlyActive',
+        color: 'text-success'
+      },
+      {
+        title: 'averageAttendance',
+        value: `${stats.averageAttendance}%`,
+        icon: TrendingUp,
+        description: 'overallRate',
+        color: 'text-primary'
+      },
+      {
+        title: 'totalEvents',
+        value: stats.totalEvents,
+        icon: Calendar,
+        description: 'scheduledEvents',
+        color: 'text-warning'
+      },
+      {
+        title: 'upcomingEvents',
+        value: stats.upcomingEvents,
+        icon: Clock,
+        description: 'nextEvents',
+        color: 'text-info'
+      },
+      {
+        title: 'recentNotices',
+        value: stats.recentNotices,
+        icon: BookOpen,
+        description: 'last30Days',
+        color: 'text-secondary'
+      },
+    ];
+  } else if (user?.role === 'student' || user?.role === 'parent') {
+    statCards = [
+      {
+        title: 'averageAttendance',
+        value: `${stats.averageAttendance}%`,
+        icon: TrendingUp,
+        description: 'yourAttendance',
+        color: 'text-primary'
+      },
+      {
+        title: 'upcomingEvents',
+        value: stats.upcomingEvents,
+        icon: Clock,
+        description: 'nextEvents',
+        color: 'text-info'
+      },
+      {
+        title: 'recentNotices',
+        value: stats.recentNotices,
+        icon: BookOpen,
+        description: 'last30Days',
+        color: 'text-secondary'
+      },
+    ];
+  }
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -172,15 +206,18 @@ export const Dashboard: React.FC = () => {
             {t('welcomeBack')}, {user?.name}! {t('overview')}
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex items-center gap-2"
-          onClick={() => handleCardClick('/students', 'addStudent')}
-        >
-          <Plus className="h-4 w-4" />
-          {t('addStudent')}
-        </Button>
+        {/* Only admin/teacher can add students */}
+        {(user?.role === 'admin' || user?.role === 'teacher') && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex items-center gap-2"
+            onClick={() => handleCardClick('/students', 'addStudent')}
+          >
+            <Plus className="h-4 w-4" />
+            {t('addStudent')}
+          </Button>
+        )}
       </div>
 
       {/* Statistics Cards */}
@@ -205,76 +242,81 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Quick Actions */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg">{t('quickActions')}</CardTitle>
-          <CardDescription>{t('commonTasks')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {quickActions.map((action) => {
-                const Icon = action.icon;
-                return (
-                  <Button
-                    key={action.path}
-                    variant="outline"
-                    className="h-auto p-6 flex flex-col items-center gap-3 text-left"
-                    onClick={() => handleCardClick(action.path, action.title)}
-                  >
-                    <div className={`p-2 rounded-lg ${action.color}`}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-medium text-base">{t(action.title)}</h3>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {t(action.description)}
-                      </p>
-                    </div>
-                  </Button>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {quickActions.length > 0 && (
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg">{t('latestRegistrations')}</CardTitle>
-            <CardDescription>{t('recentActivity')}</CardDescription>
+            <CardTitle className="text-lg">{t('quickActions')}</CardTitle>
+            <CardDescription>{t('commonTasks')}</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
               </div>
             ) : (
-              <div className="space-y-3">
-                {dataService.getStudents().slice(0, 5).map((student) => (
-                  <div key={student.id} className="flex items-center gap-3 p-3 rounded-lg border">
-                    <div className="bg-primary/10 p-2 rounded-full">
-                      <GraduationCap className="h-4 w-4 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-medium text-sm">{`${student.firstName} ${student.lastName}`}</p>
-                      <p className="text-xs text-muted-foreground">{t('grade')} {student.grade}</p>
-                    </div>
-                    <Badge variant="secondary" className="text-xs">
-                      {student.isActive ? t('active') : t('inactive')}
-                    </Badge>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {quickActions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <Button
+                      key={action.path}
+                      variant="outline"
+                      className="h-auto p-6 flex flex-col items-center gap-3 text-left"
+                      onClick={() => handleCardClick(action.path, action.title)}
+                    >
+                      <div className={`p-2 rounded-lg ${action.color}`}>
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="font-medium text-base">{t(action.title)}</h3>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {t(action.description)}
+                        </p>
+                      </div>
+                    </Button>
+                  );
+                })}
               </div>
             )}
           </CardContent>
         </Card>
+      )}
+
+      {/* Recent Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Only admin/teacher see registrations */}
+        {(user?.role === 'admin' || user?.role === 'teacher') && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">{t('latestRegistrations')}</CardTitle>
+              <CardDescription>{t('recentActivity')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {dataService.getStudents().slice(0, 5).map((student) => (
+                    <div key={student.id} className="flex items-center gap-3 p-3 rounded-lg border">
+                      <div className="bg-primary/10 p-2 rounded-full">
+                        <GraduationCap className="h-4 w-4 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{`${student.firstName} ${student.lastName}`}</p>
+                        <p className="text-xs text-muted-foreground">{t('grade')} {student.grade}</p>
+                      </div>
+                      <Badge variant="secondary" className="text-xs">
+                        {student.isActive ? t('active') : t('inactive')}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader className="pb-3">
