@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { LoginForm } from '@/components/LoginForm';
+import { RoleGuard } from '@/components/RoleGuard';
 import { Dashboard } from '@/pages/Dashboard';
 import { Students } from '@/pages/Students';
 import { Attendance } from '@/pages/Attendance';
@@ -10,6 +11,8 @@ import { Gallery } from '@/pages/Gallery';
 import { Notices } from '@/pages/Notices';
 import { Calendar } from '@/pages/Calendar';
 import { Reports } from '@/pages/Reports';
+import { AdminInstitutions } from '@/pages/AdminInstitutions';
+import { JoinInstitution } from '@/pages/JoinInstitution';
 import NotFound from './pages/NotFound';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -20,18 +23,24 @@ const AppRoutes = () => {
     return <LoginForm />;
   }
 
+  if (user.role === 'teacher' && !user.institutionId) {
+    return <JoinInstitution />;
+  }
+
   return (
     <Routes>
-      <Route path="/" element={<DashboardLayout />}>
+      <Route path="/" element={<DashboardLayout />}> 
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
-        <Route path="students" element={<Students />} />
-        <Route path="attendance" element={<Attendance />} />
-        <Route path="lesson-plans" element={<LessonPlans />} />
+        <Route path="students" element={<RoleGuard allowedRoles={['admin','teacher']}><Students /></RoleGuard>} />
+        <Route path="attendance" element={<RoleGuard allowedRoles={['admin','teacher']}><Attendance /></RoleGuard>} />
+        <Route path="lesson-plans" element={<RoleGuard allowedRoles={['admin','teacher']}><LessonPlans /></RoleGuard>} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
         <Route path="calendar" element={<Calendar />} />
-        <Route path="reports" element={<Reports />} />
+        <Route path="reports" element={<RoleGuard allowedRoles={['admin']}><Reports /></RoleGuard>} />
+        <Route path="admin/institutions" element={<RoleGuard allowedRoles={['admin']}><AdminInstitutions /></RoleGuard>} />
+        <Route path="join-institution" element={<RoleGuard allowedRoles={['teacher']}><JoinInstitution /></RoleGuard>} />
         <Route path="profile" element={<div className="space-y-6">
           <div className="flex justify-between items-center">
             <div>
