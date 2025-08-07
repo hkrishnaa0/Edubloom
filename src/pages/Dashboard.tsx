@@ -94,14 +94,14 @@ export const Dashboard: React.FC = () => {
         title: 'addStudent',
         description: 'registerNewStudent',
         icon: Users,
-        path: '/students',
+        path: `/${user?.role}/students`,
         color: 'bg-primary text-primary-foreground',
       },
       {
         title: 'markAttendance',
         description: 'recordDailyAttendance',
         icon: UserCheck,
-        path: '/attendance',
+        path: `/${user?.role}/attendance`,
         color: 'bg-success text-success-foreground',
       },
       {
@@ -118,7 +118,7 @@ export const Dashboard: React.FC = () => {
       title: 'viewReports',
       description: 'analyticsAndInsights',
       icon: BarChart3,
-      path: '/reports',
+      path: `/${user?.role}/reports`,
       color: 'bg-secondary text-secondary-foreground',
     });
   }
@@ -212,7 +212,7 @@ export const Dashboard: React.FC = () => {
             variant="outline"
             size="sm"
             className="flex items-center gap-2"
-            onClick={() => handleCardClick('/students', 'addStudent')}
+            onClick={() => handleCardClick(`/${user?.role}/students`, 'addStudent')}
           >
             <Plus className="h-4 w-4" />
             {t('addStudent')}

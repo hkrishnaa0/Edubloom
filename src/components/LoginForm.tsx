@@ -5,9 +5,12 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { GraduationCap, User, Lock, Building, Mail, Users, Globe } from 'lucide-react';
+import { institutions } from '@/data/institutions';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
+import { authService } from '@/lib/auth';
 
 type FormMode = 'login' | 'signup';
 
@@ -17,9 +20,10 @@ export const LoginForm = () => {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [role, setRole] = useState<'admin' | 'teacher' | 'student' | 'parent'>('student');
-  const [institution, setInstitution] = useState('GRD Institute');
+  const [institution, setInstitution] = useState(institutions[0].name);
   const { login, signup } = useAuth();
   const { language, setLanguage, t, speakText } = useLanguage();
+  const navigate = useNavigate();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +40,10 @@ export const LoginForm = () => {
     if (mode === 'login') {
       const success = login(email, password);
       if (success) {
+        const loggedIn = authService.getCurrentUser();
+        if (loggedIn) {
+          navigate(`/${loggedIn.role}/dashboard`);
+        }
         speakText(t('welcomeBack'));
         toast({
           title: "Edubloom",
@@ -60,6 +68,7 @@ export const LoginForm = () => {
 
       const result = signup({ email, password, name, role, institution });
       if (result.success) {
+        navigate(`/${role}/dashboard`);
         speakText(t('welcomeBack'));
         toast({
           title: "Edubloom",
@@ -190,7 +199,7 @@ export const LoginForm = () => {
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="role">{t('role')}</Label>
-                    <Select value={role} onValueChange={(value: any) => setRole(value)}>
+                    <Select value={role} onValueChange={(value: 'admin' | 'teacher' | 'student' | 'parent') => setRole(value)}>
                       <SelectTrigger>
                         <SelectValue placeholder={language === 'en' ? "Select your role" : "உங்கள் பங்கைத் தேர்ந்தெடுக்கவும்"} />
                       </SelectTrigger>
@@ -207,14 +216,18 @@ export const LoginForm = () => {
                     <Label htmlFor="institution">{t('institution')}</Label>
                     <div className="relative">
                       <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="institution"
-                        type="text"
-                        placeholder={language === 'en' ? "Enter your institution" : "உங்கள் நிறுவனத்தை உள்ளிடவும்"}
-                        value={institution}
-                        onChange={(e) => setInstitution(e.target.value)}
-                        className="pl-10"
-                      />
+                      <Select value={institution} onValueChange={setInstitution}>
+                        <SelectTrigger className="pl-10">
+                          <SelectValue placeholder={language === 'en' ? 'Select your institution' : 'உங்கள் நிறுவனத்தைத் தேர்ந்தெடுக்கவும்'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {institutions.map((inst) => (
+                            <SelectItem key={inst.id} value={inst.name}>
+                              {inst.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </>

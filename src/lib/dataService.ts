@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Student } from './types';
 import localData from '@/data/localData.json';
 

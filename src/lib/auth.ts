@@ -1,3 +1,5 @@
+import { institutions } from '@/data/institutions';
+
 export interface User {
   id: string;
   email: string;
@@ -5,6 +7,11 @@ export interface User {
   role: 'admin' | 'teacher' | 'student' | 'parent';
   institution: string;
   avatar?: string;
+  settings?: {
+    theme: 'light' | 'dark' | 'system';
+    notifications: boolean;
+    language: string;
+  };
   isActive: boolean;
   createdAt: string;
 }
@@ -23,6 +30,7 @@ export const sampleUsers: User[] = [
     name: 'Dr. Sarah Wilson',
     role: 'admin',
     institution: 'GRD Institute',
+    settings: { theme: 'system', notifications: true, language: 'en' },
     isActive: true,
     createdAt: '2024-01-01T00:00:00Z'
   },
@@ -32,6 +40,7 @@ export const sampleUsers: User[] = [
     name: 'Mr. David Chen',
     role: 'teacher',
     institution: 'GRD Institute',
+    settings: { theme: 'system', notifications: true, language: 'en' },
     isActive: true,
     createdAt: '2024-01-15T00:00:00Z'
   },
@@ -41,6 +50,7 @@ export const sampleUsers: User[] = [
     name: 'Emma Rodriguez',
     role: 'student',
     institution: 'GRD Institute',
+    settings: { theme: 'system', notifications: true, language: 'en' },
     isActive: true,
     createdAt: '2024-02-01T00:00:00Z'
   },
@@ -50,6 +60,7 @@ export const sampleUsers: User[] = [
     name: 'Maria Rodriguez',
     role: 'parent',
     institution: 'GRD Institute',
+    settings: { theme: 'system', notifications: true, language: 'en' },
     isActive: true,
     createdAt: '2024-02-01T00:00:00Z'
   }
@@ -84,6 +95,11 @@ class AuthService {
     institution: string;
   }): { success: boolean; user?: User; error?: string } {
     const users = this.getUsers();
+
+    // Validate institution
+    if (!institutions.some(i => i.name === userData.institution)) {
+      return { success: false, error: 'Invalid institution' };
+    }
     
     // Check if user already exists
     if (users.find(u => u.email === userData.email)) {
@@ -96,6 +112,7 @@ class AuthService {
       name: userData.name,
       role: userData.role,
       institution: userData.institution,
+      settings: { theme: 'system', notifications: true, language: 'en' },
       isActive: true,
       createdAt: new Date().toISOString()
     };
@@ -151,6 +168,21 @@ class AuthService {
   private getAuthState(): AuthState | null {
     const stored = localStorage.getItem(this.storageKey);
     return stored ? JSON.parse(stored) : null;
+  }
+  updateSettings(userId: string, settings: User['settings']): User | null {
+    const users = this.getUsers();
+    const index = users.findIndex(u => u.id === userId);
+    if (index !== -1) {
+      users[index].settings = settings;
+      this.saveUsers(users);
+      const authState = this.getAuthState();
+      if (authState?.user?.id === userId) {
+        authState.user.settings = settings;
+        this.setAuthState(authState);
+      }
+      return users[index];
+    }
+    return null;
   }
 }
 

@@ -14,6 +14,7 @@ interface AuthContextType {
   }) => { success: boolean; error?: string };
   logout: () => void;
   loading: boolean;
+  updateSettings: (settings: User['settings']) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -68,13 +69,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  const updateSettings = (settings: User['settings']) => {
+    if (!user) return;
+    const updated = authService.updateSettings(user.id, settings);
+    if (updated) {
+      setUser(updated);
+    }
+  };
+
   const value = {
     user,
     isAuthenticated: !!user,
     login,
     signup,
     logout,
-    loading
+    loading,
+    updateSettings
   };
 
   return (
