@@ -30,6 +30,7 @@ const translations = {
     'reports': 'Reports',
     'gallery': 'Gallery',
     'notices': 'Notices',
+    'institutions': 'Institutions',
     'calendar': 'Calendar',
     'settings': 'Settings',
     'profile': 'Profile',
@@ -81,6 +82,7 @@ const translations = {
     'announcements': 'Announcements and notices',
     'eventsSchedule': 'Events and schedules',
     'systemPreferences': 'System preferences',
+    'manageInstitutions': 'Manage institutions',
     
     // Actions
     'addStudent': 'Add Student',
@@ -158,6 +160,7 @@ const translations = {
     'reports': 'அறிக்கைகள்',
     'gallery': 'படக்காட்சி',
     'notices': 'அறிவிப்புகள்',
+    'institutions': 'நிறுவனங்கள்',
     'calendar': 'நாட்காட்டி',
     'settings': 'அமைப்புகள்',
     'profile': 'சுயவிவரம்',
@@ -202,6 +205,7 @@ const translations = {
     'recentActivity': 'சமீபத்திய செயல்பாடு',
     'overview': 'கண்ணோட்டம் மற்றும் புள்ளிவிவரங்கள்',
     'manageStudents': 'மாணவர் பதிவுகளை நிர்வகிக்கவும்',
+    'manageInstitutions': 'நிறுவனங்களை நிர்வகிக்கவும்',
     'trackAttendance': 'வருகையை கண்காணிக்கவும்',
     'createLessons': 'பாடங்களை உருவாக்கி நிர்வகிக்கவும்',
     'viewAnalytics': 'பகுப்பாய்வு மற்றும் அறிக்கைகள்',

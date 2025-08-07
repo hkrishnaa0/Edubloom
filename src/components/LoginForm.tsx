@@ -11,6 +11,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '@/lib/auth';
+import { routes } from '@/routes';
 
 type FormMode = 'login' | 'signup';
 
@@ -42,7 +43,7 @@ export const LoginForm = () => {
       if (success) {
         const loggedIn = authService.getCurrentUser();
         if (loggedIn) {
-          navigate(`/${loggedIn.role}/dashboard`);
+          navigate(routes[loggedIn.role].dashboard);
         }
         speakText(t('welcomeBack'));
         toast({
@@ -68,7 +69,7 @@ export const LoginForm = () => {
 
       const result = await signup({ email, password, name, role, institutionId: institution });
       if (result.success) {
-        navigate(`/${role}/dashboard`);
+        navigate(routes[role].dashboard);
         speakText(t('welcomeBack'));
         toast({
           title: "Edubloom",

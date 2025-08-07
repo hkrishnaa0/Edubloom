@@ -14,8 +14,7 @@ service cloud.firestore {
     }
 
     match /institutions/{id} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if hasRole('admin');
+      allow read, create, update, delete: if hasRole('admin');
     }
 
     match /students/{docId} {
@@ -39,8 +38,7 @@ service cloud.firestore {
     }
 
     match /institutions/{id}/{coll}/{doc} {
-      allow read: if isSignedIn() && sameInstitution(id);
-      allow write: if isSignedIn() && (hasRole('admin') || (hasRole('teacher') && sameInstitution(id)));
+      allow read, write: if hasRole('admin');
     }
   }
 }

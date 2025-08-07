@@ -4,6 +4,7 @@ import {
   arrayUnion,
   collection,
   doc,
+  getDoc,
   getDocs,
   query,
   setDoc,
@@ -20,7 +21,8 @@ export async function createInstitution(
   name: string,
   adminId: string,
   address?: string,
-  contact?: string,
+  contactInfo?: { phone?: string; email?: string },
+  settings?: { theme?: 'light' | 'dark' | 'system'; language?: string },
 ): Promise<{ id: string; joinCode: string }>
 {
   const joinCode = Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -29,10 +31,26 @@ export async function createInstitution(
     adminId,
     joinCode,
     address,
-    contactInfo: contact ? { phone: contact } : {},
+    contactInfo: contactInfo || {},
+    settings: settings || {},
     createdAt: new Date().toISOString(),
   } as Omit<Institution, 'id'> & { adminId: string; joinCode: string; createdAt: string });
   return { id: ref.id, joinCode };
+}
+
+export async function getInstitutions(): Promise<Institution[]> {
+  const snap = await getDocs(collection(db, 'institutions'));
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Institution) }));
+}
+
+export async function getInstitution(id: string): Promise<Institution | null> {
+  const ref = doc(db, 'institutions', id);
+  const snap = await getDoc(ref);
+  return snap.exists() ? ({ id: snap.id, ...(snap.data() as Institution) }) : null;
+}
+
+export async function updateInstitution(id: string, data: Partial<Institution>): Promise<void> {
+  await updateDoc(doc(db, 'institutions', id), data);
 }
 
 /**
