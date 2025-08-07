@@ -6,6 +6,7 @@ import { RoleGuard } from '@/components/RoleGuard';
 import { Dashboard } from '@/pages/Dashboard';
 import { Students } from '@/pages/Students';
 import { Attendance } from '@/pages/Attendance';
+import MyAttendance from '@/pages/MyAttendance';
 import { LessonPlans } from '@/pages/LessonPlans';
 import { Gallery } from '@/pages/Gallery';
 import { Notices } from '@/pages/Notices';
@@ -34,6 +35,7 @@ const AppRoutes = () => {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="students" element={<RoleGuard allowedRoles={['admin','teacher']}><Students /></RoleGuard>} />
         <Route path="attendance" element={<RoleGuard allowedRoles={['admin','teacher']}><Attendance /></RoleGuard>} />
+        <Route path="my-attendance" element={<RoleGuard allowedRoles={['student','parent']}><MyAttendance /></RoleGuard>} />
         <Route path="lesson-plans" element={<RoleGuard allowedRoles={['admin','teacher']}><LessonPlans /></RoleGuard>} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />

@@ -9,6 +9,7 @@ export interface User {
   name: string;
   role: 'admin' | 'teacher' | 'student' | 'parent';
   institutionId: string;
+  childIds?: string[];
 }
 
 interface AuthContextType {
@@ -21,6 +22,7 @@ interface AuthContextType {
     name: string;
     role: User['role'];
     institutionId: string;
+    childIds?: string[];
   }) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   loading: boolean;
@@ -53,6 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             name: data.name,
             role: data.role,
             institutionId: data.institutionId,
+            childIds: data.childIds || [],
           });
         }
       } else {
@@ -89,6 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: userData.role,
         institutionId: userData.institutionId,
         email: userData.email,
+        childIds: userData.childIds || [],
       });
       return { success: true };
     } catch (error: any) {
@@ -113,6 +117,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: data.name,
           role: data.role,
           institutionId: data.institutionId,
+          childIds: data.childIds || [],
         });
       }
     }

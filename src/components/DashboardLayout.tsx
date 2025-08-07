@@ -66,12 +66,19 @@ const navItems: NavItem[] = [
     roles: ['admin', 'teacher'],
     description: 'manageStudents'
   },
-  { 
+  {
     label: 'attendance',
-    icon: UserCheck, 
-    path: '/attendance', 
+    icon: UserCheck,
+    path: '/attendance',
     roles: ['admin', 'teacher'],
     description: 'trackAttendance'
+  },
+  {
+    label: 'myAttendance',
+    icon: UserCheck,
+    path: '/my-attendance',
+    roles: ['student', 'parent'],
+    description: 'yourAttendance'
   },
   { 
     label: 'lessonPlans',
