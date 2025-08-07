@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { joinInstitutionAsTeacher } from '@/lib/firestoreService';
 import { useNavigate } from 'react-router-dom';
+import { routes } from '@/routes';
 
 export const JoinInstitution: React.FC = () => {
   const { user, reloadUser } = useAuth();
@@ -21,7 +22,7 @@ export const JoinInstitution: React.FC = () => {
     try {
       await joinInstitutionAsTeacher(user.uid, code);
       await reloadUser();
-      navigate('/dashboard');
+      navigate(routes.teacher.dashboard);
     } catch (err: any) {
       setError(err.message);
     } finally {

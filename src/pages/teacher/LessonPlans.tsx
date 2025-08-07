@@ -1,1 +1,1 @@
-export { LessonPlans } from '../LessonPlans';
+export { LessonPlans } from '../shared/LessonPlans';

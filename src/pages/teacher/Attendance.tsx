@@ -1,1 +1,1 @@
-export { Attendance } from '../Attendance';
+export { Attendance } from '../shared/Attendance';

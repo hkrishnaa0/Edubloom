@@ -19,13 +19,15 @@ import {
   Megaphone,
   Globe,
   Volume2,
-  VolumeX
+  VolumeX,
+  Building2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
+import { routes, RouteMap, Role } from '@/routes';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,7 +48,7 @@ import { useMediaQuery } from '@/hooks/use-mobile';
 interface NavItem {
   label: string;
   icon: React.ElementType;
-  path: string;
+  routeKey: keyof RouteMap;
   roles: string[];
   description: string;
   fullPath?: string;
@@ -56,72 +58,79 @@ const navItems: NavItem[] = [
   {
     label: 'dashboard',
     icon: Home,
-    path: 'dashboard',
+    routeKey: 'dashboard',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'overview'
   },
   {
     label: 'students',
     icon: Users,
-    path: 'students',
+    routeKey: 'students',
     roles: ['admin', 'teacher'],
     description: 'manageStudents'
   },
   {
     label: 'attendance',
     icon: UserCheck,
-    path: '/attendance',
+    routeKey: 'attendance',
     roles: ['admin', 'teacher'],
     description: 'trackAttendance'
   },
   {
     label: 'myAttendance',
     icon: UserCheck,
-    path: '/my-attendance',
+    routeKey: 'myAttendance',
     roles: ['student', 'parent'],
     description: 'yourAttendance'
   },
-  { 
+  {
     label: 'lessonPlans',
     icon: BookOpen,
-    path: 'lesson-plans',
+    routeKey: 'lessonPlans',
     roles: ['admin', 'teacher'],
     description: 'createLessons'
   },
   {
     label: 'reports',
     icon: BarChart3,
-    path: 'reports',
+    routeKey: 'reports',
     roles: ['admin', 'teacher'],
     description: 'viewAnalytics'
   },
   {
     label: 'gallery',
     icon: Image,
-    path: '/gallery',
+    routeKey: 'gallery',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'photoGallery'
   },
   {
     label: 'notices',
     icon: Megaphone,
-    path: '/notices',
+    routeKey: 'notices',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'announcements'
   },
   {
     label: 'calendar',
     icon: Calendar,
-    path: 'calendar',
+    routeKey: 'calendar',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'eventsSchedule'
   },
   {
     label: 'settings',
     icon: Settings,
-    path: '/settings',
+    routeKey: 'settings',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'systemPreferences'
+  },
+  {
+    label: 'institutions',
+    icon: Building2,
+    routeKey: 'institutions',
+    roles: ['admin'],
+    description: 'manageInstitutions'
   },
 ];
 
@@ -184,7 +193,7 @@ export const DashboardLayout = () => {
     .filter(item => item.roles.includes(user?.role || ''))
     .map(item => ({
       ...item,
-      fullPath: item.path.startsWith('/') ? item.path : `/${user?.role}/${item.path}`
+      fullPath: routes[user?.role as Role][item.routeKey] || ''
     }));
 
   const getInitials = (name: string) => {
@@ -355,11 +364,11 @@ export const DashboardLayout = () => {
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>{t('myAccount')}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => handleNavigation('/profile', 'profile')}>
+                  <DropdownMenuItem onClick={() => handleNavigation(routes[user?.role as Role].profile, 'profile')}>
                     <User className="mr-2 h-4 w-4" />
                     {t('profile')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleNavigation('/settings', 'settings')}>
+                  <DropdownMenuItem onClick={() => handleNavigation(routes[user?.role as Role].settings, 'settings')}>
                     <Settings className="mr-2 h-4 w-4" />
                     {t('settings')}
                   </DropdownMenuItem>
