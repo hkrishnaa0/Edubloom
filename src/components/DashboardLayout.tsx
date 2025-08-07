@@ -19,8 +19,7 @@ import {
   Megaphone,
   Globe,
   Volume2,
-  VolumeX,
-  School
+  VolumeX
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -109,19 +108,12 @@ const navItems: NavItem[] = [
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'eventsSchedule'
   },
-  {
+  { 
     label: 'settings',
-    icon: Settings,
-    path: '/settings',
+    icon: Settings, 
+    path: '/settings', 
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'systemPreferences'
-  },
-  {
-    label: 'institutions',
-    icon: School,
-    path: '/institutions',
-    roles: ['admin'],
-    description: 'manageInstitutions'
   },
 ];
 

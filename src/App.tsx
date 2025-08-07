@@ -10,7 +10,6 @@ import { Gallery } from '@/pages/Gallery';
 import { Notices } from '@/pages/Notices';
 import { Calendar } from '@/pages/Calendar';
 import { Reports } from '@/pages/Reports';
-import { Institutions } from '@/pages/Institutions';
 import NotFound from './pages/NotFound';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -33,10 +32,6 @@ const AppRoutes = () => {
         <Route path="notices" element={<Notices />} />
         <Route path="calendar" element={<Calendar />} />
         <Route path="reports" element={<Reports />} />
-        <Route
-          path="institutions"
-          element={user.role === 'admin' ? <Institutions /> : <Navigate to="/dashboard" replace />}
-        />
         <Route path="profile" element={<div className="space-y-6">
           <div className="flex justify-between items-center">
             <div>
