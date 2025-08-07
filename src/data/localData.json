@@ -1,8 +1,24 @@
 {
+  "institutions": [
+    {
+      "id": "inst-1",
+      "name": "Springfield High School",
+      "address": "123 School St, Springfield, IL 62701",
+      "contactInfo": {
+        "phone": "(555) 000-0000",
+        "email": "info@springfieldhigh.edu"
+      },
+      "settings": {
+        "theme": "light",
+        "language": "en"
+      }
+    }
+  ],
   "students": [
     {
       "id": "student-1",
       "userId": "user-3",
+      "institutionId": "inst-1",
       "firstName": "Emma",
       "lastName": "Rodriguez",
       "email": "emma.rodriguez@school.edu",
@@ -27,6 +43,7 @@
     },
     {
       "id": "student-2",
+      "institutionId": "inst-1",
       "firstName": "James",
       "lastName": "Thompson",
       "email": "james.thompson@school.edu",
@@ -50,6 +67,7 @@
     },
     {
       "id": "student-3",
+      "institutionId": "inst-1",
       "firstName": "Sophia",
       "lastName": "Chen",
       "email": "sophia.chen@school.edu",
@@ -73,6 +91,7 @@
     },
     {
       "id": "student-4",
+      "institutionId": "inst-1",
       "firstName": "Michael",
       "lastName": "Johnson",
       "email": "michael.johnson@school.edu",
@@ -96,6 +115,7 @@
     },
     {
       "id": "student-5",
+      "institutionId": "inst-1",
       "firstName": "Olivia",
       "lastName": "Williams",
       "email": "olivia.williams@school.edu",
@@ -122,6 +142,7 @@
     {
       "id": "att-1",
       "studentId": "student-1",
+      "institutionId": "inst-1",
       "date": "2024-01-15",
       "status": "present",
       "notes": ""
@@ -129,6 +150,7 @@
     {
       "id": "att-2",
       "studentId": "student-2",
+      "institutionId": "inst-1",
       "date": "2024-01-15",
       "status": "present",
       "notes": ""
@@ -136,6 +158,7 @@
     {
       "id": "att-3",
       "studentId": "student-3",
+      "institutionId": "inst-1",
       "date": "2024-01-15",
       "status": "late",
       "notes": "Medical appointment"
@@ -143,6 +166,7 @@
     {
       "id": "att-4",
       "studentId": "student-4",
+      "institutionId": "inst-1",
       "date": "2024-01-15",
       "status": "present",
       "notes": ""
@@ -150,6 +174,7 @@
     {
       "id": "att-5",
       "studentId": "student-5",
+      "institutionId": "inst-1",
       "date": "2024-01-15",
       "status": "present",
       "notes": ""
@@ -157,6 +182,7 @@
     {
       "id": "att-6",
       "studentId": "student-1",
+      "institutionId": "inst-1",
       "date": "2024-01-16",
       "status": "present",
       "notes": ""
@@ -164,6 +190,7 @@
     {
       "id": "att-7",
       "studentId": "student-2",
+      "institutionId": "inst-1",
       "date": "2024-01-16",
       "status": "absent",
       "notes": "Family emergency"
@@ -171,6 +198,7 @@
     {
       "id": "att-8",
       "studentId": "student-3",
+      "institutionId": "inst-1",
       "date": "2024-01-16",
       "status": "present",
       "notes": ""
@@ -388,31 +416,35 @@
   "users": [
     {
       "id": "user-1",
+      "uid": "user-1",
       "name": "Admin User",
       "email": "admin@school.edu",
       "role": "admin",
-      "institution": "Springfield High School"
+      "institutionId": "inst-1"
     },
     {
       "id": "user-2",
+      "uid": "user-2",
       "name": "Sarah Johnson",
       "email": "sarah.johnson@school.edu",
       "role": "teacher",
-      "institution": "Springfield High School"
+      "institutionId": "inst-1"
     },
     {
       "id": "user-3",
+      "uid": "user-3",
       "name": "Emma Rodriguez",
       "email": "emma.rodriguez@school.edu",
       "role": "student",
-      "institution": "Springfield High School"
+      "institutionId": "inst-1"
     },
     {
       "id": "user-4",
+      "uid": "user-4",
       "name": "Maria Rodriguez",
       "email": "maria.rodriguez@email.com",
       "role": "parent",
-      "institution": "Springfield High School",
+      "institutionId": "inst-1",
       "childIds": ["student-1"]
     }
   ]

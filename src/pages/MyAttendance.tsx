@@ -19,16 +19,16 @@ export const MyAttendance: React.FC = () => {
     const load = () => {
       const items: StudentWithAttendance[] = [];
       if (user.role === 'student') {
-        const students = dataService.getStudents();
+        const students = dataService.getStudents(user.institutionId);
         const student = students.find((s: any) => s.email === user.email);
         if (student) {
-          items.push({ student, records: dataService.getStudentAttendance(student.id) });
+          items.push({ student, records: dataService.getStudentAttendance(student.id, undefined, undefined, user.institutionId) });
         }
       } else if (user.role === 'parent') {
         (user.childIds || []).forEach(id => {
-          const student = dataService.getStudentById(id);
+          const student = dataService.getStudentById(id, user.institutionId);
           if (student) {
-            items.push({ student, records: dataService.getStudentAttendance(id) });
+            items.push({ student, records: dataService.getStudentAttendance(id, undefined, undefined, user.institutionId) });
           }
         });
       }

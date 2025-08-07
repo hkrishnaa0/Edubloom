@@ -3,7 +3,7 @@ export interface Student {
   /** Firestore user document id for this student */
   userId?: string;
   /** Institution document id this student belongs to */
-  institutionId?: string;
+  institutionId: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -33,6 +33,8 @@ export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
 export interface AttendanceRecord {
   id: string;
   studentId: string;
+  /** Institution document id this record belongs to */
+  institutionId: string;
   date: string;
   status: 'present' | 'absent' | 'late' | 'excused';
   notes?: string;
@@ -46,6 +48,8 @@ export interface LessonPlan {
   title: string;
   subject: string;
   grade: string;
+  /** Institution document id this lesson plan belongs to */
+  institutionId: string;
   objectives: string[];
   materials: string[];
   activities: string[];
@@ -66,7 +70,7 @@ export interface User {
   email: string;
   role: 'admin' | 'teacher' | 'student' | 'parent';
   /** Institution document id the user belongs to */
-  institutionId?: string;
+  institutionId: string;
   profilePicture?: string;
   settings?: {
     theme: 'light' | 'dark' | 'system';
@@ -81,6 +85,7 @@ export interface User {
 }
 
 export interface AppData {
+  institutions: Institution[];
   students: Student[];
   attendance: AttendanceRecord[];
   lessonPlans: LessonPlan[];
@@ -90,9 +95,17 @@ export interface AppData {
 export interface Institution {
   id: string;
   name: string;
-  adminId: string;
-  joinCode: string;
-  createdAt: string;
-  address?: string;
-  contact?: string;
+  address: string;
+  contactInfo: {
+    phone?: string;
+    email?: string;
+  };
+  settings?: {
+    theme?: 'light' | 'dark' | 'system';
+    language?: string;
+  };
+  /** Optional metadata used by administrative workflows */
+  adminId?: string;
+  joinCode?: string;
+  createdAt?: string;
 }

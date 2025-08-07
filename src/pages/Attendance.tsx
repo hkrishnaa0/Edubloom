@@ -60,7 +60,7 @@ export const Attendance: React.FC = () => {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const allStudents = dataService.getStudents();
+      const allStudents = dataService.getStudents(user?.institutionId);
       let filteredStudents = allStudents;
 
       if (selectedGrade !== 'all') {
@@ -70,7 +70,7 @@ export const Attendance: React.FC = () => {
       setStudents(filteredStudents);
 
       // Load existing attendance records for the selected date
-      const existingRecords = dataService.getAttendanceByDate(selectedDate);
+      const existingRecords = dataService.getAttendanceByDate(selectedDate, user?.institutionId);
       setAttendanceRecords(existingRecords);
     } catch (error) {
       console.error('Error loading attendance data:', error);
@@ -93,7 +93,8 @@ export const Attendance: React.FC = () => {
         selectedStudent.id,
         selectedDate,
         attendanceStatus,
-        notes
+        notes,
+        user?.institutionId
       );
 
       if (success) {

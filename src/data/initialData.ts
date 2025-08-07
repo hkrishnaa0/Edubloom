@@ -1,9 +1,25 @@
 import { AppData } from '../lib/types';
 
 export const initialData: AppData = {
+  institutions: [
+    {
+      id: 'inst-1',
+      name: 'Sample School',
+      address: '123 School St',
+      contactInfo: {
+        phone: '555-0000',
+        email: 'info@sampleschool.edu'
+      },
+      settings: {
+        theme: 'light',
+        language: 'en'
+      }
+    }
+  ],
   students: [
     {
       id: 'student-1',
+      institutionId: 'inst-1',
       firstName: 'John',
       lastName: 'Doe',
       email: 'john.doe@example.com',
@@ -29,6 +45,7 @@ export const initialData: AppData = {
     {
       id: 'att-1',
       studentId: 'student-1',
+      institutionId: 'inst-1',
       date: '2024-01-15',
       status: 'present',
       createdBy: 'teacher-1',
@@ -39,6 +56,7 @@ export const initialData: AppData = {
   lessonPlans: [
     {
       id: 'lesson-1',
+      institutionId: 'inst-1',
       title: 'Introduction to Algebra',
       subject: 'Mathematics',
       grade: '9',
@@ -73,10 +91,11 @@ export const initialData: AppData = {
   users: [
     {
       id: 'admin-1',
+      uid: 'admin-1',
       email: 'admin@school.com',
       name: 'Admin User',
       role: 'admin',
-      institution: 'Sample School',
+      institutionId: 'inst-1',
       settings: {
         theme: 'system',
         notifications: true,
@@ -87,10 +106,11 @@ export const initialData: AppData = {
     },
     {
       id: 'teacher-1',
+      uid: 'teacher-1',
       email: 'teacher@school.com',
       name: 'Teacher User',
       role: 'teacher',
-      institution: 'Sample School',
+      institutionId: 'inst-1',
       settings: {
         theme: 'light',
         notifications: true,

@@ -78,8 +78,8 @@ export const Reports: React.FC = () => {
   }, [dateRange, selectedGrade]);
 
   const loadReportData = () => {
-    const students = dataService.getStudents();
-    const attendance = dataService.getAttendanceReport(dateRange.startDate, dateRange.endDate);
+    const students = dataService.getStudents(user?.institutionId);
+    const attendance = dataService.getAttendanceReport(dateRange.startDate, dateRange.endDate, user?.institutionId);
     const grades = dataService.getGrades();
     
     // Calculate analytics
