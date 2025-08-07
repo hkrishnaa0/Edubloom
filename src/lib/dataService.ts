@@ -84,10 +84,11 @@ const updateJsonFile = async () => {
 };
 
 // Student Management
-export const getStudents = (): Student[] => {
+export const getStudents = (institutionId?: string): Student[] => {
   initializeSampleData();
   const students = localStorage.getItem(STORAGE_KEYS.STUDENTS);
-  return students ? JSON.parse(students) : [];
+  const list: Student[] = students ? JSON.parse(students) : [];
+  return institutionId ? list.filter(s => s.institutionId === institutionId) : list;
 };
 
 export const addStudent = async (studentData: Partial<Student>): Promise<boolean> => {
@@ -95,6 +96,7 @@ export const addStudent = async (studentData: Partial<Student>): Promise<boolean
     const students = getStudents();
     const newStudent: Student = {
       id: `student-${Date.now()}`,
+      institutionId: studentData.institutionId || '',
       firstName: studentData.firstName || '',
       lastName: studentData.lastName || '',
       email: studentData.email || '',
@@ -166,20 +168,30 @@ export const deleteStudent = async (id: string): Promise<boolean> => {
   }
 };
 
-export const getStudentById = (id: string): Student | null => {
-  const students = getStudents();
+export const getStudentById = (id: string, institutionId?: string): Student | null => {
+  const students = getStudents(institutionId);
   return students.find(s => s.id === id) || null;
 };
 
 // Attendance Management
-export const getAttendanceByDate = (date: string) => {
+export const getAttendanceByDate = (date: string, institutionId?: string) => {
   initializeSampleData();
   const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
-  const records = attendance ? JSON.parse(attendance) : [];
-  return records.filter((record: any) => record.date === date);
+  let records = attendance ? JSON.parse(attendance) : [];
+  records = records.filter((record: any) => record.date === date);
+  if (institutionId) {
+    records = records.filter((record: any) => record.institutionId === institutionId);
+  }
+  return records;
 };
 
-export const markAttendance = async (studentId: string, date: string, status: 'present' | 'absent' | 'late' | 'excused', notes?: string): Promise<boolean> => {
+export const markAttendance = async (
+  studentId: string,
+  date: string,
+  status: 'present' | 'absent' | 'late' | 'excused',
+  notes?: string,
+  institutionId?: string,
+): Promise<boolean> => {
   try {
     const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
     const records = attendance ? JSON.parse(attendance) : [];
@@ -191,6 +203,7 @@ export const markAttendance = async (studentId: string, date: string, status: 'p
     const attendanceRecord = {
       id: existingIndex !== -1 ? records[existingIndex].id : `att-${Date.now()}`,
       studentId,
+      institutionId: institutionId || getStudentById(studentId)?.institutionId || '',
       date,
       status,
       notes: notes || ''
@@ -217,10 +230,19 @@ export const markAttendance = async (studentId: string, date: string, status: 'p
   }
 };
 
-export const getStudentAttendance = (studentId: string, startDate?: string, endDate?: string) => {
+export const getStudentAttendance = (
+  studentId: string,
+  startDate?: string,
+  endDate?: string,
+  institutionId?: string,
+) => {
   const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
-  const records = attendance ? JSON.parse(attendance) : [];
-  
+  let records = attendance ? JSON.parse(attendance) : [];
+
+  if (institutionId) {
+    records = records.filter((record: any) => record.institutionId === institutionId);
+  }
+
   let filtered = records.filter((record: any) => record.studentId === studentId);
   
   if (startDate) {
@@ -508,11 +530,14 @@ export const deleteGalleryItem = async (id: string): Promise<boolean> => {
 };
 
 // Analytics and Reports
-export const getAttendanceReport = (startDate?: string, endDate?: string) => {
-  const students = getStudents();
+export const getAttendanceReport = (startDate?: string, endDate?: string, institutionId?: string) => {
+  const students = getStudents(institutionId);
   const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
-  const records = attendance ? JSON.parse(attendance) : [];
-  
+  let records = attendance ? JSON.parse(attendance) : [];
+  if (institutionId) {
+    records = records.filter((record: any) => record.institutionId === institutionId);
+  }
+
   let filteredRecords = records;
   if (startDate) {
     filteredRecords = filteredRecords.filter((record: any) => record.date >= startDate);

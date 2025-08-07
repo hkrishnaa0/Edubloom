@@ -29,9 +29,9 @@ export async function createInstitution(
     adminId,
     joinCode,
     address,
-    contact,
+    contactInfo: contact ? { phone: contact } : {},
     createdAt: new Date().toISOString(),
-  } satisfies Omit<Institution, 'id'>);
+  } as Omit<Institution, 'id'> & { adminId: string; joinCode: string; createdAt: string });
   return { id: ref.id, joinCode };
 }
 
