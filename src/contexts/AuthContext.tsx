@@ -1,18 +1,28 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, authService } from '@/lib/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
+
+export interface User {
+  uid: string;
+  email: string | null;
+  name: string;
+  role: 'admin' | 'teacher' | 'student' | 'parent';
+  institutionId: string;
+}
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => boolean;
+  login: (email: string, password: string) => Promise<boolean>;
   signup: (userData: {
     email: string;
     password: string;
     name: string;
     role: User['role'];
-    institution: string;
-  }) => { success: boolean; error?: string };
-  logout: () => void;
+    institutionId: string;
+  }) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
   loading: boolean;
 }
 
@@ -31,40 +41,59 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check for existing authentication on app load
-    const currentUser = authService.getCurrentUser();
-    if (currentUser) {
-      setUser(currentUser);
-    }
-    setLoading(false);
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+        const data = userDoc.data();
+        if (data) {
+          setUser({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            name: data.name,
+            role: data.role,
+            institutionId: data.institutionId,
+          });
+        }
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+    });
+    return () => unsubscribe();
   }, []);
 
-  const login = (email: string, password: string): boolean => {
-    const user = authService.login(email, password);
-    if (user) {
-      setUser(user);
+  const login = async (email: string, password: string): Promise<boolean> => {
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
       return true;
+    } catch (error) {
+      return false;
     }
-    return false;
   };
 
-  const signup = (userData: {
+  const signup = async (userData: {
     email: string;
     password: string;
     name: string;
     role: User['role'];
-    institution: string;
-  }) => {
-    const result = authService.signup(userData);
-    if (result.success && result.user) {
-      setUser(result.user);
+    institutionId: string;
+  }): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, userData.email, userData.password);
+      await setDoc(doc(db, 'users', cred.user.uid), {
+        name: userData.name,
+        role: userData.role,
+        institutionId: userData.institutionId,
+        email: userData.email,
+      });
       return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
     }
-    return { success: false, error: result.error };
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = async () => {
+    await signOut(auth);
     setUser(null);
   };
 
