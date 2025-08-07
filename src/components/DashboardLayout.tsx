@@ -19,7 +19,8 @@ import {
   Megaphone,
   Globe,
   Volume2,
-  VolumeX
+  VolumeX,
+  Building
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -80,17 +81,24 @@ const navItems: NavItem[] = [
     roles: ['admin', 'teacher'],
     description: 'createLessons'
   },
-  { 
+  {
     label: 'reports',
-    icon: BarChart3, 
-    path: '/reports', 
+    icon: BarChart3,
+    path: '/reports',
     roles: ['admin', 'teacher'],
     description: 'viewAnalytics'
   },
-  { 
+  {
+    label: 'institutions',
+    icon: Building,
+    path: '/institutions',
+    roles: ['admin'],
+    description: 'manageInstitutions'
+  },
+  {
     label: 'gallery',
-    icon: Image, 
-    path: '/gallery', 
+    icon: Image,
+    path: '/gallery',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'photoGallery'
   },

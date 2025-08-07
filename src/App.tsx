@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { LoginForm } from '@/components/LoginForm';
+import SplashScreen from '@/components/SplashScreen';
 import { Dashboard } from '@/pages/Dashboard';
 import { Students } from '@/pages/Students';
 import { Attendance } from '@/pages/Attendance';
@@ -10,11 +11,16 @@ import { Gallery } from '@/pages/Gallery';
 import { Notices } from '@/pages/Notices';
 import { Calendar } from '@/pages/Calendar';
 import { Reports } from '@/pages/Reports';
+import { Institutions } from '@/pages/Institutions';
 import NotFound from './pages/NotFound';
 import { useAuth } from '@/contexts/AuthContext';
 
 const AppRoutes = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <SplashScreen />;
+  }
 
   if (!user) {
     return <LoginForm />;
@@ -32,6 +38,7 @@ const AppRoutes = () => {
         <Route path="notices" element={<Notices />} />
         <Route path="calendar" element={<Calendar />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="institutions" element={<Institutions />} />
         <Route path="profile" element={<div className="space-y-6">
           <div className="flex justify-between items-center">
             <div>

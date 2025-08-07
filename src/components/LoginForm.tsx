@@ -21,9 +21,9 @@ export const LoginForm = () => {
   const { login, signup } = useAuth();
   const { language, setLanguage, t, speakText } = useLanguage();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!email || !password) {
       toast({
         title: t('error'),
@@ -34,7 +34,7 @@ export const LoginForm = () => {
     }
 
     if (mode === 'login') {
-      const success = login(email, password);
+      const success = await login(email, password);
       if (success) {
         speakText(t('welcomeBack'));
         toast({
@@ -58,7 +58,7 @@ export const LoginForm = () => {
         return;
       }
 
-      const result = signup({ email, password, name, role, institution });
+      const result = await signup({ email, password, name, role, institution });
       if (result.success) {
         speakText(t('welcomeBack'));
         toast({
