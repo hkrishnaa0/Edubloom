@@ -93,4 +93,6 @@ export interface Institution {
   adminId: string;
   joinCode: string;
   createdAt: string;
+  address?: string;
+  contact?: string;
 }

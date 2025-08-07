@@ -9,6 +9,7 @@ export interface User {
   name: string;
   role: 'admin' | 'teacher' | 'student' | 'parent';
   institutionId: string;
+  childIds?: string[];
 }
 
 interface AuthContextType {
@@ -21,9 +22,11 @@ interface AuthContextType {
     name: string;
     role: User['role'];
     institutionId: string;
+    childIds?: string[];
   }) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   loading: boolean;
+  reloadUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -52,6 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             name: data.name,
             role: data.role,
             institutionId: data.institutionId,
+            childIds: data.childIds || [],
           });
         }
       } else {
@@ -79,12 +83,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     institutionId: string;
   }): Promise<{ success: boolean; error?: string }> => {
     try {
+      if (userData.role === 'admin') {
+        throw new Error('Admin signups are not allowed');
+      }
       const cred = await createUserWithEmailAndPassword(auth, userData.email, userData.password);
       await setDoc(doc(db, 'users', cred.user.uid), {
         name: userData.name,
         role: userData.role,
         institutionId: userData.institutionId,
         email: userData.email,
+        childIds: userData.childIds || [],
       });
       return { success: true };
     } catch (error: any) {
@@ -97,13 +105,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  const reloadUser = async () => {
+    const firebaseUser = auth.currentUser;
+    if (firebaseUser) {
+      const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+      const data = userDoc.data();
+      if (data) {
+        setUser({
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          name: data.name,
+          role: data.role,
+          institutionId: data.institutionId,
+          childIds: data.childIds || [],
+        });
+      }
+    }
+  };
+
   const value = {
     user,
     isAuthenticated: !!user,
     login,
     signup,
     logout,
-    loading
+    loading,
+    reloadUser
   };
 
   return (

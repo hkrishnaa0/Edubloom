@@ -19,6 +19,8 @@ import type { Institution, Student, User } from './types';
 export async function createInstitution(
   name: string,
   adminId: string,
+  address?: string,
+  contact?: string,
 ): Promise<{ id: string; joinCode: string }>
 {
   const joinCode = Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -26,6 +28,8 @@ export async function createInstitution(
     name,
     adminId,
     joinCode,
+    address,
+    contact,
     createdAt: new Date().toISOString(),
   } satisfies Omit<Institution, 'id'>);
   return { id: ref.id, joinCode };

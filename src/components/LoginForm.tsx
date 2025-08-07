@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { GraduationCap, User, Lock, Building, Mail, Users, Globe } from 'lucide-react';
+import { GraduationCap, User, Lock, Building, Mail, Globe } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
@@ -16,8 +16,8 @@ export const LoginForm = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [role, setRole] = useState<'admin' | 'teacher' | 'student' | 'parent'>('student');
-  const [institution, setInstitution] = useState('GRD Institute');
+  const [role, setRole] = useState<'teacher' | 'student' | 'parent'>('student');
+  const [institution, setInstitution] = useState('');
   const { login, signup } = useAuth();
   const { language, setLanguage, t, speakText } = useLanguage();
 
@@ -198,25 +198,26 @@ export const LoginForm = () => {
                         <SelectItem value="student">{t('student')}</SelectItem>
                         <SelectItem value="teacher">{t('teacher')}</SelectItem>
                         <SelectItem value="parent">{t('parent')}</SelectItem>
-                        <SelectItem value="admin">{t('admin')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="institution">{t('institution')}</Label>
-                    <div className="relative">
-                      <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="institution"
-                        type="text"
-                        placeholder={language === 'en' ? "Enter your institution" : "உங்கள் நிறுவனத்தை உள்ளிடவும்"}
-                        value={institution}
-                        onChange={(e) => setInstitution(e.target.value)}
-                        className="pl-10"
-                      />
+                  {role !== 'teacher' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="institution">{t('institution')}</Label>
+                      <div className="relative">
+                        <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="institution"
+                          type="text"
+                          placeholder={language === 'en' ? "Enter your institution" : "உங்கள் நிறுவனத்தை உள்ளிடவும்"}
+                          value={institution}
+                          onChange={(e) => setInstitution(e.target.value)}
+                          className="pl-10"
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </>
               )}
 

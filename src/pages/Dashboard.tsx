@@ -44,12 +44,17 @@ export const Dashboard: React.FC = () => {
   const loadDashboardData = async () => {
     setIsLoading(true);
     try {
-      const students = dataService.getStudents();
+      let students = dataService.getStudents();
+      if (user?.role === 'student') {
+        students = students.filter(s => s.email === user.email);
+      } else if (user?.role === 'parent') {
+        students = students.filter(s => (user.childIds || []).includes(s.id));
+      }
       const events = dataService.getEvents();
       const notices = dataService.getNotices();
 
       const activeStudents = students.filter(s => s.isActive).length;
-      const averageAttendance = students.length > 0 
+      const averageAttendance = students.length > 0
         ? Math.round(students.reduce((sum, s) => sum + s.attendanceRate, 0) / students.length)
         : 0;
 

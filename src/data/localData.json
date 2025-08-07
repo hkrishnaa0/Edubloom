@@ -2,6 +2,7 @@
   "students": [
     {
       "id": "student-1",
+      "userId": "user-3",
       "firstName": "Emma",
       "lastName": "Rodriguez",
       "email": "emma.rodriguez@school.edu",
@@ -21,7 +22,8 @@
       },
       "attendanceRate": 95.5,
       "isActive": true,
-      "enrollmentDate": "2024-01-01T00:00:00Z"
+      "enrollmentDate": "2024-01-01T00:00:00Z",
+      "parentIds": ["user-4"]
     },
     {
       "id": "student-2",
@@ -410,7 +412,8 @@
       "name": "Maria Rodriguez",
       "email": "maria.rodriguez@email.com",
       "role": "parent",
-      "institution": "Springfield High School"
+      "institution": "Springfield High School",
+      "childIds": ["student-1"]
     }
   ]
-} 
+}
