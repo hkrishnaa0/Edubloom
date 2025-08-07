@@ -31,9 +31,23 @@ import {
   Loader2,
   Volume2
 } from 'lucide-react';
-import { dataService } from '@/lib/dataService';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import {
+  collection,
+  doc,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  writeBatch,
+  query,
+  where,
+  getDoc,
+  arrayUnion,
+  arrayRemove,
+} from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 interface Student {
   id: string;
@@ -49,9 +63,17 @@ interface Student {
   parentName: string;
   parentPhone: string;
   parentEmail: string;
+  parentId?: string;
   enrollmentDate: string;
   attendanceRate: number;
   isActive: boolean;
+}
+
+interface Parent {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
 }
 
 export const Students: React.FC = () => {
@@ -67,6 +89,8 @@ export const Students: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState('en');
   const [isTTSEnabled, setIsTTSEnabled] = useState(false);
+  const [parents, setParents] = useState<Parent[]>([]);
+  const [selectedParentId, setSelectedParentId] = useState('');
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -85,6 +109,7 @@ export const Students: React.FC = () => {
 
   useEffect(() => {
     loadStudents();
+    loadParents();
   }, []);
 
   useEffect(() => {
@@ -92,19 +117,37 @@ export const Students: React.FC = () => {
   }, [students, searchTerm, selectedGrade, selectedStatus]);
 
   const loadStudents = async () => {
+    if (!user?.institution) return;
     setIsLoading(true);
     try {
-      const data = dataService.getStudents();
-      setStudents(data as Student[]);
+      const snap = await getDocs(collection(db, 'institutions', user.institution, 'students'));
+      const data = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as Student[];
+      setStudents(data);
     } catch (error) {
       console.error('Error loading students:', error);
       toast({
-        title: "Error",
-        description: "Failed to load students",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to load students',
+        variant: 'destructive',
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadParents = async () => {
+    if (!user?.institution) return;
+    try {
+      const q = query(
+        collection(db, 'users'),
+        where('role', '==', 'parent'),
+        where('institutionId', '==', user.institution)
+      );
+      const snap = await getDocs(q);
+      const data = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as Parent[];
+      setParents(data);
+    } catch (error) {
+      console.error('Error loading parents:', error);
     }
   };
 
@@ -156,6 +199,7 @@ export const Students: React.FC = () => {
       parentPhone: '',
       parentEmail: '',
     });
+    setSelectedParentId('');
   };
 
   const handleSubmit = async (e: React.MouseEvent) => {
@@ -170,33 +214,59 @@ export const Students: React.FC = () => {
       });
       return;
     }
+    if (!user?.institution) {
+      toast({ title: 'Error', description: 'No institution found', variant: 'destructive' });
+      return;
+    }
 
     setIsLoading(true);
     try {
-      const newStudent: Student = {
-        id: Date.now().toString(),
+      const batch = writeBatch(db);
+      let parentId = selectedParentId;
+
+      if (!parentId && (formData.parentName || formData.parentEmail)) {
+        const parentRef = doc(collection(db, 'users'));
+        batch.set(parentRef, {
+          name: formData.parentName,
+          email: formData.parentEmail,
+          phone: formData.parentPhone,
+          role: 'parent',
+          institutionId: user.institution,
+          children: [],
+        });
+        parentId = parentRef.id;
+      }
+
+      const studentRef = doc(collection(db, 'institutions', user.institution, 'students'));
+      batch.set(studentRef, {
         ...formData,
+        parentId,
         enrollmentDate: new Date().toISOString(),
         attendanceRate: 0,
         isActive: true,
-      };
-
-      await dataService.addStudent(newStudent as any);
-      
-      toast({
-        title: "Success",
-        description: "Student added successfully",
       });
-      
+
+      if (parentId) {
+        batch.update(doc(db, 'users', parentId), { children: arrayUnion(studentRef.id) });
+      }
+
+      await batch.commit();
+
+      toast({
+        title: 'Success',
+        description: 'Student added successfully',
+      });
+
       resetForm();
+      setSelectedParentId('');
       setIsAddDialogOpen(false);
-      loadStudents();
+      await Promise.all([loadStudents(), loadParents()]);
       speakText(language === 'en' ? 'Student added successfully' : 'மாணவர் வெற்றிகரமாக சேர்க்கப்பட்டார்');
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to add student",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to add student',
+        variant: 'destructive',
       });
     } finally {
       setIsLoading(false);
@@ -216,30 +286,33 @@ export const Students: React.FC = () => {
       return;
     }
 
+    if (!user?.institution) {
+      toast({ title: 'Error', description: 'No institution found', variant: 'destructive' });
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const updatedStudent: Student = {
-        ...editingStudent,
+      const studentRef = doc(db, 'institutions', user.institution, 'students', editingStudent.id);
+      await updateDoc(studentRef, {
         ...formData,
-      };
+      });
 
-      await dataService.updateStudent(updatedStudent);
-      
-          toast({
-            title: "Success",
-            description: "Student updated successfully",
-          });
-      
+      toast({
+        title: 'Success',
+        description: 'Student updated successfully',
+      });
+
       resetForm();
-          setIsEditDialogOpen(false);
+      setIsEditDialogOpen(false);
       setEditingStudent(null);
       loadStudents();
       speakText(language === 'en' ? 'Student updated successfully' : 'மாணவர் வெற்றிகரமாக புதுப்பிக்கப்பட்டார்');
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to update student",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to update student',
+        variant: 'destructive',
       });
     } finally {
       setIsLoading(false);
@@ -253,20 +326,30 @@ export const Students: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await dataService.deleteStudent(studentId);
-      
-          toast({
-            title: "Success",
-        description: "Student deleted successfully",
-          });
+      if (!user?.institution) throw new Error('No institution');
+      const studentRef = doc(db, 'institutions', user.institution, 'students', studentId);
+      const snap = await getDoc(studentRef);
+      const parentId = snap.data()?.parentId;
+      const batch = writeBatch(db);
+      batch.delete(studentRef);
+      if (parentId) {
+        batch.update(doc(db, 'users', parentId), { children: arrayRemove(studentId) });
+      }
+      await batch.commit();
+
+      toast({
+        title: 'Success',
+        description: 'Student deleted successfully',
+      });
 
       loadStudents();
+      loadParents();
       speakText(language === 'en' ? 'Student deleted successfully' : 'மாணவர் வெற்றிகரமாக நீக்கப்பட்டார்');
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to delete student",
-        variant: "destructive",
+        title: 'Error',
+        description: 'Failed to delete student',
+        variant: 'destructive',
       });
     } finally {
       setIsLoading(false);
@@ -329,13 +412,19 @@ export const Students: React.FC = () => {
       const text = await file.text();
       const importedStudents = JSON.parse(text);
       
-      await dataService.importData(importedStudents);
-      
-      toast({
-        title: "Success",
-        description: "Students imported successfully",
+      if (!user?.institution) throw new Error('No institution');
+      const batch = writeBatch(db);
+      importedStudents.forEach((s: any) => {
+        const ref = doc(collection(db, 'institutions', user.institution, 'students'));
+        batch.set(ref, s);
       });
-      
+      await batch.commit();
+
+      toast({
+        title: 'Success',
+        description: 'Students imported successfully',
+      });
+
       loadStudents();
       speakText(language === 'en' ? 'Students imported successfully' : 'மாணவர்கள் வெற்றிகரமாக இறக்குமதி செய்யப்பட்டனர்');
     } catch (error) {
@@ -517,6 +606,19 @@ export const Students: React.FC = () => {
                       onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
                       disabled={isLoading}
         />
+      </div>
+      <div className="space-y-2 md:col-span-2">
+        <Label>Select Existing Parent</Label>
+        <Select value={selectedParentId} onValueChange={setSelectedParentId} disabled={isLoading}>
+          <SelectTrigger>
+            <SelectValue placeholder="Choose parent (optional)" />
+          </SelectTrigger>
+          <SelectContent>
+            {parents.map(p => (
+              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
           <div className="space-y-2">
                     <Label htmlFor="parentName">Parent Name</Label>

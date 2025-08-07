@@ -12,6 +12,7 @@ import { Calendar } from '@/pages/Calendar';
 import { Reports } from '@/pages/Reports';
 import NotFound from './pages/NotFound';
 import { useAuth } from '@/contexts/AuthContext';
+import JoinInstitution from '@/pages/JoinInstitution';
 
 const AppRoutes = () => {
   const { user } = useAuth();
@@ -22,6 +23,7 @@ const AppRoutes = () => {
 
   return (
     <Routes>
+      <Route path="/join" element={<JoinInstitution />} />
       <Route path="/" element={<DashboardLayout />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
