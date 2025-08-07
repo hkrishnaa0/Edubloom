@@ -16,6 +16,23 @@ import { AdminInstitutions } from '@/pages/AdminInstitutions';
 import { JoinInstitution } from '@/pages/JoinInstitution';
 import NotFound from './pages/NotFound';
 import { useAuth } from '@/contexts/AuthContext';
+import { Settings } from '@/pages/Settings';
+import { Dashboard as AdminDashboard } from '@/pages/admin/Dashboard';
+import { Students as AdminStudents } from '@/pages/admin/Students';
+import { Attendance as AdminAttendance } from '@/pages/admin/Attendance';
+import { LessonPlans as AdminLessonPlans } from '@/pages/admin/LessonPlans';
+import { Reports as AdminReports } from '@/pages/admin/Reports';
+import { Calendar as AdminCalendar } from '@/pages/admin/Calendar';
+import { Dashboard as TeacherDashboard } from '@/pages/teacher/Dashboard';
+import { Students as TeacherStudents } from '@/pages/teacher/Students';
+import { Attendance as TeacherAttendance } from '@/pages/teacher/Attendance';
+import { LessonPlans as TeacherLessonPlans } from '@/pages/teacher/LessonPlans';
+import { Reports as TeacherReports } from '@/pages/teacher/Reports';
+import { Calendar as TeacherCalendar } from '@/pages/teacher/Calendar';
+import { Dashboard as StudentDashboard } from '@/pages/student/Dashboard';
+import { Calendar as StudentCalendar } from '@/pages/student/Calendar';
+import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
+import { Calendar as ParentCalendar } from '@/pages/parent/Calendar';
 
 const AppRoutes = () => {
   const { user } = useAuth();

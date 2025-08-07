@@ -49,20 +49,21 @@ interface NavItem {
   path: string;
   roles: string[];
   description: string;
+  fullPath?: string;
 }
 
 const navItems: NavItem[] = [
-  { 
+  {
     label: 'dashboard',
-    icon: Home, 
-    path: '/dashboard', 
+    icon: Home,
+    path: 'dashboard',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'overview'
   },
-  { 
+  {
     label: 'students',
-    icon: Users, 
-    path: '/students', 
+    icon: Users,
+    path: 'students',
     roles: ['admin', 'teacher'],
     description: 'manageStudents'
   },
@@ -82,43 +83,43 @@ const navItems: NavItem[] = [
   },
   { 
     label: 'lessonPlans',
-    icon: BookOpen, 
-    path: '/lesson-plans', 
+    icon: BookOpen,
+    path: 'lesson-plans',
     roles: ['admin', 'teacher'],
     description: 'createLessons'
   },
-  { 
+  {
     label: 'reports',
-    icon: BarChart3, 
-    path: '/reports', 
+    icon: BarChart3,
+    path: 'reports',
     roles: ['admin', 'teacher'],
     description: 'viewAnalytics'
   },
-  { 
+  {
     label: 'gallery',
-    icon: Image, 
-    path: '/gallery', 
+    icon: Image,
+    path: '/gallery',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'photoGallery'
   },
-  { 
+  {
     label: 'notices',
-    icon: Megaphone, 
-    path: '/notices', 
+    icon: Megaphone,
+    path: '/notices',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'announcements'
   },
-  { 
+  {
     label: 'calendar',
-    icon: Calendar, 
-    path: '/calendar', 
+    icon: Calendar,
+    path: 'calendar',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'eventsSchedule'
   },
-  { 
+  {
     label: 'settings',
-    icon: Settings, 
-    path: '/settings', 
+    icon: Settings,
+    path: '/settings',
     roles: ['admin', 'teacher', 'student', 'parent'],
     description: 'systemPreferences'
   },
@@ -179,9 +180,12 @@ export const DashboardLayout = () => {
     speakText(t(newTTSState ? 'ttsEnabled' : 'ttsDisabled'));
   };
 
-  const filteredNavItems = navItems.filter(item => 
-    item.roles.includes(user?.role || '')
-  );
+  const filteredNavItems = navItems
+    .filter(item => item.roles.includes(user?.role || ''))
+    .map(item => ({
+      ...item,
+      fullPath: item.path.startsWith('/') ? item.path : `/${user?.role}/${item.path}`
+    }));
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
@@ -197,7 +201,7 @@ export const DashboardLayout = () => {
     }
   };
 
-  const currentItem = navItems.find(item => item.path === location.pathname);
+  const currentItem = filteredNavItems.find(item => item.fullPath === location.pathname);
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -239,18 +243,18 @@ export const DashboardLayout = () => {
             <ul className="space-y-2">
               {filteredNavItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.path;
-                
+                const isActive = location.pathname === item.fullPath;
+
                 return (
-                  <li key={item.path}>
+                  <li key={item.fullPath}>
                     <Button
                       variant={isActive ? "secondary" : "ghost"}
                       className={`w-full justify-start gap-3 ${
-                        isActive 
-                          ? 'bg-sidebar-accent text-sidebar-accent-foreground' 
+                        isActive
+                          ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                           : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                       } ${isSidebarCollapsed ? 'px-2 py-2 h-10' : 'px-4 py-3'}`}
-                      onClick={() => handleNavigation(item.path, item.label)}
+                      onClick={() => handleNavigation(item.fullPath, item.label)}
                       title={isSidebarCollapsed ? t(item.label) : undefined}
                       aria-label={t(item.label)}
                     >
@@ -381,18 +385,18 @@ export const DashboardLayout = () => {
               <ul className="space-y-2">
                 {filteredNavItems.map((item) => {
                   const Icon = item.icon;
-                  const isActive = location.pathname === item.path;
-                  
+                  const isActive = location.pathname === item.fullPath;
+
                   return (
-                    <li key={item.path}>
+                    <li key={item.fullPath}>
                       <Button
                         variant={isActive ? "secondary" : "ghost"}
                         className={`w-full justify-start gap-3 ${
-                          isActive 
-                            ? 'bg-sidebar-accent text-sidebar-accent-foreground' 
+                          isActive
+                            ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                             : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                         }`}
-                        onClick={() => handleNavigation(item.path, item.label)}
+                        onClick={() => handleNavigation(item.fullPath, item.label)}
                       >
                         <Icon className="h-5 w-5" />
                         <div className="flex-1 text-left">
