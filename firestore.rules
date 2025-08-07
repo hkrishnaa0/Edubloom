@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() { return request.auth != null; }
+    function hasRole(r) { return request.auth != null && request.auth.token.role == r; }
+    function sameInstitution(inst) { return request.auth.token.institutionId == inst; }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && (hasRole('admin') || request.auth.uid == uid);
+      allow create: if request.auth.uid == uid && request.resource.data.role != 'admin';
+      allow create: if request.auth.uid == uid && hasRole('admin');
+      allow update: if request.auth.uid == uid && resource.data.role != 'admin' && request.resource.data.role != 'admin';
+      allow update: if request.auth.uid == uid && hasRole('admin');
+    }
+
+    match /institutions/{id} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if hasRole('admin');
+    }
+
+    match /students/{docId} {
+      allow read: if isSignedIn() && (
+            hasRole('admin') ||
+            (hasRole('teacher') && sameInstitution(resource.data.institutionId)) ||
+            (hasRole('parent') && request.auth.uid in resource.data.parentIds) ||
+            (hasRole('student') && request.auth.uid == resource.data.userId)
+        );
+      allow write: if isSignedIn() && (hasRole('admin') || (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)));
+    }
+
+    match /attendance/{docId} {
+      allow read: if isSignedIn() && (
+            hasRole('admin') ||
+            (hasRole('teacher') && sameInstitution(resource.data.institutionId)) ||
+            (hasRole('parent') && request.auth.uid in resource.data.parentIds) ||
+            (hasRole('student') && request.auth.uid == resource.data.studentId)
+        );
+      allow write: if isSignedIn() && (hasRole('admin') || (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)));
+    }
+
+    match /institutions/{id}/{coll}/{doc} {
+      allow read: if isSignedIn() && sameInstitution(id);
+      allow write: if isSignedIn() && (hasRole('admin') || (hasRole('teacher') && sameInstitution(id)));
+    }
+  }
+}

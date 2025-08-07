@@ -94,7 +94,7 @@ export const Students: React.FC = () => {
   const loadStudents = async () => {
     setIsLoading(true);
     try {
-      const data = dataService.getStudents();
+      const data = dataService.getStudents(user?.institutionId);
       setStudents(data as Student[]);
     } catch (error) {
       console.error('Error loading students:', error);

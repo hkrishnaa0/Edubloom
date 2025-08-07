@@ -70,11 +70,18 @@ const navItems: NavItem[] = [
   {
     label: 'attendance',
     icon: UserCheck,
-    path: 'attendance',
+    path: '/attendance',
     roles: ['admin', 'teacher'],
     description: 'trackAttendance'
   },
   {
+    label: 'myAttendance',
+    icon: UserCheck,
+    path: '/my-attendance',
+    roles: ['student', 'parent'],
+    description: 'yourAttendance'
+  },
+  { 
     label: 'lessonPlans',
     icon: BookOpen,
     path: 'lesson-plans',
@@ -358,7 +365,7 @@ export const DashboardLayout = () => {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-xs text-muted-foreground">
-                    {user?.institution || 'GRD College'}
+                    {user?.institutionId || 'GRD College'}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>

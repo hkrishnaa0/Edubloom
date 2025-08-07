@@ -25,7 +25,7 @@ export const LoginForm = () => {
   const { language, setLanguage, t, speakText } = useLanguage();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!email || !password) {
@@ -38,7 +38,7 @@ export const LoginForm = () => {
     }
 
     if (mode === 'login') {
-      const success = login(email, password);
+      const success = await login(email, password);
       if (success) {
         const loggedIn = authService.getCurrentUser();
         if (loggedIn) {
@@ -66,7 +66,7 @@ export const LoginForm = () => {
         return;
       }
 
-      const result = signup({ email, password, name, role, institution });
+      const result = await signup({ email, password, name, role, institutionId: institution });
       if (result.success) {
         navigate(`/${role}/dashboard`);
         speakText(t('welcomeBack'));
@@ -207,29 +207,27 @@ export const LoginForm = () => {
                         <SelectItem value="student">{t('student')}</SelectItem>
                         <SelectItem value="teacher">{t('teacher')}</SelectItem>
                         <SelectItem value="parent">{t('parent')}</SelectItem>
-                        <SelectItem value="admin">{t('admin')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="institution">{t('institution')}</Label>
-                    <div className="relative">
-                      <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Select value={institution} onValueChange={setInstitution}>
-                        <SelectTrigger className="pl-10">
-                          <SelectValue placeholder={language === 'en' ? 'Select your institution' : 'உங்கள் நிறுவனத்தைத் தேர்ந்தெடுக்கவும்'} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {institutions.map((inst) => (
-                            <SelectItem key={inst.id} value={inst.name}>
-                              {inst.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+
+                  {role !== 'teacher' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="institution">{t('institution')}</Label>
+                      <div className="relative">
+                        <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="institution"
+                          type="text"
+                          placeholder={language === 'en' ? "Enter your institution" : "உங்கள் நிறுவனத்தை உள்ளிடவும்"}
+                          value={institution}
+                          onChange={(e) => setInstitution(e.target.value)}
+                          className="pl-10"
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </>
               )}
 
