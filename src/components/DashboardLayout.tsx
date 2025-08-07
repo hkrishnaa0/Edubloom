@@ -354,7 +354,7 @@ export const DashboardLayout = () => {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-xs text-muted-foreground">
-                    {user?.institution || 'GRD College'}
+                    {user?.institutionId || 'GRD College'}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
