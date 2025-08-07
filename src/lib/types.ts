@@ -1,5 +1,9 @@
 export interface Student {
   id: string;
+  /** Firestore user document id for this student */
+  userId?: string;
+  /** Institution document id this student belongs to */
+  institutionId?: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -20,7 +24,8 @@ export interface Student {
   attendanceRate: number;
   isActive: boolean;
   enrollmentDate: string;
-  parentId?: string;
+  /** Array of parent user document ids */
+  parentIds?: string[];
 }
 
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
@@ -53,19 +58,25 @@ export interface LessonPlan {
 }
 
 export interface User {
-  id: string;
+  /** Unique identifier for the user */
+  uid: string;
+  /** Optional legacy id field */
+  id?: string;
   name: string;
   email: string;
   role: 'admin' | 'teacher' | 'student' | 'parent';
-  institution?: string;
+  /** Institution document id the user belongs to */
+  institutionId?: string;
   profilePicture?: string;
   settings?: {
     theme: 'light' | 'dark' | 'system';
     notifications: boolean;
     language: string;
   };
-  isActive: boolean;
-  createdAt: string;
+  /** For parent users this contains the ids of their children */
+  childIds?: string[];
+  isActive?: boolean;
+  createdAt?: string;
   updatedAt?: string;
 }
 
@@ -74,4 +85,12 @@ export interface AppData {
   attendance: AttendanceRecord[];
   lessonPlans: LessonPlan[];
   users: User[];
+}
+
+export interface Institution {
+  id: string;
+  name: string;
+  adminId: string;
+  joinCode: string;
+  createdAt: string;
 }

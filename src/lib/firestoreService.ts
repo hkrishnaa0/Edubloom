@@ -1,0 +1,94 @@
+import { db } from './firebase';
+import {
+  addDoc,
+  arrayUnion,
+  collection,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import type { Institution, Student, User } from './types';
+
+/**
+ * Create a new institution document. Only admins should call this.
+ * Generates and returns a join code for teachers.
+ */
+export async function createInstitution(
+  name: string,
+  adminId: string,
+): Promise<{ id: string; joinCode: string }>
+{
+  const joinCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const ref = await addDoc(collection(db, 'institutions'), {
+    name,
+    adminId,
+    joinCode,
+    createdAt: new Date().toISOString(),
+  } satisfies Omit<Institution, 'id'>);
+  return { id: ref.id, joinCode };
+}
+
+/**
+ * Join a teacher to an institution by join code.
+ * Updates the teacher user document's institutionId.
+ */
+export async function joinInstitutionAsTeacher(
+  uid: string,
+  joinCode: string,
+): Promise<string> {
+  const q = query(
+    collection(db, 'institutions'),
+    where('joinCode', '==', joinCode),
+  );
+  const snap = await getDocs(q);
+  if (snap.empty) {
+    throw new Error('Invalid join code');
+  }
+  const institution = snap.docs[0];
+  await updateDoc(doc(db, 'users', uid), {
+    institutionId: institution.id,
+    role: 'teacher',
+  });
+  return institution.id;
+}
+
+export interface ParentInput {
+  id: string; // uid of the parent user document
+  email: string;
+  name: string;
+  institutionId: string;
+}
+
+/**
+ * Add a student document and ensure parent documents reference the child.
+ * Creates parent documents if they do not exist and maintains the
+ * cross-referencing parentIds/childIds arrays.
+ */
+export async function addStudentWithParents(
+  student: Omit<Student, 'id'> & { userId: string; institutionId: string },
+  parents: ParentInput[],
+): Promise<string> {
+  const parentIds = parents.map((p) => p.id);
+  const studentRef = doc(collection(db, 'students'));
+  await setDoc(studentRef, { ...student, parentIds });
+
+  for (const parent of parents) {
+    const parentRef = doc(db, 'users', parent.id);
+    await setDoc(
+      parentRef,
+      {
+        uid: parent.id,
+        email: parent.email,
+        name: parent.name,
+        role: 'parent',
+        institutionId: parent.institutionId,
+      } satisfies User,
+      { merge: true },
+    );
+    await updateDoc(parentRef, { childIds: arrayUnion(studentRef.id) });
+  }
+  return studentRef.id;
+}
