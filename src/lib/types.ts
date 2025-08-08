@@ -68,9 +68,9 @@ export interface User {
   id?: string;
   name: string;
   email: string;
-  role: 'admin' | 'teacher' | 'student' | 'parent';
+  role: 'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin';
   /** Institution document id the user belongs to */
-  institutionId: string;
+  institutionId?: string;
   profilePicture?: string;
   settings?: {
     theme: 'light' | 'dark' | 'system';
@@ -79,7 +79,7 @@ export interface User {
   };
   /** For parent users this contains the ids of their children */
   childIds?: string[];
-  isActive?: boolean;
+  status: 'active' | 'pending';
   createdAt?: string;
   updatedAt?: string;
 }
@@ -95,17 +95,6 @@ export interface AppData {
 export interface Institution {
   id: string;
   name: string;
-  address: string;
-  contactInfo: {
-    phone?: string;
-    email?: string;
-  };
-  settings?: {
-    theme?: 'light' | 'dark' | 'system';
-    language?: string;
-  };
-  /** Optional metadata used by administrative workflows */
-  adminId?: string;
-  joinCode?: string;
-  createdAt?: string;
+  admins: string[];
+  teachers: string[];
 }

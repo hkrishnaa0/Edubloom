@@ -1,25 +1,15 @@
-import { institutions } from '@/data/institutions';
+import { institutions as sampleInstitutions } from '@/data/institutions';
+import type { Institution, User } from './types';
 
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: 'admin' | 'teacher' | 'student' | 'parent';
-  institution: string;
-  avatar?: string;
-  settings?: {
-    theme: 'light' | 'dark' | 'system';
-    notifications: boolean;
-    language: string;
-  };
-  isActive: boolean;
-  createdAt: string;
-}
-
-export interface AuthState {
+interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
-  institution: string | null;
+  institutionId: string | null;
+}
+
+interface JoinRequest {
+  teacherId: string;
+  institutionId: string;
 }
 
 // Sample users for demonstration
@@ -29,9 +19,9 @@ export const sampleUsers: User[] = [
     email: 'admin@grd.edu',
     name: 'Dr. Sarah Wilson',
     role: 'admin',
-    institution: 'GRD Institute',
+    institutionId: 'grd',
+    status: 'active',
     settings: { theme: 'system', notifications: true, language: 'en' },
-    isActive: true,
     createdAt: '2024-01-01T00:00:00Z'
   },
   {
@@ -39,9 +29,9 @@ export const sampleUsers: User[] = [
     email: 'teacher@grd.edu',
     name: 'Mr. David Chen',
     role: 'teacher',
-    institution: 'GRD Institute',
+    institutionId: 'grd',
+    status: 'active',
     settings: { theme: 'system', notifications: true, language: 'en' },
-    isActive: true,
     createdAt: '2024-01-15T00:00:00Z'
   },
   {
@@ -49,9 +39,9 @@ export const sampleUsers: User[] = [
     email: 'student@grd.edu',
     name: 'Emma Rodriguez',
     role: 'student',
-    institution: 'GRD Institute',
+    institutionId: 'grd',
+    status: 'active',
     settings: { theme: 'system', notifications: true, language: 'en' },
-    isActive: true,
     createdAt: '2024-02-01T00:00:00Z'
   },
   {
@@ -59,9 +49,9 @@ export const sampleUsers: User[] = [
     email: 'parent@grd.edu',
     name: 'Maria Rodriguez',
     role: 'parent',
-    institution: 'GRD Institute',
+    institutionId: 'grd',
+    status: 'active',
     settings: { theme: 'system', notifications: true, language: 'en' },
-    isActive: true,
     createdAt: '2024-02-01T00:00:00Z'
   }
 ];
@@ -69,22 +59,127 @@ export const sampleUsers: User[] = [
 class AuthService {
   private storageKey = 'grd-erp-auth';
   private usersKey = 'grd-erp-users';
+  private institutionsKey = 'grd-erp-institutions';
+  private joinRequestsKey = 'grd-erp-join-requests';
 
   constructor() {
-    // Initialize with sample users if no users exist
     const users = this.getUsers();
     if (users.length === 0) {
       localStorage.setItem(this.usersKey, JSON.stringify(sampleUsers));
+    }
+    const insts = this.getInstitutions();
+    if (insts.length === 0) {
+      localStorage.setItem(this.institutionsKey, JSON.stringify(sampleInstitutions));
+    }
+    if (!localStorage.getItem(this.joinRequestsKey)) {
+      localStorage.setItem(this.joinRequestsKey, JSON.stringify([]));
     }
   }
 
   private getUsers(): User[] {
     const stored = localStorage.getItem(this.usersKey);
-    return stored ? JSON.parse(stored) : [];
+    return stored ? (JSON.parse(stored) as User[]) : [];
   }
 
   private saveUsers(users: User[]): void {
     localStorage.setItem(this.usersKey, JSON.stringify(users));
+  }
+
+  private getInstitutions(): Institution[] {
+    const stored = localStorage.getItem(this.institutionsKey);
+    return stored ? (JSON.parse(stored) as Institution[]) : [];
+  }
+
+  private saveInstitutions(insts: Institution[]): void {
+    localStorage.setItem(this.institutionsKey, JSON.stringify(insts));
+  }
+
+  private getJoinRequests(): JoinRequest[] {
+    const stored = localStorage.getItem(this.joinRequestsKey);
+    return stored ? (JSON.parse(stored) as JoinRequest[]) : [];
+  }
+
+  private saveJoinRequests(reqs: JoinRequest[]): void {
+    localStorage.setItem(this.joinRequestsKey, JSON.stringify(reqs));
+  }
+
+  createInstitution(name: string): Institution {
+    const insts = this.getInstitutions();
+    const newInst: Institution = {
+      id: `inst-${Date.now()}`,
+      name,
+      admins: [],
+      teachers: []
+    };
+    insts.push(newInst);
+    this.saveInstitutions(insts);
+    return newInst;
+  }
+
+  requestJoinInstitution(teacherId: string, institutionId: string): void {
+    const requests = this.getJoinRequests();
+    requests.push({ teacherId, institutionId });
+    this.saveJoinRequests(requests);
+  }
+
+  approveJoinRequest(teacherId: string, institutionId: string): boolean {
+    const requests = this.getJoinRequests();
+    const index = requests.findIndex(
+      r => r.teacherId === teacherId && r.institutionId === institutionId
+    );
+    if (index === -1) return false;
+    requests.splice(index, 1);
+    this.saveJoinRequests(requests);
+
+    const users = this.getUsers();
+    const user = users.find(u => u.id === teacherId);
+    if (!user) return false;
+    user.status = 'active';
+    user.institutionId = institutionId;
+    this.saveUsers(users);
+
+    const insts = this.getInstitutions();
+    const inst = insts.find(i => i.id === institutionId);
+    if (inst && !inst.teachers.includes(teacherId)) {
+      inst.teachers.push(teacherId);
+      this.saveInstitutions(insts);
+    }
+    return true;
+  }
+
+  assignInstituteAdmin(userId: string, institutionId: string): boolean {
+    const users = this.getUsers();
+    const user = users.find(u => u.id === userId);
+    if (!user) return false;
+    user.role = 'institute-admin';
+    user.status = 'active';
+    user.institutionId = institutionId;
+    this.saveUsers(users);
+
+    const insts = this.getInstitutions();
+    const inst = insts.find(i => i.id === institutionId);
+    if (inst && !inst.admins.includes(userId)) {
+      inst.admins.push(userId);
+      this.saveInstitutions(insts);
+    }
+    return true;
+  }
+
+  approveInstituteAdmin(userId: string, institutionId: string): boolean {
+    const users = this.getUsers();
+    const user = users.find(u => u.id === userId && u.role === 'institute-admin');
+    if (!user) return false;
+    user.status = 'active';
+    user.institutionId = institutionId;
+    this.saveUsers(users);
+
+    const insts = this.getInstitutions();
+    const inst = insts.find(i => i.id === institutionId);
+    if (inst && !inst.admins.includes(userId)) {
+      inst.admins.push(userId);
+      this.saveInstitutions(insts);
+    }
+    return true;
   }
 
   signup(userData: {
@@ -92,16 +187,17 @@ class AuthService {
     password: string;
     name: string;
     role: User['role'];
-    institution: string;
+    institutionId?: string;
   }): { success: boolean; user?: User; error?: string } {
     const users = this.getUsers();
 
-    // Validate institution
-    if (!institutions.some(i => i.name === userData.institution)) {
+    if (
+      userData.institutionId &&
+      !this.getInstitutions().some(i => i.id === userData.institutionId)
+    ) {
       return { success: false, error: 'Invalid institution' };
     }
-    
-    // Check if user already exists
+
     if (users.find(u => u.email === userData.email)) {
       return { success: false, error: 'User with this email already exists' };
     }
@@ -111,39 +207,50 @@ class AuthService {
       email: userData.email,
       name: userData.name,
       role: userData.role,
-      institution: userData.institution,
+      institutionId: userData.institutionId,
+      status: 'active',
       settings: { theme: 'system', notifications: true, language: 'en' },
-      isActive: true,
       createdAt: new Date().toISOString()
     };
+
+    if (userData.role === 'teacher' && userData.institutionId) {
+      newUser.status = 'pending';
+      this.requestJoinInstitution(newUser.id, userData.institutionId);
+    } else if (userData.role === 'institute-admin') {
+      newUser.status = 'pending';
+    }
 
     users.push(newUser);
     this.saveUsers(users);
 
-    // Also store password (in real app, this would be hashed)
     const passwords = JSON.parse(localStorage.getItem('grd-erp-passwords') || '{}');
     passwords[userData.email] = userData.password;
     localStorage.setItem('grd-erp-passwords', JSON.stringify(passwords));
 
-    this.setAuthState({ user: newUser, isAuthenticated: true, institution: newUser.institution });
+    if (newUser.status === 'active') {
+      this.setAuthState({
+        user: newUser,
+        isAuthenticated: true,
+        institutionId: newUser.institutionId || null
+      });
+    }
     return { success: true, user: newUser };
   }
 
   login(email: string, password: string): User | null {
     const users = this.getUsers();
     const user = users.find(u => u.email === email);
-    
     if (!user) return null;
-
-    // Check password
     const passwords = JSON.parse(localStorage.getItem('grd-erp-passwords') || '{}');
     const storedPassword = passwords[email];
-    
-    if (storedPassword && storedPassword === password) {
-      this.setAuthState({ user, isAuthenticated: true, institution: user.institution });
+    if (storedPassword && storedPassword === password && user.status === 'active') {
+      this.setAuthState({
+        user,
+        isAuthenticated: true,
+        institutionId: user.institutionId || null
+      });
       return user;
     }
-    
     return null;
   }
 
@@ -167,8 +274,9 @@ class AuthService {
 
   private getAuthState(): AuthState | null {
     const stored = localStorage.getItem(this.storageKey);
-    return stored ? JSON.parse(stored) : null;
+    return stored ? (JSON.parse(stored) as AuthState) : null;
   }
+
   updateSettings(userId: string, settings: User['settings']): User | null {
     const users = this.getUsers();
     const index = users.findIndex(u => u.id === userId);

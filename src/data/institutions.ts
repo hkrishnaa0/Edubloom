@@ -1,9 +1,6 @@
-export interface Institution {
-  id: string;
-  name: string;
-}
+import type { Institution } from '@/lib/types';
 
 export const institutions: Institution[] = [
-  { id: 'grd', name: 'GRD Institute' },
-  { id: 'sample', name: 'Sample School' }
+  { id: 'grd', name: 'GRD Institute', admins: ['admin-1'], teachers: ['teacher-1'] },
+  { id: 'sample', name: 'Sample School', admins: [], teachers: [] }
 ];
