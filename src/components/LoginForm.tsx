@@ -9,7 +9,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
-import { authService } from '@/lib/auth';
 import { routes } from '@/routes';
 
 type FormMode = 'login' | 'signup';
@@ -19,7 +18,7 @@ export const LoginForm = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [role, setRole] = useState<'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin'>('student');
+  const [role, setRole] = useState<'abs-admin' | 'institute' | 'teacher' | 'parent'>('parent');
   const [institution, setInstitution] = useState('');
   const { login, signup } = useAuth();
   const { language, setLanguage, t, speakText } = useLanguage();
@@ -37,13 +36,11 @@ export const LoginForm = () => {
       return;
     }
 
-    if (mode === 'login') {
+      if (mode === 'login') {
       const success = await login(email, password);
       if (success) {
-        const loggedIn = authService.getCurrentUser();
-        if (loggedIn) {
-          navigate(routes[loggedIn.role].dashboard);
-        }
+        // destination will be resolved by AppRoutes once context updates
+        // here we can noop or optionally navigate based on current context
         speakText(t('welcomeBack'));
         toast({
           title: "Edubloom",
@@ -66,7 +63,7 @@ export const LoginForm = () => {
         return;
       }
 
-      if (role === 'institute-admin' && !institution) {
+      if (role === 'institute' && !institution) {
         toast({
           title: t('error'),
           description: t('required'),
@@ -80,13 +77,13 @@ export const LoginForm = () => {
           password,
           name,
           role,
-          institutionId: role !== 'institute-admin' ? institution : undefined,
-          institutionName: role === 'institute-admin' ? institution : undefined,
+          institutionId: role !== 'institute' ? institution : undefined,
+          institutionName: role === 'institute' ? institution : undefined,
         });
         if (result.success) {
           if (role === 'teacher') {
             navigate(routes.teacher.joinInstitution);
-          } else if (role === 'institute-admin') {
+          } else if (role === 'institute') {
             navigate('/pending-approval');
             toast({
               title: t('signupSuccess'),
@@ -225,29 +222,28 @@ export const LoginForm = () => {
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="role">{t('role')}</Label>
-                    <Select value={role} onValueChange={(value: 'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin') => setRole(value)}>
+                    <Select value={role} onValueChange={(value: 'abs-admin' | 'teacher' | 'parent' | 'institute') => setRole(value)}>
                       <SelectTrigger>
                         <SelectValue placeholder={language === 'en' ? "Select your role" : "உங்கள் பங்கைத் தேர்ந்தெடுக்கவும்"} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="student">{t('student')}</SelectItem>
                         <SelectItem value="teacher">{t('teacher')}</SelectItem>
                         <SelectItem value="parent">{t('parent')}</SelectItem>
-                        <SelectItem value="institute-admin">Institute Admin</SelectItem>
+                        <SelectItem value="institute">Institute</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {role !== 'teacher' && (
                     <div className="space-y-2">
-                      <Label htmlFor="institution">{role === 'institute-admin' ? t('institutionName') : t('institution')}</Label>
+                      <Label htmlFor="institution">{role === 'institute' ? t('institutionName') : t('institution')}</Label>
                       <div className="relative">
                         <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="institution"
                           type="text"
                           placeholder={language === 'en'
-                            ? (role === 'institute-admin' ? 'Enter institution name' : 'Enter your institution')
+                            ? (role === 'institute' ? 'Enter institution name' : 'Enter your institution')
                             : 'உங்கள் நிறுவனத்தை உள்ளிடவும்'}
                           value={institution}
                           onChange={(e) => setInstitution(e.target.value)}

@@ -2,15 +2,16 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
-import { authService } from '@/lib/auth';
+import { createInstitution } from '@/lib/firestoreService';
 
 export interface User {
   uid: string;
   email: string | null;
   name: string;
-  role: 'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin';
+  role: 'abs-admin' | 'institute' | 'teacher' | 'parent';
   institutionId: string;
   childIds?: string[];
+  status?: 'active' | 'pending';
 }
 
 interface AuthContextType {
@@ -58,6 +59,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             role: data.role,
             institutionId: data.institutionId,
             childIds: data.childIds || [],
+            status: data.status || 'active',
           });
         }
       } else {
@@ -70,11 +72,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      authService.login(email, password);
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      // Eagerly load user profile to avoid UI flash while waiting for onAuthStateChanged
+      const userDoc = await getDoc(doc(db, 'users', cred.user.uid));
+      const data = userDoc.data();
+      if (data) {
+        setUser({
+          uid: cred.user.uid,
+          email: cred.user.email,
+          name: data.name,
+          role: data.role,
+          institutionId: data.institutionId,
+          childIds: data.childIds || [],
+        });
+      }
       return true;
     } catch (error) {
-      return !!authService.login(email, password);
+      return false;
     }
   };
 
@@ -87,19 +101,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     institutionName?: string;
   }): Promise<{ success: boolean; error?: string }> => {
     try {
-      if (userData.role === 'admin') {
-        throw new Error('Admin signups are not allowed');
+      if (userData.role === 'abs-admin') {
+        throw new Error('Abs. Admin signups are not allowed');
       }
       const cred = await createUserWithEmailAndPassword(auth, userData.email, userData.password);
-      await setDoc(doc(db, 'users', cred.user.uid), {
+
+      let resolvedInstitutionId = userData.institutionId || '';
+      let status: 'active' | 'pending' = 'active';
+
+      // Teachers must join via join code later → set pending without institution
+      if (userData.role === 'teacher') {
+        status = 'pending';
+        resolvedInstitutionId = '';
+      }
+
+      // Institute signup: set pending without institution; abs-admin will create/assign institution
+      if (userData.role === 'institute') {
+        status = 'pending';
+        resolvedInstitutionId = '';
+      }
+
+      const payload: any = {
+        uid: cred.user.uid,
         name: userData.name,
         role: userData.role,
-        institutionId: userData.institutionId || '',
+        institutionId: resolvedInstitutionId,
         email: userData.email,
-        childIds: userData.childIds || [],
-      });
-      const result = authService.signup(userData);
-      return { success: result.success, error: result.error };
+        status,
+        createdAt: new Date().toISOString(),
+      };
+      if (userData.role === 'parent') {
+        payload.childIds = [];
+      }
+      await setDoc(doc(db, 'users', cred.user.uid), payload);
+
+      return { success: true };
     } catch (error: any) {
       return { success: false, error: error.message };
     }
@@ -123,6 +159,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           role: data.role,
           institutionId: data.institutionId,
           childIds: data.childIds || [],
+          status: data.status || 'active',
         });
       }
     }

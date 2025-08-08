@@ -94,7 +94,7 @@ export const initialData: AppData = {
       uid: 'admin-1',
       email: 'admin@school.com',
       name: 'Admin User',
-      role: 'admin',
+      role: 'abs-admin',
       institutionId: 'inst-1',
       settings: {
         theme: 'system',

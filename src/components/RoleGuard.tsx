@@ -9,10 +9,11 @@ interface RoleGuardProps {
 }
 
 export const RoleGuard: React.FC<RoleGuardProps> = ({ allowedRoles, children }) => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) return null;
 
   if (!user || !allowedRoles.includes(user.role)) {
-    const role = (user?.role || 'student') as Role;
+    const role = (user?.role || 'parent') as Role;
     return <Navigate to={routes[role].dashboard} replace />;
   }
 

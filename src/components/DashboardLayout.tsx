@@ -59,84 +59,78 @@ const navItems: NavItem[] = [
     label: 'dashboard',
     icon: Home,
     routeKey: 'dashboard',
-    roles: ['admin', 'teacher', 'student', 'parent'],
+    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
     description: 'overview'
   },
   {
     label: 'institute-dashboard',
     icon: Building2,
     routeKey: 'dashboard',
-    roles: ['institute-admin'],
+    roles: ['institute'],
     description: 'manageInstitutions'
   },
   {
     label: 'students',
     icon: Users,
     routeKey: 'students',
-    roles: ['admin', 'teacher', 'institute-admin'],
+    roles: ['abs-admin', 'teacher', 'institute'],
     description: 'manageStudents'
   },
   {
     label: 'attendance',
     icon: UserCheck,
     routeKey: 'attendance',
-    roles: ['admin', 'teacher', 'institute-admin'],
+    roles: ['abs-admin', 'teacher', 'institute'],
     description: 'trackAttendance'
   },
-  {
-    label: 'myAttendance',
-    icon: UserCheck,
-    routeKey: 'myAttendance',
-    roles: ['student', 'parent'],
-    description: 'yourAttendance'
-  },
+  // Removed student flows; parent can still view My Attendance via page
   {
     label: 'lessonPlans',
     icon: BookOpen,
     routeKey: 'lessonPlans',
-    roles: ['admin', 'teacher', 'institute-admin'],
+    roles: ['abs-admin', 'teacher', 'institute'],
     description: 'createLessons'
   },
   {
     label: 'reports',
     icon: BarChart3,
     routeKey: 'reports',
-    roles: ['admin', 'teacher', 'institute-admin'],
+    roles: ['abs-admin', 'teacher', 'institute'],
     description: 'viewAnalytics'
   },
   {
     label: 'gallery',
     icon: Image,
     routeKey: 'gallery',
-    roles: ['admin', 'teacher', 'student', 'parent', 'institute-admin'],
+    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
     description: 'photoGallery'
   },
   {
     label: 'notices',
     icon: Megaphone,
     routeKey: 'notices',
-    roles: ['admin', 'teacher', 'student', 'parent', 'institute-admin'],
+    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
     description: 'announcements'
   },
   {
     label: 'calendar',
     icon: Calendar,
     routeKey: 'calendar',
-    roles: ['admin', 'teacher', 'student', 'parent', 'institute-admin'],
+    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
     description: 'eventsSchedule'
   },
   {
     label: 'settings',
     icon: Settings,
     routeKey: 'settings',
-    roles: ['admin', 'teacher', 'student', 'parent', 'institute-admin'],
+    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
     description: 'systemPreferences'
   },
   {
     label: 'institutions',
     icon: Building2,
     routeKey: 'institutions',
-    roles: ['admin'],
+    roles: ['abs-admin'],
     description: 'manageInstitutions'
   },
 ];
@@ -198,10 +192,12 @@ export const DashboardLayout = () => {
 
   const filteredNavItems = navItems
     .filter(item => item.roles.includes(user?.role || ''))
-    .map(item => ({
-      ...item,
-      fullPath: routes[user?.role as Role][item.routeKey] || ''
-    }));
+    .map(item => {
+      const routeValue = routes[user?.role as Role][item.routeKey];
+      const fullPath = typeof routeValue === 'function' ? '' : (routeValue || '');
+      return { ...item, fullPath };
+    })
+    .filter(item => !!item.fullPath);
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
@@ -209,11 +205,10 @@ export const DashboardLayout = () => {
 
   const getRoleColor = (role: string) => {
     switch (role) {
-      case 'admin': return 'bg-destructive';
+      case 'abs-admin': return 'bg-destructive';
       case 'teacher': return 'bg-primary';
-      case 'student': return 'bg-success';
       case 'parent': return 'bg-warning';
-      case 'institute-admin': return 'bg-secondary';
+      case 'institute': return 'bg-secondary';
       default: return 'bg-muted';
     }
   };
@@ -263,7 +258,7 @@ export const DashboardLayout = () => {
                 const isActive = location.pathname === item.fullPath;
 
                 return (
-                  <li key={item.fullPath}>
+                  <li key={item.fullPath || item.routeKey}>
                     <Button
                       variant={isActive ? "secondary" : "ghost"}
                       className={`w-full justify-start gap-3 ${
@@ -271,7 +266,7 @@ export const DashboardLayout = () => {
                           ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                           : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                       } ${isSidebarCollapsed ? 'px-2 py-2 h-10' : 'px-4 py-3'}`}
-                      onClick={() => handleNavigation(item.fullPath, item.label)}
+                      onClick={() => handleNavigation(item.fullPath as string, item.label)}
                       title={isSidebarCollapsed ? t(item.label) : undefined}
                       aria-label={t(item.label)}
                     >
@@ -405,7 +400,7 @@ export const DashboardLayout = () => {
                   const isActive = location.pathname === item.fullPath;
 
                   return (
-                    <li key={item.fullPath}>
+                    <li key={item.fullPath || item.routeKey}>
                       <Button
                         variant={isActive ? "secondary" : "ghost"}
                         className={`w-full justify-start gap-3 ${
@@ -413,7 +408,7 @@ export const DashboardLayout = () => {
                             ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                             : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                         }`}
-                        onClick={() => handleNavigation(item.fullPath, item.label)}
+                        onClick={() => handleNavigation(item.fullPath as string, item.label)}
                       >
                         <Icon className="h-5 w-5" />
                         <div className="flex-1 text-left">

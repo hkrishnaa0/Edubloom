@@ -45,9 +45,7 @@ export const Dashboard: React.FC = () => {
     setIsLoading(true);
     try {
       let students = dataService.getStudents(user?.institutionId);
-      if (user?.role === 'student') {
-        students = students.filter(s => s.email === user.email);
-      } else if (user?.role === 'parent') {
+      if (user?.role === 'parent') {
         students = students.filter(s => (user.childIds || []).includes(s.id));
       }
       const events = dataService.getEvents();
@@ -93,7 +91,7 @@ export const Dashboard: React.FC = () => {
 
   // Role-based quick actions
   let quickActions = [];
-  if (user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin') {
+  if (user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute') {
     quickActions.push(
       {
         title: 'addStudent',
@@ -118,7 +116,7 @@ export const Dashboard: React.FC = () => {
       }
     );
   }
-  if (user?.role === 'admin') {
+  if (user?.role === 'abs-admin') {
     quickActions.push({
       title: 'viewReports',
       description: 'analyticsAndInsights',
@@ -130,7 +128,7 @@ export const Dashboard: React.FC = () => {
 
   // Role-based stat cards
   let statCards = [];
-  if (user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin') {
+  if (user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute') {
     statCards = [
       {
         title: 'totalStudents',
@@ -175,7 +173,7 @@ export const Dashboard: React.FC = () => {
         color: 'text-secondary'
       },
     ];
-  } else if (user?.role === 'student' || user?.role === 'parent') {
+  } else if (user?.role === 'parent') {
     statCards = [
       {
         title: 'averageAttendance',
@@ -211,8 +209,8 @@ export const Dashboard: React.FC = () => {
             {t('welcomeBack')}, {user?.name}! {t('overview')}
           </p>
         </div>
-        {/* Only admin/teacher can add students */}
-        {(user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin') && (
+        {/* Only abs-admin/teacher/institute can add students */}
+        {(user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute') && (
           <Button
             variant="outline"
             size="sm"
@@ -289,8 +287,8 @@ export const Dashboard: React.FC = () => {
 
       {/* Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Only admin/teacher see registrations */}
-        {(user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin') && (
+        {/* Only abs-admin/teacher/institute see registrations */}
+        {(user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute') && (
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">{t('latestRegistrations')}</CardTitle>

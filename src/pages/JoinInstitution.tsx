@@ -3,27 +3,35 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
-import { authService } from '@/lib/auth';
 import type { Institution } from '@/lib/types';
+import { getInstitutions, requestJoinInstitution } from '@/lib/firestoreService';
+import { useNavigate } from 'react-router-dom';
 
 export const JoinInstitution: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [institutionId, setInstitutionId] = useState('');
   const [pending, setPending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    setInstitutions(authService.listInstitutions());
+    (async () => {
+      const list = await getInstitutions();
+      setInstitutions(list);
+    })();
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !institutionId) return;
     setPending(true);
-    authService.requestJoinInstitution(user.uid, institutionId);
-    setPending(false);
-    setSubmitted(true);
+    requestJoinInstitution(user.uid, institutionId)
+      .then(() => {
+        setSubmitted(true);
+        navigate('/pending-approval');
+      })
+      .finally(() => setPending(false));
   };
 
   return (

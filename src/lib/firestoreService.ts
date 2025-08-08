@@ -3,6 +3,7 @@ import {
   addDoc,
   arrayUnion,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -54,6 +55,48 @@ export async function updateInstitution(id: string, data: Partial<Institution>):
 }
 
 /**
+ * Admin workflow: list pending institute users (role === 'institute' && status === 'pending')
+ */
+export interface PendingInstituteUser { id: string; name: string; email: string; createdAt?: string }
+export async function getPendingInstituteUsers(): Promise<PendingInstituteUser[]> {
+  const snap = await getDocs(
+    query(
+      collection(db, 'users'),
+      where('role', '==', 'institute'),
+      where('status', '==', 'pending'),
+    ),
+  );
+  return snap.docs.map((d) => {
+    const data = d.data() as any;
+    return { id: d.id, name: data.name, email: data.email, createdAt: data.createdAt };
+  });
+}
+
+/**
+ * Admin workflow: approve institute user by creating an institution and assigning it.
+ */
+export async function approveInstituteUser(userId: string, institutionName: string): Promise<string> {
+  const ref = await addDoc(collection(db, 'institutions'), {
+    name: institutionName,
+    adminId: userId,
+    joinCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
+    createdAt: new Date().toISOString(),
+  });
+  await updateDoc(doc(db, 'users', userId), {
+    status: 'active',
+    institutionId: ref.id,
+  } as Partial<User>);
+  return ref.id;
+}
+
+/**
+ * Admin workflow: reject institute user
+ */
+export async function rejectInstituteUser(userId: string): Promise<void> {
+  await updateDoc(doc(db, 'users', userId), { status: 'denied' } as Partial<User>);
+}
+
+/**
  * Join a teacher to an institution by join code.
  * Updates the teacher user document's institutionId.
  */
@@ -75,6 +118,96 @@ export async function joinInstitutionAsTeacher(
     role: 'teacher',
   });
   return institution.id;
+}
+
+export interface JoinRequest {
+  teacherId: string;
+  institutionId: string;
+  status: 'pending' | 'approved' | 'denied';
+  createdAt: string;
+}
+
+/**
+ * Submit a teacher join request to an institution
+ */
+export async function requestJoinInstitution(
+  teacherId: string,
+  institutionId: string,
+): Promise<void> {
+  // Avoid duplicate pending requests
+  const existing = await getDocs(
+    query(
+      collection(db, 'institutionJoinRequests'),
+      where('teacherId', '==', teacherId),
+      where('institutionId', '==', institutionId),
+      where('status', '==', 'pending'),
+    ),
+  );
+  if (!existing.empty) return;
+
+  await addDoc(collection(db, 'institutionJoinRequests'), {
+    teacherId,
+    institutionId,
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  } satisfies JoinRequest);
+}
+
+export interface JoinRequestWithId extends JoinRequest { id: string }
+
+export async function getJoinRequestsForInstitution(
+  institutionId: string,
+): Promise<JoinRequestWithId[]> {
+  const snap = await getDocs(
+    query(
+      collection(db, 'institutionJoinRequests'),
+      where('institutionId', '==', institutionId),
+      where('status', '==', 'pending'),
+    ),
+  );
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as JoinRequest) }));
+}
+
+export async function approveJoinRequest(
+  teacherId: string,
+  institutionId: string,
+): Promise<void> {
+  // Update teacher user doc
+  await updateDoc(doc(db, 'users', teacherId), {
+    institutionId,
+    role: 'teacher',
+    status: 'active',
+  } as Partial<User>);
+
+  // Mark all pending requests for this teacher as approved and delete others
+  const snap = await getDocs(
+    query(
+      collection(db, 'institutionJoinRequests'),
+      where('teacherId', '==', teacherId),
+      where('institutionId', '==', institutionId),
+      where('status', '==', 'pending'),
+    ),
+  );
+  await Promise.all(
+    snap.docs.map(async (d) => updateDoc(doc(db, 'institutionJoinRequests', d.id), { status: 'approved' })),
+  );
+}
+
+export async function denyJoinRequest(
+  teacherId: string,
+  institutionId: string,
+): Promise<void> {
+  const snap = await getDocs(
+    query(
+      collection(db, 'institutionJoinRequests'),
+      where('teacherId', '==', teacherId),
+      where('institutionId', '==', institutionId),
+      where('status', '==', 'pending'),
+    ),
+  );
+  await Promise.all(
+    snap.docs.map(async (d) => updateDoc(doc(db, 'institutionJoinRequests', d.id), { status: 'denied' })),
+  );
 }
 
 export interface ParentInput {
@@ -113,4 +246,68 @@ export async function addStudentWithParents(
     await updateDoc(parentRef, { childIds: arrayUnion(studentRef.id) });
   }
   return studentRef.id;
+}
+
+/**
+ * One-time migration: update legacy user roles to new roles
+ * - admin -> abs-admin
+ * - institute-admin -> institute
+ * - student -> handled by strategy
+ * Strategy options:
+ *  - 'delete': remove student users
+ *  - 'archive': move to archivedUsers collection and delete original
+ *  - 'parent': convert to parent with empty childIds
+ */
+export async function migrateUserRoles(studentStrategy: 'delete' | 'archive' | 'parent' = 'delete'):
+  Promise<{ updated: number; deleted: number; archived: number; convertedToParent: number }>
+{
+  const usersSnap = await getDocs(collection(db, 'users'));
+  let updated = 0;
+  let deleted = 0;
+  let archived = 0;
+  let convertedToParent = 0;
+
+  await Promise.all(usersSnap.docs.map(async (d) => {
+    const data = d.data() as any;
+    const currentRole = data.role as string | undefined;
+    if (!currentRole) return;
+
+    // Map legacy admin to abs-admin
+    if (currentRole === 'admin') {
+      await updateDoc(d.ref, { role: 'abs-admin' as User['role'] });
+      updated++;
+      return;
+    }
+
+    // Map legacy institute-admin to institute
+    if (currentRole === 'institute-admin') {
+      await updateDoc(d.ref, { role: 'institute' as User['role'] });
+      updated++;
+      return;
+    }
+
+    // Handle student role
+    if (currentRole === 'student') {
+      if (studentStrategy === 'delete') {
+        await deleteDoc(d.ref);
+        deleted++;
+        return;
+      }
+      if (studentStrategy === 'archive') {
+        // Write to archivedUsers/{uid}
+        await setDoc(doc(db, 'archivedUsers', d.id), { ...data, archivedAt: new Date().toISOString() });
+        await deleteDoc(d.ref);
+        archived++;
+        return;
+      }
+      if (studentStrategy === 'parent') {
+        const childIds = Array.isArray(data.childIds) ? data.childIds : [];
+        await updateDoc(d.ref, { role: 'parent' as User['role'], childIds });
+        convertedToParent++;
+        return;
+      }
+    }
+  }));
+
+  return { updated, deleted, archived, convertedToParent };
 }

@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
-import { authService } from '@/lib/auth';
 import type { Institution } from '@/lib/types';
+import { getInstitution, updateInstitution, getJoinRequestsForInstitution, approveJoinRequest, denyJoinRequest } from '@/lib/firestoreService';
 
 interface JoinRequest {
   teacherId: string;
@@ -20,32 +20,37 @@ export const InstituteDashboard: React.FC = () => {
 
   useEffect(() => {
     if (user?.institutionId) {
-      const inst = authService.getInstitution(user.institutionId);
-      if (inst) {
-        setInstitution(inst);
-        setName(inst.name);
-        setAddress(inst.address || '');
-        setRequests(authService.getJoinRequestsForInstitution(inst.id));
-      }
+      (async () => {
+        const inst = await getInstitution(user.institutionId!);
+        if (inst) {
+          setInstitution(inst);
+          setName(inst.name);
+          setAddress(inst.address || '');
+          const reqs = await getJoinRequestsForInstitution(inst.id);
+          setRequests(reqs);
+        }
+      })();
     }
   }, [user]);
 
   const handleSave = () => {
     if (!institution) return;
-    authService.updateInstitution(institution.id, { name, address });
+    updateInstitution(institution.id, { name, address });
     setInstitution({ ...institution, name, address });
   };
 
-  const handleApprove = (teacherId: string) => {
+  const handleApprove = async (teacherId: string) => {
     if (!institution) return;
-    authService.approveJoinRequest(teacherId, institution.id);
-    setRequests(authService.getJoinRequestsForInstitution(institution.id));
+    await approveJoinRequest(teacherId, institution.id);
+    const refreshed = await getJoinRequestsForInstitution(institution.id);
+    setRequests(refreshed);
   };
 
-  const handleDeny = (teacherId: string) => {
+  const handleDeny = async (teacherId: string) => {
     if (!institution) return;
-    authService.denyJoinRequest(teacherId, institution.id);
-    setRequests(authService.getJoinRequestsForInstitution(institution.id));
+    await denyJoinRequest(teacherId, institution.id);
+    const refreshed = await getJoinRequestsForInstitution(institution.id);
+    setRequests(refreshed);
   };
 
   return (

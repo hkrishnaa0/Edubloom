@@ -117,7 +117,7 @@ export const Calendar: React.FC = () => {
           updatedAt: '2024-01-15T10:00:00Z',
           isPublished: true,
           tags: ['conference', 'parents', 'academic'],
-          targetRoles: ['admin', 'teacher', 'parent'],
+          targetRoles: ['abs-admin', 'teacher', 'parent', 'institute'],
           attendees: ['All Parents', 'All Teachers']
         },
         {
@@ -136,7 +136,7 @@ export const Calendar: React.FC = () => {
           updatedAt: '2024-01-14T14:30:00Z',
           isPublished: true,
           tags: ['science', 'fair', 'projects'],
-          targetRoles: ['admin', 'teacher', 'student', 'parent'],
+          targetRoles: ['abs-admin', 'teacher', 'parent', 'institute'],
           attendees: ['All Students', 'Parents', 'Teachers']
         },
         {
@@ -155,7 +155,7 @@ export const Calendar: React.FC = () => {
           updatedAt: '2024-01-13T09:00:00Z',
           isPublished: true,
           tags: ['sports', 'competition', 'athletics'],
-          targetRoles: ['admin', 'teacher', 'student', 'parent'],
+          targetRoles: ['abs-admin', 'teacher', 'parent', 'institute'],
           attendees: ['All Students', 'Teachers', 'Parents']
         }
       ];
@@ -326,13 +326,13 @@ export const Calendar: React.FC = () => {
 
   const categories = ['Academic', 'Sports', 'Events', 'Administrative', 'Other'];
   const priorities = ['low', 'medium', 'high', 'urgent'];
-  const roles = ['admin', 'teacher', 'student', 'parent', 'institute-admin'];
+  const roles = ['abs-admin', 'teacher', 'parent', 'institute'];
   const months = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
-  const canCreateEvents = user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin';
+  const canCreateEvents = user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute';
 
   return (
     <div className="space-y-4 p-3 md:space-y-6 md:p-6">

@@ -11,6 +11,7 @@ const STORAGE_KEYS = {
   NOTICES: 'notices',
   GALLERY: 'gallery-photos',
   USERS: 'erp-users',
+  USERS_MIGRATED: 'erp-users-migrated-v2',
   SESSIONS: 'erp-sessions'
 };
 
@@ -66,6 +67,26 @@ const initializeSampleData = () => {
 
   if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(localData.users));
+  }
+  // Ensure one-time migration of legacy user roles
+  if (!localStorage.getItem(STORAGE_KEYS.USERS_MIGRATED)) {
+    try {
+      const usersRaw = localStorage.getItem(STORAGE_KEYS.USERS);
+      const users = usersRaw ? JSON.parse(usersRaw) : [];
+      let changed = false;
+      const migrated = users
+        .map((u: any) => {
+          if (u.role === 'admin') { changed = true; return { ...u, role: 'abs-admin' }; }
+          if (u.role === 'institute-admin') { changed = true; return { ...u, role: 'institute' }; }
+          if (u.role === 'student') { changed = true; return null; }
+          return u;
+        })
+        .filter(Boolean);
+      if (changed) {
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(migrated));
+      }
+      localStorage.setItem(STORAGE_KEYS.USERS_MIGRATED, 'true');
+    } catch {}
   }
 };
 

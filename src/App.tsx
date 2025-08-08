@@ -24,8 +24,7 @@ import { Attendance as TeacherAttendance } from '@/pages/teacher/Attendance';
 import { LessonPlans as TeacherLessonPlans } from '@/pages/teacher/LessonPlans';
 import { Reports as TeacherReports } from '@/pages/teacher/Reports';
 import { Calendar as TeacherCalendar } from '@/pages/teacher/Calendar';
-import { Dashboard as StudentDashboard } from '@/pages/student/Dashboard';
-import { Calendar as StudentCalendar } from '@/pages/student/Calendar';
+// Student role removed
 import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
 import { Calendar as ParentCalendar } from '@/pages/parent/Calendar';
 import { JoinInstitution } from '@/pages/JoinInstitution';
@@ -64,8 +63,9 @@ const SettingsPlaceholder = () => (
 );
 
 const AppRoutes = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
+  if (loading) return null;
   if (!user) {
     return <LoginForm />;
   }
@@ -74,15 +74,19 @@ const AppRoutes = () => {
     return <JoinInstitution />;
   }
 
+  if (user.role === 'institute' && user.status === 'pending') {
+    return <PendingApproval />;
+  }
+
   return (
     <Routes>
       <Route path="/" element={<Navigate to={routes[user.role].dashboard} replace />} />
 
       <Route
         path="/admin/*"
-        element={<ProtectedRoute roles={['admin']}><DashboardLayout /></ProtectedRoute>}
+        element={<ProtectedRoute roles={['abs-admin']}><DashboardLayout /></ProtectedRoute>}
       >
-        <Route index element={<Navigate to={routes.admin.dashboard} replace />} />
+        <Route index element={<Navigate to={routes['abs-admin'].dashboard} replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="students" element={<AdminStudents />} />
         <Route path="attendance" element={<AdminAttendance />} />
@@ -122,19 +126,7 @@ const AppRoutes = () => {
         element={<ProtectedRoute roles={['teacher']}><JoinInstitution /></ProtectedRoute>}
       />
 
-      <Route
-        path="/student/*"
-        element={<ProtectedRoute roles={['student']}><DashboardLayout /></ProtectedRoute>}
-      >
-        <Route index element={<Navigate to={routes.student.dashboard} replace />} />
-        <Route path="dashboard" element={<StudentDashboard />} />
-        <Route path="calendar" element={<StudentCalendar />} />
-        <Route path="my-attendance" element={<MyAttendance />} />
-        <Route path="gallery" element={<Gallery />} />
-        <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<ProfilePlaceholder />} />
-        <Route path="settings" element={<SettingsPlaceholder />} />
-      </Route>
+      {/* Student role removed */}
 
       <Route
         path="/parent/*"
@@ -151,10 +143,10 @@ const AppRoutes = () => {
       </Route>
 
       <Route
-        path="/institute-admin/*"
-        element={<ProtectedRoute roles={['institute-admin']}><DashboardLayout /></ProtectedRoute>}
+        path="/institute/*"
+        element={<ProtectedRoute roles={['institute']}><DashboardLayout /></ProtectedRoute>}
       >
-        <Route index element={<Navigate to={routes['institute-admin'].dashboard} replace />} />
+        <Route index element={<Navigate to={routes['institute'].dashboard} replace />} />
         <Route path="dashboard" element={<InstituteDashboard />} />
         <Route path="students" element={<TeacherStudents />} />
         <Route path="attendance" element={<TeacherAttendance />} />

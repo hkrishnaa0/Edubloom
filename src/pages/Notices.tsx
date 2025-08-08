@@ -53,7 +53,7 @@ interface Notice {
 
 // Mock authentication and language context
 const useAuth = () => ({
-  user: { role: 'admin', name: 'Admin User' }
+  user: { role: 'abs-admin', name: 'Admin User' }
 });
 
 const useLanguage = () => ({
@@ -102,11 +102,10 @@ const useLanguage = () => ({
       'medium': 'Medium',
       'high': 'High',
       'urgent': 'Urgent',
-      'admin': 'Admin',
+      'abs-admin': 'Abs. Admin',
       'teacher': 'Teacher',
-      'student': 'Student',
       'parent': 'Parent',
-      'institute-admin': 'Institute Admin'
+      'institute': 'Institute'
     };
     return translations[key] || key;
   }
@@ -149,8 +148,8 @@ export const Notices: React.FC = () => {
   // Constants
   const categories = ['General', 'Events', 'Academic', 'Sports', 'Administrative', 'Other'];
   const priorities = ['low', 'medium', 'high', 'urgent'];
-  const roles = ['admin', 'teacher', 'student', 'parent', 'institute-admin'];
-  const canCreateNotices = user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin';
+  const roles = ['abs-admin', 'teacher', 'parent', 'institute'];
+  const canCreateNotices = user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute';
 
   // Effects
   useEffect(() => {
@@ -176,7 +175,7 @@ export const Notices: React.FC = () => {
         updatedAt: '2024-01-15T10:00:00Z',
         isPublished: true,
         tags: ['holiday', 'announcement'],
-        targetRoles: ['admin', 'teacher', 'student', 'parent']
+        targetRoles: ['abs-admin', 'teacher', 'parent', 'institute']
       },
       {
         id: '2',
@@ -189,7 +188,7 @@ export const Notices: React.FC = () => {
         updatedAt: '2024-01-14T14:30:00Z',
         isPublished: true,
         tags: ['conference', 'parents'],
-        targetRoles: ['admin', 'teacher', 'parent']
+        targetRoles: ['abs-admin', 'teacher', 'parent', 'institute']
       },
       {
         id: '3',
@@ -202,7 +201,7 @@ export const Notices: React.FC = () => {
         updatedAt: '2024-01-13T09:00:00Z',
         isPublished: true,
         tags: ['science', 'fair', 'registration'],
-        targetRoles: ['admin', 'teacher', 'student']
+        targetRoles: ['abs-admin', 'teacher', 'institute']
       }
     ];
     setNotices(sampleNotices);

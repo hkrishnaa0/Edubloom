@@ -9,9 +9,10 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ roles, children }) => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) return null;
   if (!user || !roles.includes(user.role)) {
-    const role = (user?.role || 'student') as Role;
+    const role = (user?.role || 'parent') as Role;
     return <Navigate to={routes[role].dashboard} replace />;
   }
   return children;

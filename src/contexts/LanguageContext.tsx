@@ -59,6 +59,8 @@ const translations = {
     
     // User roles
     'admin': 'Administrator',
+    'abs-admin': 'Abs. Admin',
+    'institute': 'Institute',
     'teacher': 'Teacher',
     'student': 'Student',
     'parent': 'Parent',
@@ -189,6 +191,8 @@ const translations = {
     
     // User roles
     'admin': 'நிர்வாகி',
+    'abs-admin': 'Abs. Admin',
+    'institute': 'நிறுவனம்',
     'teacher': 'ஆசிரியர்',
     'student': 'மாணவர்',
     'parent': 'பெற்றோர்',

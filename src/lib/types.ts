@@ -68,7 +68,7 @@ export interface User {
   id?: string;
   name: string;
   email: string;
-  role: 'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin';
+  role: 'abs-admin' | 'institute' | 'teacher' | 'parent';
   /** Institution document id the user belongs to */
   institutionId?: string;
   profilePicture?: string;

@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin';
+export type Role = 'abs-admin' | 'institute' | 'teacher' | 'parent';
 
 export interface RouteMap {
   dashboard: string;
@@ -11,7 +11,6 @@ export interface RouteMap {
   notices: string;
   profile: string;
   settings: string;
-  myAttendance?: string;
   institutions?: string;
   institutionNew?: string;
   institutionEdit?: (id: string) => string;
@@ -19,7 +18,7 @@ export interface RouteMap {
 }
 
 export const routes: Record<Role, RouteMap> = {
-  admin: {
+  'abs-admin': {
     dashboard: '/admin/dashboard',
     students: '/admin/students',
     attendance: '/admin/attendance',
@@ -47,34 +46,24 @@ export const routes: Record<Role, RouteMap> = {
     settings: '/teacher/settings',
     joinInstitution: '/join-institution',
   },
-  student: {
-    dashboard: '/student/dashboard',
-    calendar: '/student/calendar',
-    myAttendance: '/student/my-attendance',
-    gallery: '/student/gallery',
-    notices: '/student/notices',
-    profile: '/student/profile',
-    settings: '/student/settings',
-  },
   parent: {
     dashboard: '/parent/dashboard',
     calendar: '/parent/calendar',
-    myAttendance: '/parent/my-attendance',
     gallery: '/parent/gallery',
     notices: '/parent/notices',
     profile: '/parent/profile',
     settings: '/parent/settings',
   },
-  'institute-admin': {
-    dashboard: '/institute-admin/dashboard',
-    students: '/institute-admin/students',
-    attendance: '/institute-admin/attendance',
-    lessonPlans: '/institute-admin/lesson-plans',
-    reports: '/institute-admin/reports',
-    calendar: '/institute-admin/calendar',
-    gallery: '/institute-admin/gallery',
-    notices: '/institute-admin/notices',
-    profile: '/institute-admin/profile',
-    settings: '/institute-admin/settings',
+  institute: {
+    dashboard: '/institute/dashboard',
+    students: '/institute/students',
+    attendance: '/institute/attendance',
+    lessonPlans: '/institute/lesson-plans',
+    reports: '/institute/reports',
+    calendar: '/institute/calendar',
+    gallery: '/institute/gallery',
+    notices: '/institute/notices',
+    profile: '/institute/profile',
+    settings: '/institute/settings',
   },
 };

@@ -18,7 +18,7 @@ export const sampleUsers: User[] = [
     id: 'admin-1',
     email: 'admin@grd.edu',
     name: 'Dr. Sarah Wilson',
-    role: 'admin',
+    role: 'abs-admin',
     institutionId: 'grd',
     status: 'active',
     settings: { theme: 'system', notifications: true, language: 'en' },
@@ -34,16 +34,7 @@ export const sampleUsers: User[] = [
     settings: { theme: 'system', notifications: true, language: 'en' },
     createdAt: '2024-01-15T00:00:00Z'
   },
-  {
-    id: 'student-1',
-    email: 'student@grd.edu',
-    name: 'Emma Rodriguez',
-    role: 'student',
-    institutionId: 'grd',
-    status: 'active',
-    settings: { theme: 'system', notifications: true, language: 'en' },
-    createdAt: '2024-02-01T00:00:00Z'
-  },
+  // student role removed
   {
     id: 'parent-1',
     email: 'parent@grd.edu',
@@ -185,7 +176,7 @@ class AuthService {
     const users = this.getUsers();
     const user = users.find(u => u.id === userId);
     if (!user) return false;
-    user.role = 'institute-admin';
+    user.role = 'institute';
     user.status = 'active';
     user.institutionId = institutionId;
     this.saveUsers(users);
@@ -201,7 +192,7 @@ class AuthService {
 
   approveInstituteAdmin(userId: string, institutionId: string): boolean {
     const users = this.getUsers();
-    const user = users.find(u => u.id === userId && u.role === 'institute-admin');
+    const user = users.find(u => u.id === userId && u.role === 'institute');
     if (!user) return false;
     user.status = 'active';
     user.institutionId = institutionId;
@@ -254,7 +245,7 @@ class AuthService {
     if (userData.role === 'teacher' && userData.institutionId) {
       newUser.status = 'pending';
       this.requestJoinInstitution(newUser.id, userData.institutionId);
-    } else if (userData.role === 'institute-admin' && userData.institutionName) {
+    } else if (userData.role === 'institute' && userData.institutionName) {
       const inst = this.createInstitution(userData.institutionName, 'pending');
       newUser.status = 'pending';
       newUser.institutionId = inst.id;
