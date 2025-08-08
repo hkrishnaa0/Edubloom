@@ -11,25 +11,21 @@ import { routes } from '@/routes';
 import { useAuth } from '@/contexts/AuthContext';
 import { Dashboard as AdminDashboard } from '@/pages/admin/Dashboard';
 import { Students as AdminStudents } from '@/pages/admin/Students';
-import { Attendance as AdminAttendance } from '@/pages/admin/Attendance';
 import { LessonPlans as AdminLessonPlans } from '@/pages/admin/LessonPlans';
-import { Reports as AdminReports } from '@/pages/admin/Reports';
-import { Calendar as AdminCalendar } from '@/pages/admin/Calendar';
+import { Events as AdminEvents } from '@/pages/admin/Events';
 import InstitutionsList from '@/pages/admin/Institutions/List';
 import InstitutionsCreate from '@/pages/admin/Institutions/Create';
 import InstitutionsEdit from '@/pages/admin/Institutions/Edit';
 import { Dashboard as TeacherDashboard } from '@/pages/teacher/Dashboard';
 import { Students as TeacherStudents } from '@/pages/teacher/Students';
-import { Attendance as TeacherAttendance } from '@/pages/teacher/Attendance';
 import { LessonPlans as TeacherLessonPlans } from '@/pages/teacher/LessonPlans';
-import { Reports as TeacherReports } from '@/pages/teacher/Reports';
-import { Calendar as TeacherCalendar } from '@/pages/teacher/Calendar';
+import { Events as TeacherEvents } from '@/pages/teacher/Events';
 // Student role removed
 import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
-import { Calendar as ParentCalendar } from '@/pages/parent/Calendar';
+import { Events as ParentEvents } from '@/pages/parent/Events';
 import { JoinInstitution } from '@/pages/JoinInstitution';
 import { InstituteDashboard } from '@/pages/InstituteDashboard';
-import { Calendar as SharedCalendar } from '@/pages/shared/Calendar';
+import { Events as SharedEvents } from '@/pages/shared/Events';
 import PendingApproval from '@/pages/PendingApproval';
 
 const ProfilePlaceholder = () => (
@@ -89,10 +85,8 @@ const AppRoutes = () => {
         <Route index element={<Navigate to={routes['abs-admin'].dashboard} replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="students" element={<AdminStudents />} />
-        <Route path="attendance" element={<AdminAttendance />} />
         <Route path="lesson-plans" element={<AdminLessonPlans />} />
-        <Route path="reports" element={<AdminReports />} />
-        <Route path="calendar" element={<AdminCalendar />} />
+        <Route path="events" element={<AdminEvents />} />
         <Route path="institutions">
           <Route index element={<InstitutionsList />} />
           <Route path="new" element={<InstitutionsCreate />} />
@@ -111,10 +105,8 @@ const AppRoutes = () => {
         <Route index element={<Navigate to={routes.teacher.dashboard} replace />} />
         <Route path="dashboard" element={<TeacherDashboard />} />
         <Route path="students" element={<TeacherStudents />} />
-        <Route path="attendance" element={<TeacherAttendance />} />
         <Route path="lesson-plans" element={<TeacherLessonPlans />} />
-        <Route path="reports" element={<TeacherReports />} />
-        <Route path="calendar" element={<TeacherCalendar />} />
+        <Route path="events" element={<TeacherEvents />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
         <Route path="profile" element={<ProfilePlaceholder />} />
@@ -134,7 +126,7 @@ const AppRoutes = () => {
       >
         <Route index element={<Navigate to={routes.parent.dashboard} replace />} />
         <Route path="dashboard" element={<ParentDashboard />} />
-        <Route path="calendar" element={<ParentCalendar />} />
+        <Route path="events" element={<ParentEvents />} />
         <Route path="my-attendance" element={<MyAttendance />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
@@ -149,10 +141,8 @@ const AppRoutes = () => {
         <Route index element={<Navigate to={routes['institute'].dashboard} replace />} />
         <Route path="dashboard" element={<InstituteDashboard />} />
         <Route path="students" element={<TeacherStudents />} />
-        <Route path="attendance" element={<TeacherAttendance />} />
         <Route path="lesson-plans" element={<TeacherLessonPlans />} />
-        <Route path="reports" element={<TeacherReports />} />
-        <Route path="calendar" element={<SharedCalendar />} />
+        <Route path="events" element={<SharedEvents />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
         <Route path="profile" element={<ProfilePlaceholder />} />

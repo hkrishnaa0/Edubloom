@@ -108,7 +108,7 @@ export const Dashboard: React.FC = () => {
         title: 'markAttendance',
         description: 'recordDailyAttendance',
         icon: UserCheck,
-        path: `/${user?.role}/attendance`,
+        path: `/${user?.role}/students?tab=attendance`,
         color: 'bg-success text-success-foreground',
       },
       {
@@ -125,7 +125,7 @@ export const Dashboard: React.FC = () => {
       title: 'viewReports',
       description: 'analyticsAndInsights',
       icon: BarChart3,
-      path: `/${user?.role}/reports`,
+      path: `/${user?.role}/students?tab=reports`,
       color: 'bg-secondary text-secondary-foreground',
     });
   }

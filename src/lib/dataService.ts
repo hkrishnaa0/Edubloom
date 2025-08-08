@@ -7,7 +7,7 @@ const STORAGE_KEYS = {
   STUDENTS: 'erp-students',
   ATTENDANCE: 'erp-attendance',
   GRADES: 'erp-grades',
-  EVENTS: 'calendar-events',
+  EVENTS: 'events',
   NOTICES: 'notices',
   GALLERY: 'gallery-photos',
   USERS: 'erp-users',

@@ -1,19 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { 
-  Home, 
-  Users, 
+  Home,
+  Users,
   BookOpen,
-  BarChart3, 
-  Settings, 
+  Settings,
   GraduationCap,
   LogOut,
   User,
   Menu,
   X,
   ChevronDown,
-  UserCheck,
-  FileText,
   Calendar,
   Image,
   Megaphone,
@@ -76,13 +73,6 @@ const navItems: NavItem[] = [
     roles: ['abs-admin', 'teacher', 'institute'],
     description: 'manageStudents'
   },
-  {
-    label: 'attendance',
-    icon: UserCheck,
-    routeKey: 'attendance',
-    roles: ['abs-admin', 'teacher', 'institute'],
-    description: 'trackAttendance'
-  },
   // Removed student flows; parent can still view My Attendance via page
   {
     label: 'lessonPlans',
@@ -90,13 +80,6 @@ const navItems: NavItem[] = [
     routeKey: 'lessonPlans',
     roles: ['abs-admin', 'teacher', 'institute'],
     description: 'createLessons'
-  },
-  {
-    label: 'reports',
-    icon: BarChart3,
-    routeKey: 'reports',
-    roles: ['abs-admin', 'teacher', 'institute'],
-    description: 'viewAnalytics'
   },
   {
     label: 'gallery',
@@ -113,9 +96,9 @@ const navItems: NavItem[] = [
     description: 'announcements'
   },
   {
-    label: 'calendar',
+    label: 'events',
     icon: Calendar,
-    routeKey: 'calendar',
+    routeKey: 'events',
     roles: ['abs-admin', 'teacher', 'parent', 'institute'],
     description: 'eventsSchedule'
   },

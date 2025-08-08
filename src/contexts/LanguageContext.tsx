@@ -31,7 +31,7 @@ const translations = {
     'gallery': 'Gallery',
     'notices': 'Notices',
     'institutions': 'Institutions',
-    'calendar': 'Calendar',
+    'events': 'Events',
     'settings': 'Settings',
     'profile': 'Profile',
     
@@ -164,7 +164,7 @@ const translations = {
     'gallery': 'படக்காட்சி',
     'notices': 'அறிவிப்புகள்',
     'institutions': 'நிறுவனங்கள்',
-    'calendar': 'நாட்காட்டி',
+    'events': 'நிகழ்வுகள்',
     'settings': 'அமைப்புகள்',
     'profile': 'சுயவிவரம்',
     
