@@ -18,7 +18,7 @@ import {
   FileText,
   Image
 } from 'lucide-react';
-import { dataService } from '@/lib/dataService';
+import { getStudents, getEvents, getNotices } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
@@ -36,20 +36,24 @@ export const Dashboard: React.FC = () => {
     upcomingEvents: 0,
     recentNotices: 0,
   });
+  const [studentList, setStudentList] = useState<any[]>([]);
+  const [eventList, setEventList] = useState<any[]>([]);
 
   useEffect(() => {
     loadDashboardData();
-  }, []);
+  }, [user]);
 
   const loadDashboardData = async () => {
     setIsLoading(true);
     try {
-      let students = dataService.getStudents(user?.institutionId);
+      let students = await getStudents(user?.institutionId);
       if (user?.role === 'parent') {
         students = students.filter(s => (user.childIds || []).includes(s.id));
       }
-      const events = dataService.getEvents();
-      const notices = dataService.getNotices();
+      const events = await getEvents();
+      const notices = await getNotices();
+      setStudentList(students);
+      setEventList(events);
 
       const activeStudents = students.filter(s => s.isActive).length;
       const averageAttendance = students.length > 0
@@ -301,7 +305,7 @@ export const Dashboard: React.FC = () => {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {dataService.getStudents(user?.institutionId).slice(0, 5).map((student) => (
+                  {studentList.slice(0, 5).map((student) => (
                     <div key={student.id} className="flex items-center gap-3 p-3 rounded-lg border">
                       <div className="bg-primary/10 p-2 rounded-full">
                         <GraduationCap className="h-4 w-4 text-primary" />
@@ -333,7 +337,7 @@ export const Dashboard: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                {dataService.getEvents()
+                {eventList
                   .filter(e => new Date(e.date) >= new Date())
                   .slice(0, 5)
                   .map((event) => (

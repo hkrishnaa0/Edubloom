@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/table';
 import { useAuth } from '@/contexts/AuthContext';
 import { dataService } from '@/lib/dataService';
+import { getStudents as getStudentsFs } from '@/lib/firestoreService';
 import { toast } from '@/hooks/use-toast';
 
 interface ReportData {
@@ -75,10 +76,10 @@ export const Reports: React.FC = () => {
 
   useEffect(() => {
     loadReportData();
-  }, [dateRange, selectedGrade]);
+  }, [dateRange, selectedGrade, user]);
 
-  const loadReportData = () => {
-    const students = dataService.getStudents(user?.institutionId);
+  const loadReportData = async () => {
+    const students = await getStudentsFs(user?.institutionId);
     const attendance = dataService.getAttendanceReport(dateRange.startDate, dateRange.endDate, user?.institutionId);
     const grades = dataService.getGrades();
     

@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
-import { createInstitution } from '@/lib/firestoreService';
 
 export interface User {
   uid: string;
@@ -17,7 +16,7 @@ export interface User {
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signup: (userData: {
     email: string;
     password: string;
@@ -70,7 +69,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribe();
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (
+    email: string,
+    password: string,
+  ): Promise<{ success: boolean; error?: string }> => {
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
       // Eagerly load user profile to avoid UI flash while waiting for onAuthStateChanged
@@ -86,9 +88,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           childIds: data.childIds || [],
         });
       }
-      return true;
-    } catch (error) {
-      return false;
+      return { success: true };
+    } catch (error: any) {
+      let message = 'Invalid email or password';
+      if (error?.code === 'auth/invalid-email') {
+        message = 'Invalid email address';
+      }
+      return { success: false, error: message };
     }
   };
 

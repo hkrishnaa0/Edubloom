@@ -32,6 +32,7 @@ import {
   Volume2
 } from 'lucide-react';
 import { dataService } from '@/lib/dataService';
+import { getStudents as getStudentsFs, addStudent as addStudentFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
@@ -85,7 +86,7 @@ export const Students: React.FC = () => {
 
   useEffect(() => {
     loadStudents();
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     filterStudents();
@@ -94,7 +95,7 @@ export const Students: React.FC = () => {
   const loadStudents = async () => {
     setIsLoading(true);
     try {
-      const data = dataService.getStudents(user?.institutionId);
+      const data = await getStudentsFs(user?.institutionId);
       setStudents(data as Student[]);
     } catch (error) {
       console.error('Error loading students:', error);
@@ -173,15 +174,14 @@ export const Students: React.FC = () => {
 
     setIsLoading(true);
     try {
-      const newStudent: Student = {
-        id: Date.now().toString(),
+      const newStudent: Omit<Student, 'id'> = {
         ...formData,
         enrollmentDate: new Date().toISOString(),
         attendanceRate: 0,
         isActive: true,
       };
 
-      await dataService.addStudent(newStudent as any);
+      await addStudentFs({ ...newStudent, institutionId: user?.institutionId || '' });
       
       toast({
         title: "Success",
@@ -223,7 +223,8 @@ export const Students: React.FC = () => {
         ...formData,
       };
 
-      await dataService.updateStudent(updatedStudent);
+      const { id, ...rest } = updatedStudent;
+      await updateStudentFs(id, rest);
       
           toast({
             title: "Success",
@@ -253,7 +254,7 @@ export const Students: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await dataService.deleteStudent(studentId);
+      await deleteStudentFs(studentId);
       
           toast({
             title: "Success",

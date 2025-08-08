@@ -27,6 +27,7 @@ import {
   Plus
 } from 'lucide-react';
 import { dataService } from '@/lib/dataService';
+import { getStudents as getStudentsFs } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
@@ -55,12 +56,12 @@ export const Attendance: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, [selectedDate, selectedGrade]);
+  }, [selectedDate, selectedGrade, user]);
 
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const allStudents = dataService.getStudents(user?.institutionId);
+      const allStudents = await getStudentsFs(user?.institutionId);
       let filteredStudents = allStudents;
 
       if (selectedGrade !== 'all') {
