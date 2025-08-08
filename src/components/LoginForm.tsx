@@ -5,7 +5,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { GraduationCap, User, Lock, Building, Mail, Users, Globe } from 'lucide-react';
-import { institutions } from '@/data/institutions';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
@@ -20,8 +19,8 @@ export const LoginForm = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [role, setRole] = useState<'admin' | 'teacher' | 'student' | 'parent'>('student');
-  const [institution, setInstitution] = useState(institutions[0].name);
+  const [role, setRole] = useState<'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin'>('student');
+  const [institution, setInstitution] = useState('');
   const { login, signup } = useAuth();
   const { language, setLanguage, t, speakText } = useLanguage();
   const navigate = useNavigate();
@@ -67,21 +66,47 @@ export const LoginForm = () => {
         return;
       }
 
-      const result = await signup({ email, password, name, role, institutionId: institution });
-      if (result.success) {
-        navigate(routes[role].dashboard);
-        speakText(t('welcomeBack'));
-        toast({
-          title: "Edubloom",
-          description: t('welcomeBack'),
-        });
-      } else {
+      if (role === 'institute-admin' && !institution) {
         toast({
           title: t('error'),
-          description: result.error || t('error'),
+          description: t('required'),
           variant: "destructive"
         });
+        return;
       }
+
+        const result = await signup({
+          email,
+          password,
+          name,
+          role,
+          institutionId: role !== 'institute-admin' ? institution : undefined,
+          institutionName: role === 'institute-admin' ? institution : undefined,
+        });
+        if (result.success) {
+          if (role === 'teacher') {
+            navigate(routes.teacher.joinInstitution);
+          } else if (role === 'institute-admin') {
+            navigate('/pending-approval');
+            toast({
+              title: t('signupSuccess'),
+              description: 'Your institution request is pending approval.',
+            });
+          } else {
+            navigate(routes[role].dashboard);
+            speakText(t('welcomeBack'));
+            toast({
+              title: 'Edubloom',
+              description: t('welcomeBack'),
+            });
+          }
+        } else {
+          toast({
+            title: t('error'),
+            description: result.error || t('error'),
+            variant: 'destructive',
+          });
+        }
     }
   };
 
@@ -200,7 +225,7 @@ export const LoginForm = () => {
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="role">{t('role')}</Label>
-                    <Select value={role} onValueChange={(value: 'admin' | 'teacher' | 'student' | 'parent') => setRole(value)}>
+                    <Select value={role} onValueChange={(value: 'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin') => setRole(value)}>
                       <SelectTrigger>
                         <SelectValue placeholder={language === 'en' ? "Select your role" : "உங்கள் பங்கைத் தேர்ந்தெடுக்கவும்"} />
                       </SelectTrigger>
@@ -208,20 +233,22 @@ export const LoginForm = () => {
                         <SelectItem value="student">{t('student')}</SelectItem>
                         <SelectItem value="teacher">{t('teacher')}</SelectItem>
                         <SelectItem value="parent">{t('parent')}</SelectItem>
+                        <SelectItem value="institute-admin">Institute Admin</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
-
                   {role !== 'teacher' && (
                     <div className="space-y-2">
-                      <Label htmlFor="institution">{t('institution')}</Label>
+                      <Label htmlFor="institution">{role === 'institute-admin' ? t('institutionName') : t('institution')}</Label>
                       <div className="relative">
                         <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="institution"
                           type="text"
-                          placeholder={language === 'en' ? "Enter your institution" : "உங்கள் நிறுவனத்தை உள்ளிடவும்"}
+                          placeholder={language === 'en'
+                            ? (role === 'institute-admin' ? 'Enter institution name' : 'Enter your institution')
+                            : 'உங்கள் நிறுவனத்தை உள்ளிடவும்'}
                           value={institution}
                           onChange={(e) => setInstitution(e.target.value)}
                           className="pl-10"

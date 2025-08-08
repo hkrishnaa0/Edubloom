@@ -2,12 +2,13 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { authService } from '@/lib/auth';
 
 export interface User {
   uid: string;
   email: string | null;
   name: string;
-  role: 'admin' | 'teacher' | 'student' | 'parent';
+  role: 'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin';
   institutionId: string;
   childIds?: string[];
 }
@@ -21,7 +22,8 @@ interface AuthContextType {
     password: string;
     name: string;
     role: User['role'];
-    institutionId: string;
+    institutionId?: string;
+    institutionName?: string;
     childIds?: string[];
   }) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -69,9 +71,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
       await signInWithEmailAndPassword(auth, email, password);
+      authService.login(email, password);
       return true;
     } catch (error) {
-      return false;
+      return !!authService.login(email, password);
     }
   };
 
@@ -80,7 +83,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     password: string;
     name: string;
     role: User['role'];
-    institutionId: string;
+    institutionId?: string;
+    institutionName?: string;
   }): Promise<{ success: boolean; error?: string }> => {
     try {
       if (userData.role === 'admin') {
@@ -90,11 +94,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await setDoc(doc(db, 'users', cred.user.uid), {
         name: userData.name,
         role: userData.role,
-        institutionId: userData.institutionId,
+        institutionId: userData.institutionId || '',
         email: userData.email,
         childIds: userData.childIds || [],
       });
-      return { success: true };
+      const result = authService.signup(userData);
+      return { success: result.success, error: result.error };
     } catch (error: any) {
       return { success: false, error: error.message };
     }

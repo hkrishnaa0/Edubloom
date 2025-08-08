@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { LoginForm } from '@/components/LoginForm';
-import { RoleGuard } from '@/components/RoleGuard';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { Gallery } from '@/pages/Gallery';
 import { Notices } from '@/pages/Notices';
 import MyAttendance from '@/pages/MyAttendance';
@@ -29,6 +29,9 @@ import { Calendar as StudentCalendar } from '@/pages/student/Calendar';
 import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
 import { Calendar as ParentCalendar } from '@/pages/parent/Calendar';
 import { JoinInstitution } from '@/pages/JoinInstitution';
+import { InstituteDashboard } from '@/pages/InstituteDashboard';
+import { Calendar as SharedCalendar } from '@/pages/shared/Calendar';
+import PendingApproval from '@/pages/PendingApproval';
 
 const ProfilePlaceholder = () => (
   <div className="space-y-6">
@@ -77,7 +80,7 @@ const AppRoutes = () => {
 
       <Route
         path="/admin/*"
-        element={<RoleGuard allowedRoles={['admin']}><DashboardLayout /></RoleGuard>}
+        element={<ProtectedRoute roles={['admin']}><DashboardLayout /></ProtectedRoute>}
       >
         <Route index element={<Navigate to={routes.admin.dashboard} replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
@@ -99,7 +102,7 @@ const AppRoutes = () => {
 
       <Route
         path="/teacher/*"
-        element={<RoleGuard allowedRoles={['teacher']}><DashboardLayout /></RoleGuard>}
+        element={<ProtectedRoute roles={['teacher']}><DashboardLayout /></ProtectedRoute>}
       >
         <Route index element={<Navigate to={routes.teacher.dashboard} replace />} />
         <Route path="dashboard" element={<TeacherDashboard />} />
@@ -116,12 +119,12 @@ const AppRoutes = () => {
 
       <Route
         path={routes.teacher.joinInstitution}
-        element={<RoleGuard allowedRoles={['teacher']}><JoinInstitution /></RoleGuard>}
+        element={<ProtectedRoute roles={['teacher']}><JoinInstitution /></ProtectedRoute>}
       />
 
       <Route
         path="/student/*"
-        element={<RoleGuard allowedRoles={['student']}><DashboardLayout /></RoleGuard>}
+        element={<ProtectedRoute roles={['student']}><DashboardLayout /></ProtectedRoute>}
       >
         <Route index element={<Navigate to={routes.student.dashboard} replace />} />
         <Route path="dashboard" element={<StudentDashboard />} />
@@ -135,7 +138,7 @@ const AppRoutes = () => {
 
       <Route
         path="/parent/*"
-        element={<RoleGuard allowedRoles={['parent']}><DashboardLayout /></RoleGuard>}
+        element={<ProtectedRoute roles={['parent']}><DashboardLayout /></ProtectedRoute>}
       >
         <Route index element={<Navigate to={routes.parent.dashboard} replace />} />
         <Route path="dashboard" element={<ParentDashboard />} />
@@ -146,6 +149,25 @@ const AppRoutes = () => {
         <Route path="profile" element={<ProfilePlaceholder />} />
         <Route path="settings" element={<SettingsPlaceholder />} />
       </Route>
+
+      <Route
+        path="/institute-admin/*"
+        element={<ProtectedRoute roles={['institute-admin']}><DashboardLayout /></ProtectedRoute>}
+      >
+        <Route index element={<Navigate to={routes['institute-admin'].dashboard} replace />} />
+        <Route path="dashboard" element={<InstituteDashboard />} />
+        <Route path="students" element={<TeacherStudents />} />
+        <Route path="attendance" element={<TeacherAttendance />} />
+        <Route path="lesson-plans" element={<TeacherLessonPlans />} />
+        <Route path="reports" element={<TeacherReports />} />
+        <Route path="calendar" element={<SharedCalendar />} />
+        <Route path="gallery" element={<Gallery />} />
+        <Route path="notices" element={<Notices />} />
+        <Route path="profile" element={<ProfilePlaceholder />} />
+        <Route path="settings" element={<SettingsPlaceholder />} />
+      </Route>
+
+      <Route path="/pending-approval" element={<PendingApproval />} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

@@ -94,6 +94,24 @@ class AuthService {
     localStorage.setItem(this.institutionsKey, JSON.stringify(insts));
   }
 
+  // Public helper methods for accessing institution data
+  listInstitutions(): Institution[] {
+    return this.getInstitutions();
+  }
+
+  getInstitution(id: string): Institution | undefined {
+    return this.getInstitutions().find(i => i.id === id);
+  }
+
+  updateInstitution(id: string, data: Partial<Institution>): void {
+    const insts = this.getInstitutions();
+    const idx = insts.findIndex(i => i.id === id);
+    if (idx !== -1) {
+      insts[idx] = { ...insts[idx], ...data };
+      this.saveInstitutions(insts);
+    }
+  }
+
   private getJoinRequests(): JoinRequest[] {
     const stored = localStorage.getItem(this.joinRequestsKey);
     return stored ? (JSON.parse(stored) as JoinRequest[]) : [];
@@ -103,13 +121,29 @@ class AuthService {
     localStorage.setItem(this.joinRequestsKey, JSON.stringify(reqs));
   }
 
-  createInstitution(name: string): Institution {
+  getJoinRequestsForInstitution(institutionId: string): JoinRequest[] {
+    return this.getJoinRequests().filter(r => r.institutionId === institutionId);
+  }
+
+  denyJoinRequest(teacherId: string, institutionId: string): boolean {
+    const requests = this.getJoinRequests();
+    const index = requests.findIndex(
+      r => r.teacherId === teacherId && r.institutionId === institutionId
+    );
+    if (index === -1) return false;
+    requests.splice(index, 1);
+    this.saveJoinRequests(requests);
+    return true;
+  }
+
+  createInstitution(name: string, status: 'active' | 'pending' = 'active'): Institution {
     const insts = this.getInstitutions();
     const newInst: Institution = {
       id: `inst-${Date.now()}`,
       name,
       admins: [],
-      teachers: []
+      teachers: [],
+      status,
     };
     insts.push(newInst);
     this.saveInstitutions(insts);
@@ -175,8 +209,11 @@ class AuthService {
 
     const insts = this.getInstitutions();
     const inst = insts.find(i => i.id === institutionId);
-    if (inst && !inst.admins.includes(userId)) {
-      inst.admins.push(userId);
+    if (inst) {
+      inst.status = 'active';
+      if (!inst.admins.includes(userId)) {
+        inst.admins.push(userId);
+      }
       this.saveInstitutions(insts);
     }
     return true;
@@ -188,6 +225,7 @@ class AuthService {
     name: string;
     role: User['role'];
     institutionId?: string;
+    institutionName?: string;
   }): { success: boolean; user?: User; error?: string } {
     const users = this.getUsers();
 
@@ -216,8 +254,17 @@ class AuthService {
     if (userData.role === 'teacher' && userData.institutionId) {
       newUser.status = 'pending';
       this.requestJoinInstitution(newUser.id, userData.institutionId);
-    } else if (userData.role === 'institute-admin') {
+    } else if (userData.role === 'institute-admin' && userData.institutionName) {
+      const inst = this.createInstitution(userData.institutionName, 'pending');
       newUser.status = 'pending';
+      newUser.institutionId = inst.id;
+      inst.admins.push(newUser.id);
+      const insts = this.getInstitutions();
+      const idx = insts.findIndex(i => i.id === inst.id);
+      if (idx !== -1) {
+        insts[idx] = inst;
+        this.saveInstitutions(insts);
+      }
     }
 
     users.push(newUser);

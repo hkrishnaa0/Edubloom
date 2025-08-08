@@ -105,7 +105,8 @@ const useLanguage = () => ({
       'admin': 'Admin',
       'teacher': 'Teacher',
       'student': 'Student',
-      'parent': 'Parent'
+      'parent': 'Parent',
+      'institute-admin': 'Institute Admin'
     };
     return translations[key] || key;
   }
@@ -148,8 +149,8 @@ export const Notices: React.FC = () => {
   // Constants
   const categories = ['General', 'Events', 'Academic', 'Sports', 'Administrative', 'Other'];
   const priorities = ['low', 'medium', 'high', 'urgent'];
-  const roles = ['admin', 'teacher', 'student', 'parent'];
-  const canCreateNotices = user?.role === 'admin' || user?.role === 'teacher';
+  const roles = ['admin', 'teacher', 'student', 'parent', 'institute-admin'];
+  const canCreateNotices = user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin';
 
   // Effects
   useEffect(() => {
