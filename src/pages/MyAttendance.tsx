@@ -3,6 +3,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { dataService } from '@/lib/dataService';
+import { getStudents as getStudentsFs, getStudentById as getStudentByIdFs } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface StudentWithAttendance {
@@ -16,21 +17,21 @@ export const MyAttendance: React.FC = () => {
 
   useEffect(() => {
     if (!user) return;
-    const load = () => {
+    const load = async () => {
       const items: StudentWithAttendance[] = [];
       if (user.role === 'student') {
-        const students = dataService.getStudents(user.institutionId);
+        const students = await getStudentsFs(user.institutionId);
         const student = students.find((s: any) => s.email === user.email);
         if (student) {
           items.push({ student, records: dataService.getStudentAttendance(student.id, undefined, undefined, user.institutionId) });
         }
       } else if (user.role === 'parent') {
-        (user.childIds || []).forEach(id => {
-          const student = dataService.getStudentById(id, user.institutionId);
+        for (const id of user.childIds || []) {
+          const student = await getStudentByIdFs(id);
           if (student) {
             items.push({ student, records: dataService.getStudentAttendance(id, undefined, undefined, user.institutionId) });
           }
-        });
+        }
       }
       setData(items);
     };

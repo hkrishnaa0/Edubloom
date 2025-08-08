@@ -149,6 +149,7 @@ const translations = {
     // Validation messages
     'required': 'This field is required',
     'invalidEmail': 'Please enter a valid email address',
+    'invalidCredentials': 'Invalid email or password',
     'passwordMismatch': 'Passwords do not match',
     'minLength': 'Must be at least {min} characters',
     'maxLength': 'Must be no more than {max} characters',
@@ -281,6 +282,7 @@ const translations = {
     // Validation messages
     'required': 'இந்த புலம் தேவை',
     'invalidEmail': 'சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்',
+    'invalidCredentials': 'தவறான மின்னஞ்சல் அல்லது கடவுச்சொல்',
     'passwordMismatch': 'கடவுச்சொற்கள் பொருந்தவில்லை',
     'minLength': 'குறைந்தது {min} எழுத்துக்கள் இருக்க வேண்டும்',
     'maxLength': '{max} எழுத்துக்களுக்கு மேல் இருக்கக்கூடாது',

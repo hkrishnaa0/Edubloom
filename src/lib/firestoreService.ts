@@ -311,3 +311,99 @@ export async function migrateUserRoles(studentStrategy: 'delete' | 'archive' | '
 
   return { updated, deleted, archived, convertedToParent };
 }
+
+/**
+ * Student management
+ */
+export async function getStudents(institutionId?: string): Promise<Student[]> {
+  const ref = collection(db, 'students');
+  const q = institutionId ? query(ref, where('institutionId', '==', institutionId)) : ref;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Student) }));
+}
+
+export async function getStudentById(id: string): Promise<Student | null> {
+  const docRef = doc(db, 'students', id);
+  const snap = await getDoc(docRef);
+  return snap.exists() ? ({ id: snap.id, ...(snap.data() as Student) }) : null;
+}
+
+export async function addStudent(student: Partial<Student>): Promise<string> {
+  const docRef = await addDoc(collection(db, 'students'), {
+    ...student,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  return docRef.id;
+}
+
+export async function updateStudent(id: string, data: Partial<Student>): Promise<void> {
+  await updateDoc(doc(db, 'students', id), {
+    ...data,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function deleteStudent(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'students', id));
+}
+
+/**
+ * Events management
+ */
+export interface CalendarEvent { id: string; [key: string]: any }
+
+export async function getEvents(): Promise<CalendarEvent[]> {
+  const snap = await getDocs(collection(db, 'events'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as CalendarEvent));
+}
+
+export async function addEvent(eventData: any): Promise<string> {
+  const docRef = await addDoc(collection(db, 'events'), {
+    ...eventData,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  return docRef.id;
+}
+
+export async function updateEvent(id: string, data: any): Promise<void> {
+  await updateDoc(doc(db, 'events', id), {
+    ...data,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function deleteEvent(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'events', id));
+}
+
+/**
+ * Notices management
+ */
+export interface Notice { id: string; [key: string]: any }
+
+export async function getNotices(): Promise<Notice[]> {
+  const snap = await getDocs(collection(db, 'notices'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Notice));
+}
+
+export async function addNotice(noticeData: any): Promise<string> {
+  const docRef = await addDoc(collection(db, 'notices'), {
+    ...noticeData,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+  return docRef.id;
+}
+
+export async function updateNotice(id: string, data: any): Promise<void> {
+  await updateDoc(doc(db, 'notices', id), {
+    ...data,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function deleteNotice(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'notices', id));
+}

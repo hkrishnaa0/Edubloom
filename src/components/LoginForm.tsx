@@ -37,8 +37,8 @@ export const LoginForm = () => {
     }
 
       if (mode === 'login') {
-      const success = await login(email, password);
-      if (success) {
+      const result = await login(email, password);
+      if (result.success) {
         // destination will be resolved by AppRoutes once context updates
         // here we can noop or optionally navigate based on current context
         speakText(t('welcomeBack'));
@@ -49,7 +49,7 @@ export const LoginForm = () => {
       } else {
         toast({
           title: t('error'),
-          description: t('invalidEmail'),
+          description: result.error || t('invalidCredentials'),
           variant: "destructive"
         });
       }
