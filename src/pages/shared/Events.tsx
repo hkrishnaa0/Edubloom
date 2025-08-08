@@ -61,7 +61,7 @@ interface Event {
   attendees: string[];
 }
 
-export const Calendar: React.FC = () => {
+export const Events: React.FC = () => {
   const { user } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [filteredEvents, setFilteredEvents] = useState<Event[]>([]);
@@ -96,7 +96,7 @@ export const Calendar: React.FC = () => {
   }, [events, searchTerm, selectedCategory, selectedMonth, selectedYear]);
 
   const loadEvents = () => {
-    const storedEvents = localStorage.getItem('calendar-events');
+    const storedEvents = localStorage.getItem('events');
     if (storedEvents) {
       setEvents(JSON.parse(storedEvents));
     } else {
@@ -160,7 +160,7 @@ export const Calendar: React.FC = () => {
         }
       ];
       setEvents(sampleEvents);
-      localStorage.setItem('calendar-events', JSON.stringify(sampleEvents));
+      localStorage.setItem('events', JSON.stringify(sampleEvents));
     }
   };
 
@@ -222,7 +222,7 @@ export const Calendar: React.FC = () => {
 
     const updatedEvents = [newEvent, ...events];
     setEvents(updatedEvents);
-    localStorage.setItem('calendar-events', JSON.stringify(updatedEvents));
+    localStorage.setItem('events', JSON.stringify(updatedEvents));
     
     setIsCreateOpen(false);
     setEventData({
@@ -260,7 +260,7 @@ export const Calendar: React.FC = () => {
     );
 
     setEvents(updatedEvents);
-    localStorage.setItem('calendar-events', JSON.stringify(updatedEvents));
+    localStorage.setItem('events', JSON.stringify(updatedEvents));
     
     setIsEditOpen(false);
     setSelectedEvent(null);
@@ -278,7 +278,7 @@ export const Calendar: React.FC = () => {
   const handleDelete = (eventId: string) => {
     const updatedEvents = events.filter(event => event.id !== eventId);
     setEvents(updatedEvents);
-    localStorage.setItem('calendar-events', JSON.stringify(updatedEvents));
+    localStorage.setItem('events', JSON.stringify(updatedEvents));
     
     toast({
       title: "Success",
@@ -339,7 +339,7 @@ export const Calendar: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Calendar & Events</h1>
+          <h1 className="text-2xl font-bold">Events</h1>
           <p className="text-muted-foreground">Manage school events and schedules</p>
         </div>
         {canCreateEvents && (
@@ -354,7 +354,7 @@ export const Calendar: React.FC = () => {
               <DialogHeader>
                 <DialogTitle>Create New Event</DialogTitle>
                 <DialogDescription>
-                  Schedule a new event for the school calendar
+                  Schedule a new event
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">

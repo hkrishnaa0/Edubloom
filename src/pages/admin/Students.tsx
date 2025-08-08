@@ -1,1 +1,1 @@
-export { Students } from '../shared/Students';
+export { StudentManagement as Students } from '../shared/StudentManagement';

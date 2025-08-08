@@ -3,10 +3,8 @@ export type Role = 'abs-admin' | 'institute' | 'teacher' | 'parent';
 export interface RouteMap {
   dashboard: string;
   students?: string;
-  attendance?: string;
   lessonPlans?: string;
-  reports?: string;
-  calendar: string;
+  events: string;
   gallery: string;
   notices: string;
   profile: string;
@@ -21,10 +19,8 @@ export const routes: Record<Role, RouteMap> = {
   'abs-admin': {
     dashboard: '/admin/dashboard',
     students: '/admin/students',
-    attendance: '/admin/attendance',
     lessonPlans: '/admin/lesson-plans',
-    reports: '/admin/reports',
-    calendar: '/admin/calendar',
+    events: '/admin/events',
     gallery: '/admin/gallery',
     notices: '/admin/notices',
     profile: '/admin/profile',
@@ -36,10 +32,8 @@ export const routes: Record<Role, RouteMap> = {
   teacher: {
     dashboard: '/teacher/dashboard',
     students: '/teacher/students',
-    attendance: '/teacher/attendance',
     lessonPlans: '/teacher/lesson-plans',
-    reports: '/teacher/reports',
-    calendar: '/teacher/calendar',
+    events: '/teacher/events',
     gallery: '/teacher/gallery',
     notices: '/teacher/notices',
     profile: '/teacher/profile',
@@ -48,7 +42,7 @@ export const routes: Record<Role, RouteMap> = {
   },
   parent: {
     dashboard: '/parent/dashboard',
-    calendar: '/parent/calendar',
+    events: '/parent/events',
     gallery: '/parent/gallery',
     notices: '/parent/notices',
     profile: '/parent/profile',
@@ -57,10 +51,8 @@ export const routes: Record<Role, RouteMap> = {
   institute: {
     dashboard: '/institute/dashboard',
     students: '/institute/students',
-    attendance: '/institute/attendance',
     lessonPlans: '/institute/lesson-plans',
-    reports: '/institute/reports',
-    calendar: '/institute/calendar',
+    events: '/institute/events',
     gallery: '/institute/gallery',
     notices: '/institute/notices',
     profile: '/institute/profile',
