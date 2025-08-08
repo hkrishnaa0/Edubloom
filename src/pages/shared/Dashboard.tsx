@@ -93,7 +93,7 @@ export const Dashboard: React.FC = () => {
 
   // Role-based quick actions
   let quickActions = [];
-  if (user?.role === 'admin' || user?.role === 'teacher') {
+  if (user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin') {
     quickActions.push(
       {
         title: 'addStudent',
@@ -130,7 +130,7 @@ export const Dashboard: React.FC = () => {
 
   // Role-based stat cards
   let statCards = [];
-  if (user?.role === 'admin' || user?.role === 'teacher') {
+  if (user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin') {
     statCards = [
       {
         title: 'totalStudents',
@@ -212,7 +212,7 @@ export const Dashboard: React.FC = () => {
           </p>
         </div>
         {/* Only admin/teacher can add students */}
-        {(user?.role === 'admin' || user?.role === 'teacher') && (
+        {(user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin') && (
           <Button
             variant="outline"
             size="sm"
@@ -290,7 +290,7 @@ export const Dashboard: React.FC = () => {
       {/* Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Only admin/teacher see registrations */}
-        {(user?.role === 'admin' || user?.role === 'teacher') && (
+        {(user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin') && (
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">{t('latestRegistrations')}</CardTitle>

@@ -326,13 +326,13 @@ export const Calendar: React.FC = () => {
 
   const categories = ['Academic', 'Sports', 'Events', 'Administrative', 'Other'];
   const priorities = ['low', 'medium', 'high', 'urgent'];
-  const roles = ['admin', 'teacher', 'student', 'parent'];
+  const roles = ['admin', 'teacher', 'student', 'parent', 'institute-admin'];
   const months = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
-  const canCreateEvents = user?.role === 'admin' || user?.role === 'teacher';
+  const canCreateEvents = user?.role === 'admin' || user?.role === 'teacher' || user?.role === 'institute-admin';
 
   return (
     <div className="space-y-4 p-3 md:space-y-6 md:p-6">

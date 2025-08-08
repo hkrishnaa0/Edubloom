@@ -95,6 +95,8 @@ export interface AppData {
 export interface Institution {
   id: string;
   name: string;
+  address?: string;
   admins: string[];
   teachers: string[];
+  status?: 'active' | 'pending';
 }

@@ -63,17 +63,24 @@ const navItems: NavItem[] = [
     description: 'overview'
   },
   {
+    label: 'institute-dashboard',
+    icon: Building2,
+    routeKey: 'dashboard',
+    roles: ['institute-admin'],
+    description: 'manageInstitutions'
+  },
+  {
     label: 'students',
     icon: Users,
     routeKey: 'students',
-    roles: ['admin', 'teacher'],
+    roles: ['admin', 'teacher', 'institute-admin'],
     description: 'manageStudents'
   },
   {
     label: 'attendance',
     icon: UserCheck,
     routeKey: 'attendance',
-    roles: ['admin', 'teacher'],
+    roles: ['admin', 'teacher', 'institute-admin'],
     description: 'trackAttendance'
   },
   {
@@ -87,42 +94,42 @@ const navItems: NavItem[] = [
     label: 'lessonPlans',
     icon: BookOpen,
     routeKey: 'lessonPlans',
-    roles: ['admin', 'teacher'],
+    roles: ['admin', 'teacher', 'institute-admin'],
     description: 'createLessons'
   },
   {
     label: 'reports',
     icon: BarChart3,
     routeKey: 'reports',
-    roles: ['admin', 'teacher'],
+    roles: ['admin', 'teacher', 'institute-admin'],
     description: 'viewAnalytics'
   },
   {
     label: 'gallery',
     icon: Image,
     routeKey: 'gallery',
-    roles: ['admin', 'teacher', 'student', 'parent'],
+    roles: ['admin', 'teacher', 'student', 'parent', 'institute-admin'],
     description: 'photoGallery'
   },
   {
     label: 'notices',
     icon: Megaphone,
     routeKey: 'notices',
-    roles: ['admin', 'teacher', 'student', 'parent'],
+    roles: ['admin', 'teacher', 'student', 'parent', 'institute-admin'],
     description: 'announcements'
   },
   {
     label: 'calendar',
     icon: Calendar,
     routeKey: 'calendar',
-    roles: ['admin', 'teacher', 'student', 'parent'],
+    roles: ['admin', 'teacher', 'student', 'parent', 'institute-admin'],
     description: 'eventsSchedule'
   },
   {
     label: 'settings',
     icon: Settings,
     routeKey: 'settings',
-    roles: ['admin', 'teacher', 'student', 'parent'],
+    roles: ['admin', 'teacher', 'student', 'parent', 'institute-admin'],
     description: 'systemPreferences'
   },
   {
@@ -206,6 +213,7 @@ export const DashboardLayout = () => {
       case 'teacher': return 'bg-primary';
       case 'student': return 'bg-success';
       case 'parent': return 'bg-warning';
+      case 'institute-admin': return 'bg-secondary';
       default: return 'bg-muted';
     }
   };

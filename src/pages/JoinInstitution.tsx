@@ -1,33 +1,29 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
-import { joinInstitutionAsTeacher } from '@/lib/firestoreService';
-import { useNavigate } from 'react-router-dom';
-import { routes } from '@/routes';
+import { authService } from '@/lib/auth';
+import type { Institution } from '@/lib/types';
 
 export const JoinInstitution: React.FC = () => {
-  const { user, reloadUser } = useAuth();
-  const navigate = useNavigate();
-  const [code, setCode] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { user } = useAuth();
+  const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const [institutionId, setInstitutionId] = useState('');
+  const [pending, setPending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    setInstitutions(authService.listInstitutions());
+  }, []);
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
-    setLoading(true);
-    setError('');
-    try {
-      await joinInstitutionAsTeacher(user.uid, code);
-      await reloadUser();
-      navigate(routes.teacher.dashboard);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    if (!user || !institutionId) return;
+    setPending(true);
+    authService.requestJoinInstitution(user.uid, institutionId);
+    setPending(false);
+    setSubmitted(true);
   };
 
   return (
@@ -37,15 +33,25 @@ export const JoinInstitution: React.FC = () => {
           <CardTitle>Join Institution</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              placeholder="Enter join code"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-            {error && <p className="text-destructive text-sm">{error}</p>}
-            <Button type="submit" disabled={loading}>Join</Button>
-          </form>
+          {submitted ? (
+            <p>Your request has been sent and is pending approval.</p>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Select value={institutionId} onValueChange={setInstitutionId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select institution" />
+                </SelectTrigger>
+                <SelectContent>
+                  {institutions.map(inst => (
+                    <SelectItem key={inst.id} value={inst.id}>{inst.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button type="submit" disabled={pending || !institutionId}>
+                {pending ? 'Requesting...' : 'Request Join'}
+              </Button>
+            </form>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -53,3 +59,4 @@ export const JoinInstitution: React.FC = () => {
 };
 
 export default JoinInstitution;
+

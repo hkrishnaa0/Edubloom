@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'teacher' | 'student' | 'parent';
+export type Role = 'admin' | 'teacher' | 'student' | 'parent' | 'institute-admin';
 
 export interface RouteMap {
   dashboard: string;
@@ -45,7 +45,7 @@ export const routes: Record<Role, RouteMap> = {
     notices: '/teacher/notices',
     profile: '/teacher/profile',
     settings: '/teacher/settings',
-    joinInstitution: '/teacher/join-institution',
+    joinInstitution: '/join-institution',
   },
   student: {
     dashboard: '/student/dashboard',
@@ -64,5 +64,17 @@ export const routes: Record<Role, RouteMap> = {
     notices: '/parent/notices',
     profile: '/parent/profile',
     settings: '/parent/settings',
+  },
+  'institute-admin': {
+    dashboard: '/institute-admin/dashboard',
+    students: '/institute-admin/students',
+    attendance: '/institute-admin/attendance',
+    lessonPlans: '/institute-admin/lesson-plans',
+    reports: '/institute-admin/reports',
+    calendar: '/institute-admin/calendar',
+    gallery: '/institute-admin/gallery',
+    notices: '/institute-admin/notices',
+    profile: '/institute-admin/profile',
+    settings: '/institute-admin/settings',
   },
 };
