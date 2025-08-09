@@ -14,6 +14,7 @@ export interface RouteMap {
   institutionEdit?: (id: string) => string;
   joinInstitution?: string;
   requests?: string;
+  teachers?: string;
 }
 
 export const routes: Record<Role, RouteMap> = {
@@ -52,12 +53,12 @@ export const routes: Record<Role, RouteMap> = {
   institute: {
     dashboard: '/institute/dashboard',
     students: '/institute/students',
+    teachers: '/institute/teachers',
     lessonPlans: '/institute/lesson-plans',
     events: '/institute/events',
     gallery: '/institute/gallery',
     notices: '/institute/notices',
     profile: '/institute/profile',
     settings: '/institute/settings',
-    requests: '/institute/requests',
   },
 };
