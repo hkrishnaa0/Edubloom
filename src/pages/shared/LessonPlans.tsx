@@ -54,6 +54,7 @@ interface LessonPlan {
   objectives: string[];
   materials: string[];
   activities: string[];
+  accommodations: string[];
   assessment: string;
   date: string;
   teacherId: string;
@@ -83,6 +84,7 @@ export const LessonPlans: React.FC = () => {
     objectives: [''],
     materials: [''],
     activities: [''],
+    accommodations: [''],
     assessment: '',
     date: new Date().toISOString().split('T')[0],
   });
@@ -106,6 +108,7 @@ export const LessonPlans: React.FC = () => {
         objectives: ['Understand basic algebraic concepts', 'Solve simple equations'],
         materials: ['Whiteboard', 'Markers', 'Worksheets'],
         activities: ['Group discussion', 'Problem solving', 'Individual practice'],
+        accommodations: ['Provide manipulatives', 'Allow extra response time'],
         assessment: 'Quiz and homework assignment',
         date: '2024-01-15',
         teacherId: user?.id || '',
@@ -122,6 +125,7 @@ export const LessonPlans: React.FC = () => {
         objectives: ['Analyze literary texts', 'Develop critical thinking'],
         materials: ['Textbooks', 'Projector', 'Handouts'],
         activities: ['Reading comprehension', 'Group analysis', 'Essay writing'],
+        accommodations: ['Offer audio versions of texts'],
         assessment: 'Essay and presentation',
         date: '2024-01-16',
         teacherId: user?.id || '',
@@ -196,6 +200,7 @@ export const LessonPlans: React.FC = () => {
       objectives: [''],
       materials: [''],
       activities: [''],
+      accommodations: [''],
       assessment: '',
       date: new Date().toISOString().split('T')[0],
     });
@@ -264,6 +269,7 @@ export const LessonPlans: React.FC = () => {
       objectives: plan.objectives,
       materials: plan.materials,
       activities: plan.activities,
+      accommodations: plan.accommodations,
       assessment: plan.assessment,
       date: plan.date,
     });
@@ -451,6 +457,38 @@ export const LessonPlans: React.FC = () => {
         >
           <Plus className="h-4 w-4 mr-2" />
           {language === 'en' ? 'Add Activity' : 'செயல்பாட்டைச் சேர்க்கவும்'}
+        </Button>
+      </div>
+
+      <div className="space-y-2">
+        <Label>{language === 'en' ? 'Accommodations' : 'செருகல்கள்'}</Label>
+        {formData.accommodations.map((item, index) => (
+          <div key={index} className="flex gap-2">
+            <Input
+              value={item}
+              onChange={(e) => handleArrayChange('accommodations', index, e.target.value)}
+              placeholder={language === 'en' ? 'Enter accommodation' : 'செருகலை உள்ளிடவும்'}
+              disabled={isLoading}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => removeArrayItem('accommodations', index)}
+              disabled={isLoading}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => addArrayItem('accommodations')}
+          disabled={isLoading}
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          {language === 'en' ? 'Add Accommodation' : 'செருகலைச் சேர்க்கவும்'}
         </Button>
       </div>
 

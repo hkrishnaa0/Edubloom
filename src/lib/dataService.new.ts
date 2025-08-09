@@ -39,6 +39,11 @@ class DataService {
     const now = new Date().toISOString();
     const newStudent: Student = {
       ...student,
+      medicalHistory: student.medicalHistory || {
+        conditions: [],
+        medications: [],
+        lastUpdated: now,
+      },
       id: `student-${Date.now()}`,
       createdAt: now,
       updatedAt: now
@@ -168,9 +173,10 @@ class DataService {
   addLessonPlan(lessonPlan: Omit<LessonPlan, 'id' | 'createdAt' | 'updatedAt'>): LessonPlan {
     const data = this.getData();
     const now = new Date().toISOString();
-    
+
     const newLessonPlan: LessonPlan = {
       ...lessonPlan,
+      accommodations: lessonPlan.accommodations || [],
       id: `lesson-${Date.now()}`,
       createdAt: now,
       updatedAt: now

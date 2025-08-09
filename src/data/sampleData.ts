@@ -10,7 +10,7 @@ export interface Student {
   address: string;
   parentId: string;
   emergencyContacts: EmergencyContact[];
-  medicalInfo: MedicalInfo;
+  medicalHistory: MedicalHistory;
   attendanceRate: number;
   isActive: boolean;
   enrollmentDate: string;
@@ -24,26 +24,20 @@ export interface EmergencyContact {
   isPrimary: boolean;
 }
 
-export interface MedicalInfo {
-  allergies: string[];
+export interface MedicalHistory {
   conditions: string[];
   medications: Medication[];
-  immunizations: Immunization[];
+  notes?: string;
   lastUpdated: string;
 }
 
 export interface Medication {
   name: string;
   dosage: string;
-  time: string;
-  instructions: string;
+  frequency: string;
 }
 
-export interface Immunization {
-  name: string;
-  date: string;
-  nextDue?: string;
-}
+// Immunization interface removed for simplified medical history
 
 export interface AttendanceRecord {
   id: string;
@@ -61,6 +55,7 @@ export interface LessonPlan {
   objectives: string[];
   materials: string[];
   activities: Activity[];
+  accommodations: string[];
   assessment: string;
   createdBy: string;
   createdAt: string;
@@ -100,29 +95,16 @@ export const sampleStudents: Student[] = [
         isPrimary: false
       }
     ],
-    medicalInfo: {
-      allergies: ['Peanuts', 'Shellfish'],
+    medicalHistory: {
       conditions: ['Asthma'],
       medications: [
         {
           name: 'Albuterol Inhaler',
           dosage: '2 puffs',
-          time: 'As needed',
-          instructions: 'Use during asthma attacks or before physical activity'
+          frequency: 'As needed'
         }
       ],
-      immunizations: [
-        {
-          name: 'COVID-19',
-          date: '2023-09-15',
-          nextDue: '2024-09-15'
-        },
-        {
-          name: 'Flu Shot',
-          date: '2023-10-01',
-          nextDue: '2024-10-01'
-        }
-      ],
+      notes: 'Allergic to peanuts and shellfish',
       lastUpdated: '2024-01-15T00:00:00Z'
     },
     attendanceRate: 95.5,
@@ -147,16 +129,10 @@ export const sampleStudents: Student[] = [
         isPrimary: true
       }
     ],
-    medicalInfo: {
-      allergies: [],
+    medicalHistory: {
       conditions: [],
       medications: [],
-      immunizations: [
-        {
-          name: 'COVID-19',
-          date: '2023-08-20'
-        }
-      ],
+      notes: '',
       lastUpdated: '2024-01-10T00:00:00Z'
     },
     attendanceRate: 88.2,
@@ -230,6 +206,10 @@ export const sampleLessonPlans: LessonPlan[] = [
         description: 'Quick assessment of understanding',
         type: 'assessment'
       }
+    ],
+    accommodations: [
+      'Provide enlarged text for visually impaired students',
+      'Allow extra time for activities'
     ],
     assessment: 'Lab report and exit ticket responses',
     createdBy: 'teacher-1',
