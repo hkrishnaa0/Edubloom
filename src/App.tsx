@@ -20,12 +20,11 @@ import { Dashboard as TeacherDashboard } from '@/pages/teacher/Dashboard';
 import { Students as TeacherStudents } from '@/pages/teacher/Students';
 import { LessonPlans as TeacherLessonPlans } from '@/pages/teacher/LessonPlans';
 import { Events as TeacherEvents } from '@/pages/teacher/Events';
-// Student role removed
 import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
 import { Events as ParentEvents } from '@/pages/parent/Events';
 import { JoinInstitution } from '@/pages/JoinInstitution';
-import { InstituteDashboard } from '@/pages/InstituteDashboard';
 import InstituteTeachers from '@/pages/institute/Teachers';
+import { Dashboard as InstituteDashboard } from '@/pages/institute/Dashboard';
 import InstituteSettings from '@/pages/institute/Settings';
 import { Events as SharedEvents } from '@/pages/shared/Events';
 import PendingApproval from '@/pages/PendingApproval';

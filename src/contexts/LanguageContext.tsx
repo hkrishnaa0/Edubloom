@@ -49,6 +49,7 @@ const translations = {
     'import': 'Import',
     'download': 'Download',
     'upload': 'Upload',
+    'viewAll': 'View All',
     
     // Status
     'active': 'Active',
@@ -187,6 +188,7 @@ const translations = {
     'import': 'இறக்குமதி',
     'download': 'பதிவிறக்கு',
     'upload': 'பதிவேற்று',
+    'viewAll': 'அனைத்தையும் காண்க',
     
     // Status
     'active': 'செயலில்',
