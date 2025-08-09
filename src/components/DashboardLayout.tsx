@@ -61,13 +61,6 @@ const navItems: NavItem[] = [
     description: 'overview'
   },
   {
-    label: 'institute-dashboard',
-    icon: Building2,
-    routeKey: 'dashboard',
-    roles: ['institute'],
-    description: 'manageInstitutions'
-  },
-  {
     label: 'students',
     icon: Users,
     routeKey: 'students',

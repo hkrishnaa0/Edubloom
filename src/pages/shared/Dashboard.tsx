@@ -16,7 +16,8 @@ import {
   Loader2,
   Plus,
   FileText,
-  Image
+  Image,
+  X
 } from 'lucide-react';
 import { getStudents, getEvents, getNotices } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
@@ -38,6 +39,8 @@ export const Dashboard: React.FC = () => {
   });
   const [studentList, setStudentList] = useState<any[]>([]);
   const [eventList, setEventList] = useState<any[]>([]);
+  const [noticeList, setNoticeList] = useState<any[]>([]);
+  const [dismissedNotices, setDismissedNotices] = useState<string[]>([]);
 
   useEffect(() => {
     loadDashboardData();
@@ -52,8 +55,12 @@ export const Dashboard: React.FC = () => {
       }
       const events = await getEvents();
       const notices = await getNotices();
+      const sortedNotices = [...notices].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
       setStudentList(students);
       setEventList(events);
+      setNoticeList(sortedNotices);
 
       const activeStudents = students.filter(s => s.isActive).length;
       const averageAttendance = students.length > 0
@@ -86,6 +93,10 @@ export const Dashboard: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleDismissNotice = (id: string) => {
+    setDismissedNotices([...dismissedNotices, id]);
   };
 
   const handleCardClick = (path: string, label: string) => {
@@ -203,8 +214,44 @@ export const Dashboard: React.FC = () => {
     ];
   }
 
+  const visibleNotices = noticeList.filter(n => !dismissedNotices.includes(n.id));
+
   return (
     <div className="space-y-6 p-4 md:p-6">
+      {visibleNotices.length > 0 && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between py-2">
+            <CardTitle className="text-lg">{t('notices')}</CardTitle>
+            <Button
+              variant="link"
+              className="h-auto px-0 text-sm"
+              onClick={() => handleCardClick(`/${user?.role}/notices`, 'notices')}
+            >
+              {t('viewAll')}
+            </Button>
+          </CardHeader>
+          <CardContent className="flex gap-2 overflow-x-auto p-2">
+            {visibleNotices.map(notice => (
+              <div
+                key={notice.id}
+                className="flex items-center bg-muted rounded-md px-3 py-2 whitespace-nowrap"
+              >
+                <span className="text-sm truncate">{notice.title}</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="ml-2 h-4 w-4 p-0"
+                  onClick={() => handleDismissNotice(notice.id)}
+                  aria-label={t('close')}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>

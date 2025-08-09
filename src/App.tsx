@@ -24,7 +24,7 @@ import { Events as TeacherEvents } from '@/pages/teacher/Events';
 import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
 import { Events as ParentEvents } from '@/pages/parent/Events';
 import { JoinInstitution } from '@/pages/JoinInstitution';
-import { InstituteDashboard } from '@/pages/InstituteDashboard';
+import { Dashboard as InstituteDashboard } from '@/pages/institute/Dashboard';
 import InstituteRequests from '@/pages/institute/Requests';
 import InstituteSettings from '@/pages/institute/Settings';
 import { Events as SharedEvents } from '@/pages/shared/Events';
