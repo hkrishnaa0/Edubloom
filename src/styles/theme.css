@@ -1,0 +1,15 @@
+:root {
+  --bg: #0b0813;
+  --panel: #151026;
+  --border: #2a1f46;
+  --text: #efecff;
+  --muted: #bdb7da;
+  --accent: #7c3aed; /* purple */
+  --accent2: #eab308; /* yellow */
+  --danger: #ef4444;
+  --success: #22c55e;
+}
+.link { color: var(--accent2); }
+.subtitle { color: var(--muted); }
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: #1c1533; color: var(--text); font-size: 12px; }
+

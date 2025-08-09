@@ -1,166 +1,69 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { DashboardLayout } from '@/components/DashboardLayout';
-import { LoginForm } from '@/components/LoginForm';
-import { ProtectedRoute } from '@/components/ProtectedRoute';
-import { Gallery } from '@/pages/Gallery';
-import { Notices } from '@/pages/Notices';
-import MyAttendance from '@/pages/MyAttendance';
-import NotFound from './pages/NotFound';
-import { routes } from '@/routes';
-import { useAuth } from '@/contexts/AuthContext';
-import { Dashboard as AdminDashboard } from '@/pages/admin/Dashboard';
-import { Students as AdminStudents } from '@/pages/admin/Students';
-import { LessonPlans as AdminLessonPlans } from '@/pages/admin/LessonPlans';
-import { Events as AdminEvents } from '@/pages/admin/Events';
-import InstitutionsList from '@/pages/admin/Institutions/List';
-import InstitutionsCreate from '@/pages/admin/Institutions/Create';
-import InstitutionsEdit from '@/pages/admin/Institutions/Edit';
-import { Dashboard as TeacherDashboard } from '@/pages/teacher/Dashboard';
-import { Students as TeacherStudents } from '@/pages/teacher/Students';
-import { LessonPlans as TeacherLessonPlans } from '@/pages/teacher/LessonPlans';
-import { Events as TeacherEvents } from '@/pages/teacher/Events';
-// Student role removed
-import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
-import { Events as ParentEvents } from '@/pages/parent/Events';
-import { JoinInstitution } from '@/pages/JoinInstitution';
-import { InstituteDashboard } from '@/pages/InstituteDashboard';
-import { Events as SharedEvents } from '@/pages/shared/Events';
-import PendingApproval from '@/pages/PendingApproval';
-
-const ProfilePlaceholder = () => (
-  <div className="space-y-6">
-    <div className="flex justify-between items-center">
-      <div>
-        <h1 className="text-2xl font-bold">Profile</h1>
-        <p className="text-muted-foreground">Manage your profile settings</p>
-      </div>
-    </div>
-    <div className="text-center py-12">
-      <h3 className="text-lg font-medium mb-2">Profile Coming Soon</h3>
-      <p className="text-muted-foreground">This feature is under development</p>
-    </div>
-  </div>
-);
-
-const SettingsPlaceholder = () => (
-  <div className="space-y-6">
-    <div className="flex justify-between items-center">
-      <div>
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-muted-foreground">Configure your preferences</p>
-      </div>
-    </div>
-    <div className="text-center py-12">
-      <h3 className="text-lg font-medium mb-2">Settings Coming Soon</h3>
-      <p className="text-muted-foreground">This feature is under development</p>
-    </div>
-  </div>
-);
-
-const AppRoutes = () => {
-  const { user, loading } = useAuth();
-
-  if (loading) return null;
-  if (!user) {
-    return <LoginForm />;
-  }
-
-  if (user.role === 'teacher' && !user.institutionId) {
-    return <JoinInstitution />;
-  }
-
-  if (user.role === 'institute' && user.status === 'pending') {
-    return <PendingApproval />;
-  }
-
-  return (
-    <Routes>
-      <Route path="/" element={<Navigate to={routes[user.role].dashboard} replace />} />
-
-      <Route
-        path="/admin/*"
-        element={<ProtectedRoute roles={['abs-admin']}><DashboardLayout /></ProtectedRoute>}
-      >
-        <Route index element={<Navigate to={routes['abs-admin'].dashboard} replace />} />
-        <Route path="dashboard" element={<AdminDashboard />} />
-        <Route path="students" element={<AdminStudents />} />
-        <Route path="lesson-plans" element={<AdminLessonPlans />} />
-        <Route path="events" element={<AdminEvents />} />
-        <Route path="institutions">
-          <Route index element={<InstitutionsList />} />
-          <Route path="new" element={<InstitutionsCreate />} />
-          <Route path=":id/edit" element={<InstitutionsEdit />} />
-        </Route>
-        <Route path="gallery" element={<Gallery />} />
-        <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<ProfilePlaceholder />} />
-        <Route path="settings" element={<SettingsPlaceholder />} />
-      </Route>
-
-      <Route
-        path="/teacher/*"
-        element={<ProtectedRoute roles={['teacher']}><DashboardLayout /></ProtectedRoute>}
-      >
-        <Route index element={<Navigate to={routes.teacher.dashboard} replace />} />
-        <Route path="dashboard" element={<TeacherDashboard />} />
-        <Route path="students" element={<TeacherStudents />} />
-        <Route path="lesson-plans" element={<TeacherLessonPlans />} />
-        <Route path="events" element={<TeacherEvents />} />
-        <Route path="gallery" element={<Gallery />} />
-        <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<ProfilePlaceholder />} />
-        <Route path="settings" element={<SettingsPlaceholder />} />
-      </Route>
-
-      <Route
-        path={routes.teacher.joinInstitution}
-        element={<ProtectedRoute roles={['teacher']}><JoinInstitution /></ProtectedRoute>}
-      />
-
-      {/* Student role removed */}
-
-      <Route
-        path="/parent/*"
-        element={<ProtectedRoute roles={['parent']}><DashboardLayout /></ProtectedRoute>}
-      >
-        <Route index element={<Navigate to={routes.parent.dashboard} replace />} />
-        <Route path="dashboard" element={<ParentDashboard />} />
-        <Route path="events" element={<ParentEvents />} />
-        <Route path="my-attendance" element={<MyAttendance />} />
-        <Route path="gallery" element={<Gallery />} />
-        <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<ProfilePlaceholder />} />
-        <Route path="settings" element={<SettingsPlaceholder />} />
-      </Route>
-
-      <Route
-        path="/institute/*"
-        element={<ProtectedRoute roles={['institute']}><DashboardLayout /></ProtectedRoute>}
-      >
-        <Route index element={<Navigate to={routes['institute'].dashboard} replace />} />
-        <Route path="dashboard" element={<InstituteDashboard />} />
-        <Route path="students" element={<TeacherStudents />} />
-        <Route path="lesson-plans" element={<TeacherLessonPlans />} />
-        <Route path="events" element={<SharedEvents />} />
-        <Route path="gallery" element={<Gallery />} />
-        <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<ProfilePlaceholder />} />
-        <Route path="settings" element={<SettingsPlaceholder />} />
-      </Route>
-
-      <Route path="/pending-approval" element={<PendingApproval />} />
-
-      <Route path="*" element={<NotFound />} />
-    </Routes>
-  );
-};
+import { Routes, Route, Navigate } from 'react-router-dom';
+import Layout from '@/components/Layout';
+import Dashboard from '@/pages/Dashboard';
+import Students from '@/pages/Students';
+import Notices from '@/pages/Notices';
+import Gallery from '@/pages/Gallery';
+import AdminInstitutions from '@/pages/AdminInstitutions';
+import SignupAdmin from '@/pages/SignupAdmin';
+import { RequireAuth, RequireRole } from '@/components/RoleGuard';
 
 function App() {
   return (
-    <Router>
-      <AppRoutes />
-    </Router>
+    <Layout>
+      <Routes>
+        <Route path="/signup-admin" element={<SignupAdmin />} />
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <Dashboard />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/students"
+          element={
+            <RequireAuth>
+              <RequireRole roles={["institute", "teacher", "parent"]}>
+                <Students />
+              </RequireRole>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/notices"
+          element={
+            <RequireAuth>
+              <RequireRole roles={["institute", "teacher", "parent"]}>
+                <Notices />
+              </RequireRole>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/gallery"
+          element={
+            <RequireAuth>
+              <RequireRole roles={["admin", "institute", "teacher", "parent"]}>
+                <Gallery />
+              </RequireRole>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin/institutions"
+          element={
+            <RequireAuth>
+              <RequireRole roles={["admin"]}>
+                <AdminInstitutions />
+              </RequireRole>
+            </RequireAuth>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Layout>
   );
 }
 
