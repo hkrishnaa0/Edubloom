@@ -56,9 +56,9 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
         </form>
         {adminExists === false && (
           <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <Link to="/signup-admin" className="btn secondary">Sign up (Admin)</Link>
+            <Link to="/signup-admin" className="btn secondary">Create admin account</Link>
             <span className="subtitle">or</span>
-            <Link to="/signup-admin" className="link">Create admin</Link>
+            <Link to="/signup-admin" className="link">Sign up as admin</Link>
           </div>
         )}
       </div>

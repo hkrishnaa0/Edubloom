@@ -8,6 +8,7 @@ export interface UserProfile {
   institutionId?: string;
   parentOf?: string[]; // studentIds
   status?: 'pending' | 'active' | 'suspended';
+  createdAt?: number;
 }
 
 export interface Institution {

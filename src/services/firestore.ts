@@ -7,7 +7,6 @@ import {
   limit,
   orderBy,
   query,
-  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -31,7 +30,8 @@ export async function createAdminProfile(params: { uid: string; email?: string; 
     email: email ?? '',
     displayName: displayName ?? '',
     role: 'admin',
-    status: 'active'
+    status: 'active',
+    createdAt: Date.now()
   } as UserProfile;
   await setDoc(ref, data, { merge: true });
   return data;
