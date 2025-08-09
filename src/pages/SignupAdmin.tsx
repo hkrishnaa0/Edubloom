@@ -61,20 +61,49 @@ export default function SignupAdmin() {
         <form onSubmit={onSubmit} style={{ display: 'grid', gap: 12 }}>
           <label style={{ display: 'grid', gap: 6 }}>
             <span className="subtitle">Full name</span>
-            <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex Johnson" />
+            <input
+              type="text"
+              required
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Alex Johnson"
+            />
           </label>
           <label style={{ display: 'grid', gap: 6 }}>
             <span className="subtitle">Email</span>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@edubloom.org" />
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@edubloom.org"
+            />
           </label>
           <label style={{ display: 'grid', gap: 6 }}>
             <span className="subtitle">Password</span>
-            <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+            <input
+              type="password"
+              required
+              autoComplete="new-password"
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+            />
           </label>
           {SECRET_REQUIRED && (
             <label style={{ display: 'grid', gap: 6 }}>
               <span className="subtitle">Admin signup code</span>
-              <input type="password" required value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Enter provided code" />
+              <input
+                type="password"
+                required
+                autoComplete="off"
+                value={secret}
+                onChange={(e) => setSecret(e.target.value)}
+                placeholder="Enter provided code"
+              />
             </label>
           )}
           {err && <div style={{ color: 'var(--danger)', fontSize: 14 }}>{err}</div>}
