@@ -118,11 +118,11 @@ const navItems: NavItem[] = [
     description: 'manageInstitutions'
   },
   {
-    label: 'requests',
+    label: 'teachers',
     icon: UserCheck,
-    routeKey: 'requests',
+    routeKey: 'teachers',
     roles: ['institute'],
-    description: 'approveTeacherRequests'
+    description: 'manageTeachers'
   },
 ];
 

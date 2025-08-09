@@ -210,6 +210,16 @@ export async function denyJoinRequest(
   );
 }
 
+export async function getTeachers(institutionId?: string): Promise<User[]> {
+  const ref = collection(db, 'users');
+  const constraints = [where('role', '==', 'teacher')];
+  if (institutionId) {
+    constraints.push(where('institutionId', '==', institutionId));
+  }
+  const snap = await getDocs(query(ref, ...constraints));
+  return snap.docs.map((d) => ({ uid: d.id, ...(d.data() as User) }));
+}
+
 export interface ParentInput {
   id: string; // uid of the parent user document
   email: string;

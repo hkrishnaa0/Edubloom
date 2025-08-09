@@ -25,6 +25,7 @@ const translations = {
     // Navigation
     'dashboard': 'Dashboard',
     'students': 'Students',
+    'teachers': 'Teachers',
     'attendance': 'Attendance',
     'lessonPlans': 'Lesson Plans',
     'reports': 'Reports',
@@ -77,6 +78,7 @@ const translations = {
     'recentActivity': 'Recent Activity',
     'overview': 'Overview and statistics',
     'manageStudents': 'Manage student records',
+    'manageTeachers': 'Manage teacher records',
     'trackAttendance': 'Track attendance',
     'createLessons': 'Create and manage lessons',
     'viewAnalytics': 'Analytics and reports',
@@ -111,6 +113,9 @@ const translations = {
     'toggleSidebar': 'Toggle sidebar',
     'toggleMobileMenu': 'Toggle mobile menu',
     'toggleTextToSpeech': 'Toggle text to speech',
+
+    // Teacher management
+    'pendingApprovals': 'Pending Approvals',
     
     // User menu
     'myAccount': 'My Account',
@@ -158,6 +163,7 @@ const translations = {
     // Navigation
     'dashboard': 'டாஷ்போர்டு',
     'students': 'மாணவர்கள்',
+    'teachers': 'ஆசிரியர்கள்',
     'attendance': 'வருகை',
     'lessonPlans': 'பாட திட்டங்கள்',
     'reports': 'அறிக்கைகள்',
@@ -210,6 +216,7 @@ const translations = {
     'recentActivity': 'சமீபத்திய செயல்பாடு',
     'overview': 'கண்ணோட்டம் மற்றும் புள்ளிவிவரங்கள்',
     'manageStudents': 'மாணவர் பதிவுகளை நிர்வகிக்கவும்',
+    'manageTeachers': 'ஆசிரியர் பதிவுகளை நிர்வகிக்கவும்',
     'manageInstitutions': 'நிறுவனங்களை நிர்வகிக்கவும்',
     'trackAttendance': 'வருகையை கண்காணிக்கவும்',
     'createLessons': 'பாடங்களை உருவாக்கி நிர்வகிக்கவும்',
@@ -244,6 +251,9 @@ const translations = {
     'toggleSidebar': 'பக்கப்பட்டையை மாற்று',
     'toggleMobileMenu': 'மொபைல் மெனுவை மாற்று',
     'toggleTextToSpeech': 'உரை முதல் பேச்சை மாற்று',
+
+    // Teacher management
+    'pendingApprovals': 'நிலுவையில் உள்ள அனுமதிகள்',
     
     // User menu
     'myAccount': 'என் கணக்கு',
