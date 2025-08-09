@@ -19,4 +19,3 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ roles, children 
 };
 
 export default ProtectedRoute;
-

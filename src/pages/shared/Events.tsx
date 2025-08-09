@@ -40,6 +40,7 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import { getEvents as getEventsFs, addEvent as addEventFs, updateEvent as updateEventFs, deleteEvent as deleteEventFs } from '@/lib/firestoreService';
 
 interface Event {
   id: string;
@@ -89,79 +90,16 @@ export const Events: React.FC = () => {
 
   useEffect(() => {
     loadEvents();
-  }, []);
+  }, [user?.institutionId]);
 
   useEffect(() => {
     filterEvents();
   }, [events, searchTerm, selectedCategory, selectedMonth, selectedYear]);
 
-  const loadEvents = () => {
-    const storedEvents = localStorage.getItem('events');
-    if (storedEvents) {
-      setEvents(JSON.parse(storedEvents));
-    } else {
-      const sampleEvents: Event[] = [
-        {
-          id: '1',
-          title: 'Parent-Teacher Conference',
-          description: 'Annual parent-teacher conference to discuss student progress and academic performance.',
-          startDate: '2024-02-15',
-          endDate: '2024-02-16',
-          startTime: '09:00',
-          endTime: '17:00',
-          location: 'School Auditorium',
-          category: 'Academic',
-          priority: 'high',
-          organizer: 'Principal',
-          createdAt: '2024-01-15T10:00:00Z',
-          updatedAt: '2024-01-15T10:00:00Z',
-          isPublished: true,
-          tags: ['conference', 'parents', 'academic'],
-          targetRoles: ['abs-admin', 'teacher', 'parent', 'institute'],
-          attendees: ['All Parents', 'All Teachers']
-        },
-        {
-          id: '2',
-          title: 'Science Fair',
-          description: 'Annual science fair showcasing student projects and experiments.',
-          startDate: '2024-03-20',
-          endDate: '2024-03-20',
-          startTime: '14:00',
-          endTime: '18:00',
-          location: 'School Gymnasium',
-          category: 'Academic',
-          priority: 'medium',
-          organizer: 'Science Department',
-          createdAt: '2024-01-14T14:30:00Z',
-          updatedAt: '2024-01-14T14:30:00Z',
-          isPublished: true,
-          tags: ['science', 'fair', 'projects'],
-          targetRoles: ['abs-admin', 'teacher', 'parent', 'institute'],
-          attendees: ['All Students', 'Parents', 'Teachers']
-        },
-        {
-          id: '3',
-          title: 'Sports Day',
-          description: 'Annual sports competition with various athletic events and competitions.',
-          startDate: '2024-04-15',
-          endDate: '2024-04-15',
-          startTime: '08:00',
-          endTime: '16:00',
-          location: 'School Grounds',
-          category: 'Sports',
-          priority: 'medium',
-          organizer: 'Physical Education Department',
-          createdAt: '2024-01-13T09:00:00Z',
-          updatedAt: '2024-01-13T09:00:00Z',
-          isPublished: true,
-          tags: ['sports', 'competition', 'athletics'],
-          targetRoles: ['abs-admin', 'teacher', 'parent', 'institute'],
-          attendees: ['All Students', 'Teachers', 'Parents']
-        }
-      ];
-      setEvents(sampleEvents);
-      localStorage.setItem('events', JSON.stringify(sampleEvents));
-    }
+  const loadEvents = async () => {
+    if (!user?.institutionId) { setEvents([]); return; }
+    const list = await getEventsFs(user.institutionId);
+    setEvents(list as unknown as Event[]);
   };
 
   const filterEvents = () => {
@@ -190,7 +128,7 @@ export const Events: React.FC = () => {
     setFilteredEvents(filtered);
   };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!eventData.title || !eventData.startDate || !eventData.category) {
       toast({
         title: "Error",
@@ -199,9 +137,7 @@ export const Events: React.FC = () => {
       });
       return;
     }
-
-    const newEvent: Event = {
-      id: Date.now().toString(),
+    const payload = {
       title: eventData.title,
       description: eventData.description,
       startDate: eventData.startDate,
@@ -212,17 +148,13 @@ export const Events: React.FC = () => {
       category: eventData.category,
       priority: eventData.priority,
       organizer: user?.name || 'Unknown',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
       isPublished: true,
       tags: eventData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
       targetRoles: eventData.targetRoles.length > 0 ? eventData.targetRoles : ['all'],
-      attendees: []
+      attendees: [],
     };
-
-    const updatedEvents = [newEvent, ...events];
-    setEvents(updatedEvents);
-    localStorage.setItem('events', JSON.stringify(updatedEvents));
+    await addEventFs(payload, user?.institutionId || '');
+    await loadEvents();
     
     setIsCreateOpen(false);
     setEventData({
@@ -236,31 +168,22 @@ export const Events: React.FC = () => {
     });
   };
 
-  const handleEdit = () => {
+  const handleEdit = async () => {
     if (!selectedEvent) return;
-
-    const updatedEvents = events.map(event =>
-      event.id === selectedEvent.id
-        ? {
-            ...event,
-            title: eventData.title,
-            description: eventData.description,
-            startDate: eventData.startDate,
-            endDate: eventData.endDate || eventData.startDate,
-            startTime: eventData.startTime,
-            endTime: eventData.endTime,
-            location: eventData.location,
-            category: eventData.category,
-            priority: eventData.priority,
-            tags: eventData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
-            targetRoles: eventData.targetRoles.length > 0 ? eventData.targetRoles : ['all'],
-            updatedAt: new Date().toISOString()
-          }
-        : event
-    );
-
-    setEvents(updatedEvents);
-    localStorage.setItem('events', JSON.stringify(updatedEvents));
+    await updateEventFs(selectedEvent.id, {
+      title: eventData.title,
+      description: eventData.description,
+      startDate: eventData.startDate,
+      endDate: eventData.endDate || eventData.startDate,
+      startTime: eventData.startTime,
+      endTime: eventData.endTime,
+      location: eventData.location,
+      category: eventData.category,
+      priority: eventData.priority,
+      tags: eventData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
+      targetRoles: eventData.targetRoles.length > 0 ? eventData.targetRoles : ['all'],
+    });
+    await loadEvents();
     
     setIsEditOpen(false);
     setSelectedEvent(null);
@@ -275,10 +198,9 @@ export const Events: React.FC = () => {
     });
   };
 
-  const handleDelete = (eventId: string) => {
-    const updatedEvents = events.filter(event => event.id !== eventId);
-    setEvents(updatedEvents);
-    localStorage.setItem('events', JSON.stringify(updatedEvents));
+  const handleDelete = async (eventId: string) => {
+    await deleteEventFs(eventId);
+    await loadEvents();
     
     toast({
       title: "Success",

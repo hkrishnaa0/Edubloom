@@ -32,7 +32,7 @@ import {
   Volume2
 } from 'lucide-react';
 import { dataService } from '@/lib/dataService';
-import { getStudents as getStudentsFs, addStudent as addStudentFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs } from '@/lib/firestoreService';
+import { getStudents as getStudentsFs, addStudent as addStudentFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs, addStudentWithParents } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
@@ -174,14 +174,36 @@ export const Students: React.FC = () => {
 
     setIsLoading(true);
     try {
-      const newStudent: Omit<Student, 'id'> = {
-        ...formData,
+      const newStudent: any = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        studentId: formData.studentId,
+        email: formData.email,
+        phone: formData.phone,
+        grade: formData.grade,
+        gender: formData.gender,
+        dateOfBirth: formData.dateOfBirth,
+        address: formData.address,
+        parentName: formData.parentName,
+        parentPhone: formData.parentPhone,
+        parentEmail: formData.parentEmail,
         enrollmentDate: new Date().toISOString(),
         attendanceRate: 0,
         isActive: true,
       };
 
-      await addStudentFs({ ...newStudent, institutionId: user?.institutionId || '' });
+      const institutionId = user?.institutionId || '';
+      if (formData.parentEmail || formData.parentName || formData.parentPhone) {
+        const parent = {
+          id: `parent-${Date.now()}`,
+          email: formData.parentEmail || '',
+          name: formData.parentName || 'Parent',
+          institutionId,
+        };
+        await addStudentWithParents({ ...newStudent, userId: '', institutionId }, [parent]);
+      } else {
+        await addStudentFs({ ...newStudent, institutionId });
+      }
       
       toast({
         title: "Success",

@@ -35,9 +35,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { dataService } from '@/lib/dataService';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import { getGalleryItems as getGalleryFs, addGalleryItem as addGalleryFs, deleteGalleryItem as deleteGalleryFs } from '@/lib/firestoreService';
 
 interface GalleryItem {
   id: string;
@@ -71,97 +71,16 @@ export const Gallery: React.FC = () => {
 
   useEffect(() => {
     loadGalleryItems();
-  }, []);
+  }, [user?.institutionId]);
 
   useEffect(() => {
     filterItems();
   }, [galleryItems, searchTerm, selectedCategory]);
 
-  const loadGalleryItems = () => {
-    // School-oriented gallery items
-    const schoolItems: GalleryItem[] = [
-      {
-        id: '1',
-        title: 'Class of 2024 Graduation',
-        description: 'Celebrating the achievements of our graduating class',
-        imageUrl: '/img1.jpeg', // Using the requested image
-        category: 'events',
-        uploadedBy: 'Admin',
-        uploadedAt: '2024-01-15T10:00:00Z',
-        tags: ['graduation', 'class-2024', 'celebration']
-      },
-      {
-        id: '2',
-        title: 'Science Lab Activities',
-        description: 'Students conducting experiments in our modern science laboratory',
-        imageUrl: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=400&h=300&fit=crop',
-        category: 'activities',
-        uploadedBy: 'Science Teacher',
-        uploadedAt: '2024-01-14T09:30:00Z',
-        tags: ['science', 'lab', 'experiments']
-      },
-      {
-        id: '3',
-        title: 'Library Study Session',
-        description: 'Students utilizing our comprehensive library resources',
-        imageUrl: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=400&h=300&fit=crop',
-        category: 'students',
-        uploadedBy: 'Librarian',
-        uploadedAt: '2024-01-13T14:20:00Z',
-        tags: ['library', 'study', 'education']
-      },
-      {
-        id: '4',
-        title: 'Robotics Club Showcase',
-        description: 'Students presenting their robotics projects and innovations',
-        imageUrl: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=400&h=300&fit=crop',
-        category: 'activities',
-        uploadedBy: 'Robotics Coach',
-        uploadedAt: '2024-01-12T16:45:00Z',
-        tags: ['robotics', 'technology', 'innovation']
-      },
-      {
-        id: '5',
-        title: 'Computer Lab Session',
-        description: 'Students learning programming and digital skills',
-        imageUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=300&fit=crop',
-        category: 'activities',
-        uploadedBy: 'IT Teacher',
-        uploadedAt: '2024-01-11T11:15:00Z',
-        tags: ['computer', 'technology', 'programming']
-      },
-      {
-        id: '6',
-        title: 'Campus Garden',
-        description: 'Our beautiful campus garden maintained by students',
-        imageUrl: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=400&h=300&fit=crop',
-        category: 'campus',
-        uploadedBy: 'Grounds Staff',
-        uploadedAt: '2024-01-10T08:30:00Z',
-        tags: ['garden', 'campus', 'nature']
-      },
-      {
-        id: '7',
-        title: 'Art Class Creativity',
-        description: 'Students expressing creativity in our art studio',
-        imageUrl: 'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?w=400&h=300&fit=crop',
-        category: 'activities',
-        uploadedBy: 'Art Teacher',
-        uploadedAt: '2024-01-09T13:45:00Z',
-        tags: ['art', 'creativity', 'painting']
-      },
-      {
-        id: '8',
-        title: 'School Assembly',
-        description: 'Weekly assembly promoting school values and announcements',
-        imageUrl: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop',
-        category: 'events',
-        uploadedBy: 'Principal',
-        uploadedAt: '2024-01-08T07:20:00Z',
-        tags: ['assembly', 'school', 'community']
-      }
-    ];
-    setGalleryItems(schoolItems);
+  const loadGalleryItems = async () => {
+    if (!user?.institutionId) { setGalleryItems([]); return; }
+    const list = await getGalleryFs(user.institutionId);
+    setGalleryItems(list as unknown as GalleryItem[]);
   };
 
   const filterItems = () => {
@@ -196,7 +115,6 @@ export const Gallery: React.FC = () => {
     
     try {
       const newItem: GalleryItem = {
-        id: Date.now().toString(),
         title: uploadData.title,
         description: uploadData.description,
         imageUrl: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop', // Placeholder
@@ -205,8 +123,8 @@ export const Gallery: React.FC = () => {
         uploadedAt: new Date().toISOString(),
         tags: uploadData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
       };
-
-      setGalleryItems(prev => [...prev, newItem]);
+      await addGalleryFs(newItem, user?.institutionId || '');
+      await loadGalleryItems();
       toast({
         title: language === 'en' ? "Success" : "வெற்றி",
         description: language === 'en' ? "Image uploaded successfully" : "படம் வெற்றிகரமாக பதிவேற்றப்பட்டது",
@@ -225,15 +143,15 @@ export const Gallery: React.FC = () => {
     }
   };
 
-  const handleDelete = (item: GalleryItem) => {
-    if (window.confirm(language === 'en' ? "Are you sure you want to delete this image?" : "இந்த படத்தை நீக்க விரும்புகிறீர்களா?")) {
-      setGalleryItems(prev => prev.filter(i => i.id !== item.id));
-      toast({
-        title: language === 'en' ? "Success" : "வெற்றி",
-        description: language === 'en' ? "Image deleted successfully" : "படம் வெற்றிகரமாக நீக்கப்பட்டது",
-      });
-      speakText(language === 'en' ? 'Image deleted successfully' : 'படம் வெற்றிகரமாக நீக்கப்பட்டது');
-    }
+  const handleDelete = async (item: GalleryItem) => {
+    if (!window.confirm(language === 'en' ? "Are you sure you want to delete this image?" : "இந்த படத்தை நீக்க விரும்புகிறீர்களா?")) return;
+    await deleteGalleryFs(item.id);
+    await loadGalleryItems();
+    toast({
+      title: language === 'en' ? "Success" : "வெற்றி",
+      description: language === 'en' ? "Image deleted successfully" : "படம் வெற்றிகரமாக நீக்கப்பட்டது",
+    });
+    speakText(language === 'en' ? 'Image deleted successfully' : 'படம் வெற்றிகரமாக நீக்கப்பட்டது');
   };
 
   const getCategoryLabel = (category: string) => {

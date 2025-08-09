@@ -13,6 +13,7 @@ export interface RouteMap {
   institutionNew?: string;
   institutionEdit?: (id: string) => string;
   joinInstitution?: string;
+  requests?: string;
 }
 
 export const routes: Record<Role, RouteMap> = {
@@ -57,5 +58,6 @@ export const routes: Record<Role, RouteMap> = {
     notices: '/institute/notices',
     profile: '/institute/profile',
     settings: '/institute/settings',
+    requests: '/institute/requests',
   },
 };

@@ -63,7 +63,8 @@ export const LoginForm = () => {
         return;
       }
 
-      if (role === 'institute' && !institution) {
+      // For institute signups, only name & email are required; admin will set institution later
+      if (role === 'parent' && !institution) {
         toast({
           title: t('error'),
           description: t('required'),
@@ -77,8 +78,8 @@ export const LoginForm = () => {
           password,
           name,
           role,
-          institutionId: role !== 'institute' ? institution : undefined,
-          institutionName: role === 'institute' ? institution : undefined,
+          institutionId: role === 'parent' ? institution : undefined,
+          institutionName: undefined,
         });
         if (result.success) {
           if (role === 'teacher') {
@@ -234,17 +235,15 @@ export const LoginForm = () => {
                     </Select>
                   </div>
 
-                  {role !== 'teacher' && (
+                  {role === 'parent' && (
                     <div className="space-y-2">
-                      <Label htmlFor="institution">{role === 'institute' ? t('institutionName') : t('institution')}</Label>
+                      <Label htmlFor="institution">{t('institution')}</Label>
                       <div className="relative">
                         <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="institution"
                           type="text"
-                          placeholder={language === 'en'
-                            ? (role === 'institute' ? 'Enter institution name' : 'Enter your institution')
-                            : 'உங்கள் நிறுவனத்தை உள்ளிடவும்'}
+                          placeholder={language === 'en' ? 'Enter your institution' : 'உங்கள் நிறுவனத்தை உள்ளிடவும்'}
                           value={institution}
                           onChange={(e) => setInstitution(e.target.value)}
                           className="pl-10"

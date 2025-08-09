@@ -29,6 +29,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   loading: boolean;
   reloadUser: () => Promise<void>;
+  setDevRole: (role: User['role']) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -44,8 +45,24 @@ export const useAuth = () => {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
 
   useEffect(() => {
+    if (BYPASS_AUTH) {
+      // Dev bypass: set a default mock user and skip Firebase
+      setUser({
+        uid: 'dev-user',
+        email: 'dev@example.com',
+        name: 'Dev User',
+        role: 'abs-admin',
+        institutionId: 'grd',
+        childIds: [],
+        status: 'active',
+      });
+      setLoading(false);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
@@ -67,12 +84,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, [BYPASS_AUTH]);
 
   const login = async (
     email: string,
     password: string,
   ): Promise<{ success: boolean; error?: string }> => {
+    if (BYPASS_AUTH) {
+      // Dev bypass: pretend login succeeded and keep mock user
+      return { success: true };
+    }
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
       // Eagerly load user profile to avoid UI flash while waiting for onAuthStateChanged
@@ -106,6 +127,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     institutionId?: string;
     institutionName?: string;
   }): Promise<{ success: boolean; error?: string }> => {
+    if (BYPASS_AUTH) {
+      // Dev bypass: allow signup flow but keep mock user
+      return { success: true };
+    }
     try {
       if (userData.role === 'abs-admin') {
         throw new Error('Abs. Admin signups are not allowed');
@@ -148,11 +173,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    if (BYPASS_AUTH) {
+      // Dev bypass: reset mock user instead of signing out
+      setUser({
+        uid: 'dev-user',
+        email: 'dev@example.com',
+        name: 'Dev User',
+        role: 'abs-admin',
+        institutionId: 'grd',
+        childIds: [],
+        status: 'active',
+      });
+      return;
+    }
     await signOut(auth);
     setUser(null);
   };
 
   const reloadUser = async () => {
+    if (BYPASS_AUTH) return;
     const firebaseUser = auth.currentUser;
     if (firebaseUser) {
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
@@ -178,7 +217,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signup,
     logout,
     loading,
-    reloadUser
+    reloadUser,
+    setDevRole: (role: User['role']) => {
+      if (!BYPASS_AUTH) return;
+      const roleName: Record<User['role'], string> = {
+        'abs-admin': 'Dev Admin',
+        'institute': 'Dev Institute',
+        'teacher': 'Dev Teacher',
+        'parent': 'Dev Parent',
+      };
+      setUser({
+        uid: `dev-${role}`,
+        email: `dev+${role}@example.com`,
+        name: roleName[role],
+        role,
+        institutionId: role === 'teacher' ? '' : 'grd',
+        childIds: [],
+        status: role === 'teacher' ? 'pending' : 'active',
+      });
+    }
   };
 
   return (

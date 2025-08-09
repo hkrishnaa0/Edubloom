@@ -29,6 +29,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { getNotices as getNoticesFs, addNotice as addNoticeFs, updateNotice as updateNoticeFs, deleteNotice as deleteNoticeFs } from '@/lib/firestoreService';
 import {
   Select,
   SelectContent,
@@ -51,10 +52,7 @@ interface Notice {
   targetRoles: string[];
 }
 
-// Mock authentication and language context
-const useAuth = () => ({
-  user: { role: 'abs-admin', name: 'Admin User' }
-});
+import { useAuth } from '@/contexts/AuthContext';
 
 const useLanguage = () => ({
   t: (key: string) => {
@@ -111,9 +109,7 @@ const useLanguage = () => ({
   }
 });
 
-const toast = ({ title, description, variant }: { title: string; description: string; variant?: string }) => {
-  console.log(`${variant === 'destructive' ? 'Error' : 'Success'}: ${title} - ${description}`);
-};
+import { toast } from '@/hooks/use-toast';
 
 // Utility to convert snake_case or lowercase to Title Case
 function formatLabel(label: string): string {
@@ -154,57 +150,17 @@ export const Notices: React.FC = () => {
   // Effects
   useEffect(() => {
     loadNotices();
-  }, []);
+  }, [user?.institutionId]);
 
   useEffect(() => {
     filterNotices();
   }, [notices, searchTerm, selectedCategory, selectedPriority]);
 
   // Data Functions
-  const loadNotices = () => {
-    // Using in-memory state instead of localStorage for Claude artifacts
-    const sampleNotices: Notice[] = [
-      {
-        id: '1',
-        title: 'School Holiday Announcement',
-        content: 'The school will be closed on Monday, January 22nd, 2024 for Martin Luther King Jr. Day. Classes will resume on Tuesday, January 23rd.',
-        category: 'General',
-        priority: 'medium',
-        author: 'Admin',
-        createdAt: '2024-01-15T10:00:00Z',
-        updatedAt: '2024-01-15T10:00:00Z',
-        isPublished: true,
-        tags: ['holiday', 'announcement'],
-        targetRoles: ['abs-admin', 'teacher', 'parent', 'institute']
-      },
-      {
-        id: '2',
-        title: 'Parent-Teacher Conference',
-        content: 'Parent-teacher conferences will be held on February 15th and 16th. Please schedule your appointment through the online portal.',
-        category: 'Events',
-        priority: 'high',
-        author: 'Principal',
-        createdAt: '2024-01-14T14:30:00Z',
-        updatedAt: '2024-01-14T14:30:00Z',
-        isPublished: true,
-        tags: ['conference', 'parents'],
-        targetRoles: ['abs-admin', 'teacher', 'parent', 'institute']
-      },
-      {
-        id: '3',
-        title: 'Science Fair Registration Deadline',
-        content: 'Registration for the annual science fair closes on January 30th. All interested students must submit their project proposals by this date.',
-        category: 'Academic',
-        priority: 'high',
-        author: 'Science Department',
-        createdAt: '2024-01-13T09:00:00Z',
-        updatedAt: '2024-01-13T09:00:00Z',
-        isPublished: true,
-        tags: ['science', 'fair', 'registration'],
-        targetRoles: ['abs-admin', 'teacher', 'institute']
-      }
-    ];
-    setNotices(sampleNotices);
+  const loadNotices = async () => {
+    if (!user?.institutionId) { setNotices([]); return; }
+    const list = await getNoticesFs(user.institutionId);
+    setNotices(list as unknown as Notice[]);
   };
 
   const filterNotices = () => {
@@ -231,7 +187,7 @@ export const Notices: React.FC = () => {
     setFilteredNotices(filtered);
   };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!noticeData.title || !noticeData.content || !noticeData.category) {
       toast({
         title: t('error'),
@@ -241,19 +197,18 @@ export const Notices: React.FC = () => {
       return;
     }
 
-    const newNotice: Notice = {
-      id: Date.now().toString(),
+    const payload = {
       title: noticeData.title,
       content: noticeData.content,
       category: noticeData.category,
       priority: noticeData.priority,
       author: user?.name || 'Unknown',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
       isPublished: true,
       tags: noticeData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
       targetRoles: noticeData.targetRoles.length > 0 ? noticeData.targetRoles : ['all']
     };
+    await addNoticeFs(payload, user?.institutionId || '');
+    await loadNotices();
 
     const updatedNotices = [newNotice, ...notices];
     setNotices(updatedNotices);
@@ -267,44 +222,28 @@ export const Notices: React.FC = () => {
     });
   };
 
-  const handleEdit = () => {
+  const handleEdit = async () => {
     if (!selectedNotice) return;
+    await updateNoticeFs(selectedNotice.id, {
+      title: noticeData.title,
+      content: noticeData.content,
+      category: noticeData.category,
+      priority: noticeData.priority,
+      tags: noticeData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
+      targetRoles: noticeData.targetRoles.length > 0 ? noticeData.targetRoles : ['all'],
+    });
+    await loadNotices();
 
-    const updatedNotices = notices.map(notice =>
-      notice.id === selectedNotice.id
-        ? {
-            ...notice,
-            title: noticeData.title,
-            content: noticeData.content,
-            category: noticeData.category,
-            priority: noticeData.priority,
-            tags: noticeData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
-            targetRoles: noticeData.targetRoles.length > 0 ? noticeData.targetRoles : ['all'],
-            updatedAt: new Date().toISOString()
-          }
-        : notice
-    );
-
-    setNotices(updatedNotices);
-    
     setIsEditOpen(false);
     setSelectedNotice(null);
     setNoticeData({ title: '', content: '', category: '', priority: 'medium', tags: '', targetRoles: [] });
-    
-    toast({
-      title: t('success'),
-      description: t('noticeUpdatedSuccessfully'),
-    });
+    toast({ title: t('success'), description: t('noticeUpdatedSuccessfully') });
   };
 
-  const handleDelete = (noticeId: string) => {
-    const updatedNotices = notices.filter(notice => notice.id !== noticeId);
-    setNotices(updatedNotices);
-    
-    toast({
-      title: t('success'),
-      description: t('noticeDeletedSuccessfully'),
-    });
+  const handleDelete = async (noticeId: string) => {
+    await deleteNoticeFs(noticeId);
+    await loadNotices();
+    toast({ title: t('success'), description: t('noticeDeletedSuccessfully') });
   };
 
   const getPriorityColor = (priority: string) => {

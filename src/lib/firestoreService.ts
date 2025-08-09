@@ -353,14 +353,17 @@ export async function deleteStudent(id: string): Promise<void> {
  */
 export interface CalendarEvent { id: string; [key: string]: any }
 
-export async function getEvents(): Promise<CalendarEvent[]> {
-  const snap = await getDocs(collection(db, 'events'));
+export async function getEvents(institutionId?: string): Promise<CalendarEvent[]> {
+  const ref = collection(db, 'events');
+  const q = institutionId ? query(ref, where('institutionId', '==', institutionId)) : ref;
+  const snap = await getDocs(q);
   return snap.docs.map((d) => ({ id: d.id, ...d.data() } as CalendarEvent));
 }
 
-export async function addEvent(eventData: any): Promise<string> {
+export async function addEvent(eventData: any, institutionId: string): Promise<string> {
   const docRef = await addDoc(collection(db, 'events'), {
     ...eventData,
+    institutionId,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   });
@@ -383,14 +386,17 @@ export async function deleteEvent(id: string): Promise<void> {
  */
 export interface Notice { id: string; [key: string]: any }
 
-export async function getNotices(): Promise<Notice[]> {
-  const snap = await getDocs(collection(db, 'notices'));
+export async function getNotices(institutionId?: string): Promise<Notice[]> {
+  const ref = collection(db, 'notices');
+  const q = institutionId ? query(ref, where('institutionId', '==', institutionId)) : ref;
+  const snap = await getDocs(q);
   return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Notice));
 }
 
-export async function addNotice(noticeData: any): Promise<string> {
+export async function addNotice(noticeData: any, institutionId: string): Promise<string> {
   const docRef = await addDoc(collection(db, 'notices'), {
     ...noticeData,
+    institutionId,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   });
@@ -406,4 +412,33 @@ export async function updateNotice(id: string, data: any): Promise<void> {
 
 export async function deleteNotice(id: string): Promise<void> {
   await deleteDoc(doc(db, 'notices', id));
+}
+
+/**
+ * Gallery management (scoped by institution)
+ */
+export interface GalleryDoc { id: string; [key: string]: any }
+
+export async function getGalleryItems(institutionId?: string): Promise<GalleryDoc[]> {
+  const ref = collection(db, 'gallery');
+  const q = institutionId ? query(ref, where('institutionId', '==', institutionId)) : ref;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as GalleryDoc));
+}
+
+export async function addGalleryItem(item: any, institutionId: string): Promise<string> {
+  const docRef = await addDoc(collection(db, 'gallery'), {
+    ...item,
+    institutionId,
+    uploadedAt: new Date().toISOString(),
+  });
+  return docRef.id;
+}
+
+export async function updateGalleryItem(id: string, data: any): Promise<void> {
+  await updateDoc(doc(db, 'gallery', id), data);
+}
+
+export async function deleteGalleryItem(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'gallery', id));
 }

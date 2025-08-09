@@ -25,8 +25,11 @@ import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
 import { Events as ParentEvents } from '@/pages/parent/Events';
 import { JoinInstitution } from '@/pages/JoinInstitution';
 import { InstituteDashboard } from '@/pages/InstituteDashboard';
+import InstituteRequests from '@/pages/institute/Requests';
+import InstituteSettings from '@/pages/institute/Settings';
 import { Events as SharedEvents } from '@/pages/shared/Events';
 import PendingApproval from '@/pages/PendingApproval';
+import DevRoleSwitcher from '@/components/DevRoleSwitcher';
 
 const ProfilePlaceholder = () => (
   <div className="space-y-6">
@@ -60,9 +63,10 @@ const SettingsPlaceholder = () => (
 
 const AppRoutes = () => {
   const { user, loading } = useAuth();
+  const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
 
   if (loading) return null;
-  if (!user) {
+  if (!user && !BYPASS_AUTH) {
     return <LoginForm />;
   }
 
@@ -84,17 +88,12 @@ const AppRoutes = () => {
       >
         <Route index element={<Navigate to={routes['abs-admin'].dashboard} replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
-        <Route path="students" element={<AdminStudents />} />
-        <Route path="lesson-plans" element={<AdminLessonPlans />} />
-        <Route path="events" element={<AdminEvents />} />
         <Route path="institutions">
           <Route index element={<InstitutionsList />} />
           <Route path="new" element={<InstitutionsCreate />} />
           <Route path=":id/edit" element={<InstitutionsEdit />} />
         </Route>
         <Route path="gallery" element={<Gallery />} />
-        <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<ProfilePlaceholder />} />
         <Route path="settings" element={<SettingsPlaceholder />} />
       </Route>
 
@@ -146,7 +145,8 @@ const AppRoutes = () => {
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
         <Route path="profile" element={<ProfilePlaceholder />} />
-        <Route path="settings" element={<SettingsPlaceholder />} />
+        <Route path="settings" element={<InstituteSettings />} />
+        <Route path="requests" element={<InstituteRequests />} />
       </Route>
 
       <Route path="/pending-approval" element={<PendingApproval />} />
@@ -160,6 +160,7 @@ function App() {
   return (
     <Router>
       <AppRoutes />
+      <DevRoleSwitcher />
     </Router>
   );
 }

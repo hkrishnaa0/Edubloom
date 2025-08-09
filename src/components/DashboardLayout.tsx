@@ -17,7 +17,8 @@ import {
   Globe,
   Volume2,
   VolumeX,
-  Building2
+  Building2,
+  UserCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -70,7 +71,7 @@ const navItems: NavItem[] = [
     label: 'students',
     icon: Users,
     routeKey: 'students',
-    roles: ['abs-admin', 'teacher', 'institute'],
+    roles: ['teacher', 'institute'],
     description: 'manageStudents'
   },
   // Removed student flows; parent can still view My Attendance via page
@@ -78,7 +79,7 @@ const navItems: NavItem[] = [
     label: 'lessonPlans',
     icon: BookOpen,
     routeKey: 'lessonPlans',
-    roles: ['abs-admin', 'teacher', 'institute'],
+    roles: ['teacher', 'institute'],
     description: 'createLessons'
   },
   {
@@ -92,14 +93,14 @@ const navItems: NavItem[] = [
     label: 'notices',
     icon: Megaphone,
     routeKey: 'notices',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['teacher', 'parent', 'institute'],
     description: 'announcements'
   },
   {
     label: 'events',
     icon: Calendar,
     routeKey: 'events',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['teacher', 'parent', 'institute'],
     description: 'eventsSchedule'
   },
   {
@@ -115,6 +116,13 @@ const navItems: NavItem[] = [
     routeKey: 'institutions',
     roles: ['abs-admin'],
     description: 'manageInstitutions'
+  },
+  {
+    label: 'requests',
+    icon: UserCheck,
+    routeKey: 'requests',
+    roles: ['institute'],
+    description: 'approveTeacherRequests'
   },
 ];
 
@@ -134,6 +142,18 @@ export const DashboardLayout = () => {
       setIsSidebarCollapsed(true);
     }
   }, [isMobile]);
+
+  // Ensure navigation is consistent after role changes (e.g., dev role switcher)
+  useEffect(() => {
+    if (!user) return;
+    const role = user.role as Role;
+    const allowedPaths = Object.values(routes[role]).filter((v) => typeof v === 'string') as string[];
+    const isAllowed = allowedPaths.some((p) => p === location.pathname);
+    if (!isAllowed) {
+      navigate(routes[role].dashboard, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.role]);
 
   const handleLogout = () => {
     logout();
@@ -350,10 +370,12 @@ export const DashboardLayout = () => {
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>{t('myAccount')}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => handleNavigation(routes[user?.role as Role].profile, 'profile')}>
-                    <User className="mr-2 h-4 w-4" />
-                    {t('profile')}
-                  </DropdownMenuItem>
+                  {user?.role !== 'abs-admin' && (
+                    <DropdownMenuItem onClick={() => handleNavigation(routes[user?.role as Role].profile, 'profile')}>
+                      <User className="mr-2 h-4 w-4" />
+                      {t('profile')}
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onClick={() => handleNavigation(routes[user?.role as Role].settings, 'settings')}>
                     <Settings className="mr-2 h-4 w-4" />
                     {t('settings')}
