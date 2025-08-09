@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createUserWithEmailAndPassword, updateProfile, deleteUser } from 'firebase/auth';
+import { formatAuthError } from '@/utils/firebaseErrorMessage';
 import { auth } from '@/services/firebase';
 import { createAdminProfile, ensureAdminSignupAllowed, isAdminCreated } from '@/services/firestore';
 import { Link, useNavigate } from 'react-router-dom';
@@ -43,7 +44,7 @@ export default function SignupAdmin() {
       await createAdminProfile({ uid: cred.user.uid, email, displayName: name });
       navigate('/', { replace: true });
     } catch (e: any) {
-      setErr(e?.message ?? 'Failed to create admin account');
+      setErr(formatAuthError(e));
       setLoading(false);
     }
   }
