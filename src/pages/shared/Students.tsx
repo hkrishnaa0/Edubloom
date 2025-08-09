@@ -53,6 +53,11 @@ interface Student {
   enrollmentDate: string;
   attendanceRate: number;
   isActive: boolean;
+  medicalHistory?: {
+    conditions: string[];
+    medications: string[];
+    notes?: string;
+  };
 }
 
 export const Students: React.FC = () => {
@@ -82,6 +87,8 @@ export const Students: React.FC = () => {
     parentName: '',
     parentPhone: '',
     parentEmail: '',
+    medicalConditions: '',
+    medications: '',
   });
 
   useEffect(() => {
@@ -156,6 +163,8 @@ export const Students: React.FC = () => {
       parentName: '',
       parentPhone: '',
       parentEmail: '',
+      medicalConditions: '',
+      medications: '',
     });
   };
 
@@ -187,6 +196,15 @@ export const Students: React.FC = () => {
         parentName: formData.parentName,
         parentPhone: formData.parentPhone,
         parentEmail: formData.parentEmail,
+        medicalHistory: {
+          conditions: formData.medicalConditions
+            ? formData.medicalConditions.split(',').map(s => s.trim()).filter(Boolean)
+            : [],
+          medications: formData.medications
+            ? formData.medications.split(',').map(s => s.trim()).filter(Boolean)
+            : [],
+          lastUpdated: new Date().toISOString(),
+        },
         enrollmentDate: new Date().toISOString(),
         attendanceRate: 0,
         isActive: true,
@@ -240,13 +258,23 @@ export const Students: React.FC = () => {
 
     setIsLoading(true);
     try {
+      const { medicalConditions, medications, ...rest } = formData as any;
       const updatedStudent: Student = {
         ...editingStudent,
-        ...formData,
+        ...rest,
+        medicalHistory: {
+          conditions: medicalConditions
+            ? medicalConditions.split(',').map((s: string) => s.trim()).filter(Boolean)
+            : [],
+          medications: medications
+            ? medications.split(',').map((s: string) => s.trim()).filter(Boolean)
+            : [],
+          lastUpdated: new Date().toISOString(),
+        },
       };
 
-      const { id, ...rest } = updatedStudent;
-      await updateStudentFs(id, rest);
+      const { id, ...restData } = updatedStudent as any;
+      await updateStudentFs(id, restData);
       
           toast({
             title: "Success",
@@ -311,6 +339,8 @@ export const Students: React.FC = () => {
       parentName: student.parentName,
       parentPhone: student.parentPhone,
       parentEmail: student.parentEmail,
+      medicalConditions: student.medicalHistory?.conditions.join(', ') || '',
+      medications: student.medicalHistory?.medications.join(', ') || '',
     });
     setIsEditDialogOpen(true);
   };
@@ -567,6 +597,26 @@ export const Students: React.FC = () => {
                       value={formData.parentEmail}
                       onChange={(e) => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
                       disabled={isLoading}
+          />
+        </div>
+        <div className="space-y-2 md:col-span-2">
+          <Label htmlFor="medicalConditions">Medical Conditions</Label>
+          <Input
+            id="medicalConditions"
+            placeholder="e.g. Asthma, ADHD"
+            value={formData.medicalConditions}
+            onChange={(e) => setFormData(prev => ({ ...prev, medicalConditions: e.target.value }))}
+            disabled={isLoading}
+          />
+        </div>
+        <div className="space-y-2 md:col-span-2">
+          <Label htmlFor="medications">Medications</Label>
+          <Input
+            id="medications"
+            placeholder="Comma separated"
+            value={formData.medications}
+            onChange={(e) => setFormData(prev => ({ ...prev, medications: e.target.value }))}
+            disabled={isLoading}
           />
         </div>
       </div>
@@ -935,6 +985,24 @@ export const Students: React.FC = () => {
                   type="email"
                   value={formData.parentEmail}
                   onChange={(e) => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="edit-medicalConditions">Medical Conditions</Label>
+                <Input
+                  id="edit-medicalConditions"
+                  value={formData.medicalConditions}
+                  onChange={(e) => setFormData(prev => ({ ...prev, medicalConditions: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="edit-medications">Medications</Label>
+                <Input
+                  id="edit-medications"
+                  value={formData.medications}
+                  onChange={(e) => setFormData(prev => ({ ...prev, medications: e.target.value }))}
                   disabled={isLoading}
                 />
               </div>

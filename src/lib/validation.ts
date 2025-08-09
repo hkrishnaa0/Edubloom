@@ -35,9 +35,17 @@ export const validateStudent = (student: Partial<Student>) => {
   if (student.contactInfo?.phone && !phoneRegex.test(student.contactInfo.phone)) {
     throw new ValidationError('Invalid phone number format');
   }
-  if (student.contactInfo?.emergencyContact?.phone && 
+  if (student.contactInfo?.emergencyContact?.phone &&
       !phoneRegex.test(student.contactInfo.emergencyContact.phone)) {
     throw new ValidationError('Invalid emergency contact phone number format');
+  }
+
+  if (!student.medicalHistory) {
+    throw new ValidationError('Missing medical history');
+  }
+  if (!Array.isArray(student.medicalHistory.conditions) ||
+      !Array.isArray(student.medicalHistory.medications)) {
+    throw new ValidationError('Invalid medical history format');
   }
 };
 
@@ -65,7 +73,7 @@ export const validateAttendance = (record: Partial<AttendanceRecord>) => {
 
 export const validateLessonPlan = (plan: Partial<LessonPlan>) => {
   // Required fields
-  const requiredFields = ['title', 'subject', 'grade', 'section', 'date', 'objectives', 'materials', 'activities', 'createdBy'];
+  const requiredFields = ['title', 'subject', 'grade', 'section', 'date', 'objectives', 'materials', 'activities', 'accommodations', 'createdBy'];
   for (const field of requiredFields) {
     if (!plan[field as keyof typeof plan]) {
       throw new ValidationError(`Missing required field: ${field}`);
@@ -92,5 +100,9 @@ export const validateLessonPlan = (plan: Partial<LessonPlan>) => {
         throw new ValidationError(`Missing description at activity index ${index}`);
       }
     });
+  }
+
+  if (plan.accommodations && !Array.isArray(plan.accommodations)) {
+    throw new ValidationError('Invalid accommodations format');
   }
 };

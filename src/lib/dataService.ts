@@ -116,30 +116,36 @@ export const getStudents = (institutionId?: string): Student[] => {
 export const addStudent = async (studentData: Partial<Student>): Promise<boolean> => {
   try {
     const students = getStudents();
-    const newStudent: Student = {
-      id: `student-${Date.now()}`,
-      institutionId: studentData.institutionId || '',
-      firstName: studentData.firstName || '',
-      lastName: studentData.lastName || '',
-      email: studentData.email || '',
-      grade: studentData.grade || '',
-      section: studentData.section || '',
-      studentId: studentData.studentId || '',
-      dateOfBirth: studentData.dateOfBirth || '',
-      gender: studentData.gender || '',
-      contactInfo: studentData.contactInfo || {
-        phone: '',
-        address: '',
-        emergencyContact: {
-          name: '',
-          relation: '',
-          phone: ''
-        }
-      },
-      attendanceRate: 0,
-      isActive: true,
-      enrollmentDate: new Date().toISOString()
-    };
+      const newStudent: Student = {
+        id: `student-${Date.now()}`,
+        institutionId: studentData.institutionId || '',
+        firstName: studentData.firstName || '',
+        lastName: studentData.lastName || '',
+        email: studentData.email || '',
+        grade: studentData.grade || '',
+        section: studentData.section || '',
+        studentId: studentData.studentId || '',
+        dateOfBirth: studentData.dateOfBirth || '',
+        gender: studentData.gender || '',
+        contactInfo: studentData.contactInfo || {
+          phone: '',
+          address: '',
+          emergencyContact: {
+            name: '',
+            relation: '',
+            phone: ''
+          }
+        },
+        medicalHistory: studentData.medicalHistory || {
+          conditions: [],
+          medications: [],
+          notes: '',
+          lastUpdated: new Date().toISOString()
+        },
+        attendanceRate: 0,
+        isActive: true,
+        enrollmentDate: new Date().toISOString()
+      };
     
     students.push(newStudent);
     localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));

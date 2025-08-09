@@ -37,6 +37,12 @@ export const initialData: AppData = {
           phone: '555-0102'
         }
       },
+      medicalHistory: {
+        conditions: [],
+        medications: [],
+        notes: '',
+        lastUpdated: '2024-01-01T00:00:00Z'
+      },
       createdAt: '2024-01-01T00:00:00Z',
       updatedAt: '2024-01-01T00:00:00Z'
     }
@@ -80,6 +86,10 @@ export const initialData: AppData = {
           duration: 15,
           description: 'Practice problems and homework assignment'
         }
+      ],
+      accommodations: [
+        'Provide step-by-step instructions',
+        'Allow use of assistive technology'
       ],
       homework: 'Complete exercises 1-10 from Chapter 1',
       assessment: 'Quiz on basic algebraic concepts next class',

@@ -21,11 +21,25 @@ export interface Student {
       phone: string;
     };
   };
+  medicalHistory: MedicalHistory;
   attendanceRate: number;
   isActive: boolean;
   enrollmentDate: string;
   /** Array of parent user document ids */
   parentIds?: string[];
+}
+
+export interface Medication {
+  name: string;
+  dosage: string;
+  frequency: string;
+}
+
+export interface MedicalHistory {
+  conditions: string[];
+  medications: Medication[];
+  notes?: string;
+  lastUpdated: string;
 }
 
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
@@ -53,6 +67,7 @@ export interface LessonPlan {
   objectives: string[];
   materials: string[];
   activities: string[];
+  accommodations: string[];
   assessment: string;
   date: string;
   teacherId: string;
