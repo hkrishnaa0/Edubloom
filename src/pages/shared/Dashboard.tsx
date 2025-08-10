@@ -220,7 +220,7 @@ export const Dashboard: React.FC = () => {
     .filter(n => !dismissedNotices.includes(n.id));
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="container mx-auto space-y-6 p-4 md:p-6">
       {visibleNotices.length > 0 && (
         <Card>
           <CardHeader className="flex flex-row items-center justify-between py-2">
