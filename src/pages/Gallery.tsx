@@ -323,16 +323,10 @@ export const Gallery: React.FC = () => {
       <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
-        <div className="space-y-1">
-          <h1 className="text-[var(--text-2xl)] font-bold">{language === 'en' ? 'Gallery' : 'படக்காட்சி'}</h1>
-          <p className="text-muted-foreground">
-            {language === 'en' ? 'Browse and manage school media' : 'பள்ளி ஊடகங்களை உலாவி நிர்வகிக்கவும்'}
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-2">
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" className="w-full sm:w-auto">
+              <Button variant="secondary" className="sm:w-auto">
                 <Filter className="w-4 h-4 mr-2" />
                 {language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}
               </Button>
@@ -375,7 +369,7 @@ export const Gallery: React.FC = () => {
                   <Label>{language === 'en' ? 'Quick Actions' : 'விரைவு செயல்கள்'}</Label>
                   <div className="flex gap-2">
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       onClick={() => {
                         setSearchTerm('');
@@ -390,6 +384,14 @@ export const Gallery: React.FC = () => {
               </div>
             </SheetContent>
           </Sheet>
+          <div className="space-y-1">
+            <h1 className="text-[var(--text-2xl)] font-bold">{language === 'en' ? 'Gallery' : 'படக்காட்சி'}</h1>
+            <p className="text-muted-foreground">
+              {language === 'en' ? 'Browse and manage school media' : 'பள்ளி ஊடகங்களை உலாவி நிர்வகிக்கவும்'}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="icon"
@@ -408,13 +410,27 @@ export const Gallery: React.FC = () => {
           {user?.role !== 'parent' && (
             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
               <DialogTrigger asChild>
-                <Button disabled={isLoading} className="w-full sm:w-auto">
+                <Button variant="primary" disabled={isLoading} className="hidden sm:inline-flex">
                   {isLoading ? (
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   ) : (
                     <Plus className="w-4 h-4 mr-2" />
                   )}
                   {language === 'en' ? 'Upload Media' : 'ஊடகத்தை பதிவேற்றவும்'}
+                </Button>
+              </DialogTrigger>
+              <DialogTrigger asChild>
+                <Button
+                  variant="primary"
+                  size="icon"
+                  disabled={isLoading}
+                  className="sm:hidden fixed bottom-16 right-4 rounded-full h-14 w-14"
+                >
+                  {isLoading ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  ) : (
+                    <Plus className="h-6 w-6" />
+                  )}
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-full w-full sm:max-w-md">
@@ -540,13 +556,13 @@ export const Gallery: React.FC = () => {
                   )}
                   <DialogFooter className="flex flex-col sm:flex-row gap-2">
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       onClick={() => setIsUploadDialogOpen(false)}
                       disabled={isLoading}
                     >
                       {language === 'en' ? 'Cancel' : 'ரத்து'}
                     </Button>
-                    <Button onClick={handleUpload} disabled={isLoading}>
+                    <Button variant="primary" onClick={handleUpload} disabled={isLoading}>
                       {isLoading ? (
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       ) : (
@@ -601,8 +617,8 @@ export const Gallery: React.FC = () => {
             <div className="space-y-2">
               <Label>{language === 'en' ? 'Quick Actions' : 'விரைவு செயல்கள்'}</Label>
               <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     setSearchTerm('');
@@ -734,12 +750,15 @@ export const Gallery: React.FC = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsViewDialogOpen(false)}>
+            <Button variant="secondary" onClick={() => setIsViewDialogOpen(false)}>
               {language === 'en' ? 'Close' : 'மூடு'}
             </Button>
-            <Button onClick={() => {
-              speakText(language === 'en' ? 'Download started' : 'பதிவிறக்கம் தொடங்கியது');
-            }}>
+            <Button
+              variant="primary"
+              onClick={() => {
+                speakText(language === 'en' ? 'Download started' : 'பதிவிறக்கம் தொடங்கியது');
+              }}
+            >
               <Download className="w-4 h-4 mr-2" />
               {language === 'en' ? 'Download' : 'பதிவிறக்கவும்'}
             </Button>
