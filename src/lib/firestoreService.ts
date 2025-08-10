@@ -436,17 +436,34 @@ export async function deleteNotice(id: string): Promise<void> {
  */
 export interface GalleryDoc { id: string; [key: string]: any }
 
-export async function getGalleryItems(institutionId?: string): Promise<GalleryDoc[]> {
+export async function getGalleryItems(
+  institutionId?: string,
+): Promise<GalleryDoc[]> {
   const ref = collection(db, 'gallery');
-  const q = institutionId ? query(ref, where('institutionId', '==', institutionId)) : ref;
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as GalleryDoc));
+  const queries = [];
+
+  if (institutionId) {
+    queries.push(getDocs(query(ref, where('institutionId', '==', institutionId))));
+  }
+
+  // Global content is stored with isGlobal === true
+  queries.push(getDocs(query(ref, where('isGlobal', '==', true))));
+
+  const snaps = await Promise.all(queries);
+  return snaps.flatMap((snap) =>
+    snap.docs.map((d) => ({ id: d.id, ...d.data() } as GalleryDoc)),
+  );
 }
 
-export async function addGalleryItem(item: any, institutionId: string): Promise<string> {
+export async function addGalleryItem(
+  item: any,
+  institutionId?: string,
+  isGlobal = false,
+): Promise<string> {
   const docRef = await addDoc(collection(db, 'gallery'), {
     ...item,
-    institutionId,
+    institutionId: isGlobal ? null : institutionId,
+    isGlobal,
     uploadedAt: new Date().toISOString(),
   });
   return docRef.id;

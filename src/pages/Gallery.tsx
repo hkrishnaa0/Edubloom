@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import {
   Sheet,
   SheetContent,
@@ -50,11 +51,13 @@ interface GalleryItem {
   id: string;
   title: string;
   description: string;
-  imageUrl: string;
+  mediaUrl: string;
+  mediaType: 'photo' | 'video';
   category: 'events' | 'students' | 'campus' | 'activities';
   uploadedBy: string;
   uploadedAt: string;
   tags: string[];
+  isGlobal?: boolean;
 }
 
 export const Gallery: React.FC = () => {
@@ -75,6 +78,9 @@ export const Gallery: React.FC = () => {
     description: '',
     category: 'events' as GalleryItem['category'],
     tags: '',
+    mediaUrl: '',
+    mediaType: 'photo' as 'photo' | 'video',
+    isGlobal: false,
   });
 
   useEffect(() => {
@@ -86,8 +92,7 @@ export const Gallery: React.FC = () => {
   }, [galleryItems, searchTerm, selectedCategory]);
 
   const loadGalleryItems = async () => {
-    if (!user?.institutionId) { setGalleryItems([]); return; }
-    const list = await getGalleryFs(user.institutionId);
+    const list = await getGalleryFs(user?.institutionId);
     setGalleryItems(list as unknown as GalleryItem[]);
   };
 
@@ -122,29 +127,57 @@ export const Gallery: React.FC = () => {
     setIsLoading(true);
     
     try {
+      const mediaUrl = uploadData.mediaUrl ||
+        (uploadData.mediaType === 'photo'
+          ? 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop'
+          : 'https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_1mb.mp4');
       const newItem: GalleryItem = {
         title: uploadData.title,
         description: uploadData.description,
-        imageUrl: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop', // Placeholder
+        mediaUrl,
+        mediaType: uploadData.mediaType,
         category: uploadData.category,
         uploadedBy: user?.name || 'Unknown',
         uploadedAt: new Date().toISOString(),
         tags: uploadData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
+        isGlobal: user?.role === 'abs-admin' ? uploadData.isGlobal : false,
       };
-      await addGalleryFs(newItem, user?.institutionId || '');
+      await addGalleryFs(
+        newItem,
+        user?.institutionId,
+        user?.role === 'abs-admin' ? uploadData.isGlobal : false,
+      );
       await loadGalleryItems();
       toast({
-        title: language === 'en' ? "Success" : "வெற்றி",
-        description: language === 'en' ? "Image uploaded successfully" : "படம் வெற்றிகரமாக பதிவேற்றப்பட்டது",
+        title: language === 'en' ? 'Success' : 'வெற்றி',
+        description:
+          language === 'en'
+            ? 'Media uploaded successfully'
+            : 'ஊடகம் வெற்றிகரமாக பதிவேற்றப்பட்டது',
       });
       setIsUploadDialogOpen(false);
-      setUploadData({ title: '', description: '', category: 'events', tags: '' });
-      speakText(language === 'en' ? 'Image uploaded successfully' : 'படம் வெற்றிகரமாக பதிவேற்றப்பட்டது');
+      setUploadData({
+        title: '',
+        description: '',
+        category: 'events',
+        tags: '',
+        mediaUrl: '',
+        mediaType: 'photo',
+        isGlobal: false,
+      });
+      speakText(
+        language === 'en'
+          ? 'Media uploaded successfully'
+          : 'ஊடகம் வெற்றிகரமாக பதிவேற்றப்பட்டது',
+      );
     } catch (error) {
       toast({
-        title: language === 'en' ? "Error" : "பிழை",
-        description: language === 'en' ? "Failed to upload image" : "படத்தை பதிவேற்ற முடியவில்லை",
-        variant: "destructive",
+        title: language === 'en' ? 'Error' : 'பிழை',
+        description:
+          language === 'en'
+            ? 'Failed to upload media'
+            : 'ஊடகத்தை பதிவேற்ற முடியவில்லை',
+        variant: 'destructive',
       });
     } finally {
       setIsLoading(false);
@@ -152,14 +185,14 @@ export const Gallery: React.FC = () => {
   };
 
   const handleDelete = async (item: GalleryItem) => {
-    if (!window.confirm(language === 'en' ? "Are you sure you want to delete this image?" : "இந்த படத்தை நீக்க விரும்புகிறீர்களா?")) return;
+    if (!window.confirm(language === 'en' ? "Are you sure you want to delete this media?" : "இந்த ஊடகத்தை நீக்க விரும்புகிறீர்களா?")) return;
     await deleteGalleryFs(item.id);
     await loadGalleryItems();
     toast({
-      title: language === 'en' ? "Success" : "வெற்றி",
-      description: language === 'en' ? "Image deleted successfully" : "படம் வெற்றிகரமாக நீக்கப்பட்டது",
+      title: language === 'en' ? 'Success' : 'வெற்றி',
+      description: language === 'en' ? 'Media deleted successfully' : 'ஊடகம் வெற்றிகரமாக நீக்கப்பட்டது',
     });
-    speakText(language === 'en' ? 'Image deleted successfully' : 'படம் வெற்றிகரமாக நீக்கப்பட்டது');
+    speakText(language === 'en' ? 'Media deleted successfully' : 'ஊடகம் வெற்றிகரமாக நீக்கப்பட்டது');
   };
 
   const getCategoryLabel = (category: string) => {
@@ -189,7 +222,7 @@ export const Gallery: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold">{language === 'en' ? 'Gallery' : 'படக்காட்சி'}</h1>
           <p className="text-muted-foreground">
-            {language === 'en' ? 'Browse and manage school photos' : 'பள்ளி புகைப்படங்களை உலாவி நிர்வகிக்கவும்'}
+            {language === 'en' ? 'Browse and manage school media' : 'பள்ளி ஊடகங்களை உலாவி நிர்வகிக்கவும்'}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
@@ -268,90 +301,251 @@ export const Gallery: React.FC = () => {
           >
             <Volume2 className="h-4 w-4" />
           </Button>
-          <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-            <DialogTrigger asChild>
-              <Button disabled={isLoading} className="w-full sm:w-auto">
-                {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
-                {language === 'en' ? 'Upload Image' : 'படத்தை பதிவேற்றவும்'}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-full w-full sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle>{language === 'en' ? 'Upload New Image' : 'புதிய படத்தை பதிவேற்றவும்'}</DialogTitle>
-                <DialogDescription>
-                  {language === 'en' ? 'Add a new image to the gallery' : 'காட்சிக்கு புதிய படத்தை சேர்க்கவும்'}
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleUpload} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="title">{language === 'en' ? 'Title' : 'தலைப்பு'} *</Label>
-                  <Input
-                    id="title"
-                    value={uploadData.title}
-                    onChange={(e) => setUploadData(prev => ({ ...prev, title: e.target.value }))}
-                    required
-                    disabled={isLoading}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description">{language === 'en' ? 'Description' : 'விளக்கம்'}</Label>
-                  <Input
-                    id="description"
-                    value={uploadData.description}
-                    onChange={(e) => setUploadData(prev => ({ ...prev, description: e.target.value }))}
-                    disabled={isLoading}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="category">{language === 'en' ? 'Category' : 'வகை'} *</Label>
-                  <Select value={uploadData.category} onValueChange={(value: any) => setUploadData(prev => ({ ...prev, category: value }))} disabled={isLoading}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="events">{language === 'en' ? 'Events' : 'நிகழ்வுகள்'}</SelectItem>
-                      <SelectItem value="students">{language === 'en' ? 'Students' : 'மாணவர்கள்'}</SelectItem>
-                      <SelectItem value="campus">{language === 'en' ? 'Campus' : 'வளாகம்'}</SelectItem>
-                      <SelectItem value="activities">{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="tags">{language === 'en' ? 'Tags' : 'குறிச்சொற்கள்'}</Label>
-                  <Input
-                    id="tags"
-                    value={uploadData.tags}
-                    onChange={(e) => setUploadData(prev => ({ ...prev, tags: e.target.value }))}
-                    placeholder={language === 'en' ? 'Separate tags with commas' : 'குறிச்சொற்களை கமாவுடன் பிரிக்கவும்'}
-                    disabled={isLoading}
-                  />
-                </div>
-              </form>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setIsUploadDialogOpen(false)} disabled={isLoading}>
-                  {language === 'en' ? 'Cancel' : 'ரத்து'}
+          {user?.role !== 'parent' && (
+            <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+              <DialogTrigger asChild>
+                <Button disabled={isLoading} className="w-full sm:w-auto">
+                  {isLoading ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Plus className="w-4 h-4 mr-2" />
+                  )}
+                  {language === 'en' ? 'Upload Media' : 'ஊடகத்தை பதிவேற்றவும்'}
                 </Button>
-                <Button onClick={handleUpload} disabled={isLoading}>
-                  {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-                  {language === 'en' ? 'Upload' : 'பதிவேற்றவும்'}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+              </DialogTrigger>
+              <DialogContent className="max-w-full w-full sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>
+                    {language === 'en' ? 'Upload New Media' : 'புதிய ஊடகத்தை பதிவேற்றவும்'}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {language === 'en'
+                      ? 'Add a new media item to the gallery'
+                      : 'காட்சிக்கு புதிய ஊடகத்தை சேர்க்கவும்'}
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleUpload} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="title">{language === 'en' ? 'Title' : 'தலைப்பு'} *</Label>
+                    <Input
+                      id="title"
+                      value={uploadData.title}
+                      onChange={(e) =>
+                        setUploadData((prev) => ({ ...prev, title: e.target.value }))
+                      }
+                      required
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="description">
+                      {language === 'en' ? 'Description' : 'விளக்கம்'} *
+                    </Label>
+                    <Input
+                      id="description"
+                      value={uploadData.description}
+                      onChange={(e) =>
+                        setUploadData((prev) => ({
+                          ...prev,
+                          description: e.target.value,
+                        }))
+                      }
+                      required
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="mediaUrl">
+                      {language === 'en' ? 'Media URL' : 'ஊடக URL'}
+                    </Label>
+                    <Input
+                      id="mediaUrl"
+                      value={uploadData.mediaUrl}
+                      onChange={(e) =>
+                        setUploadData((prev) => ({ ...prev, mediaUrl: e.target.value }))
+                      }
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{language === 'en' ? 'Media Type' : 'ஊடக வகை'}</Label>
+                    <Select
+                      value={uploadData.mediaType}
+                      onValueChange={(value: GalleryItem['mediaType']) =>
+                        setUploadData((prev) => ({ ...prev, mediaType: value }))
+                      }
+                      disabled={isLoading}
+                    >
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={
+                            language === 'en'
+                              ? 'Select type'
+                              : 'வகையைத் தேர்ந்தெடுக்கவும்'
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="photo">
+                          {language === 'en' ? 'Photo' : 'புகைப்படம்'}
+                        </SelectItem>
+                        <SelectItem value="video">
+                          {language === 'en' ? 'Video' : 'காணொளி'}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="category">{language === 'en' ? 'Category' : 'வகை'} *</Label>
+                    <Select
+                      value={uploadData.category}
+                      onValueChange={(value: GalleryItem['category']) =>
+                        setUploadData((prev) => ({ ...prev, category: value }))
+                      }
+                      disabled={isLoading}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="events">
+                          {language === 'en' ? 'Events' : 'நிகழ்வுகள்'}
+                        </SelectItem>
+                        <SelectItem value="students">
+                          {language === 'en' ? 'Students' : 'மாணவர்கள்'}
+                        </SelectItem>
+                        <SelectItem value="campus">
+                          {language === 'en' ? 'Campus' : 'வளாகம்'}
+                        </SelectItem>
+                        <SelectItem value="activities">
+                          {language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="tags">
+                      {language === 'en'
+                        ? 'Tags (comma-separated)'
+                        : 'குறிச்சொற்கள் (கமா- பிரித்து)'}
+                    </Label>
+                    <Input
+                      id="tags"
+                      value={uploadData.tags}
+                      onChange={(e) =>
+                        setUploadData((prev) => ({ ...prev, tags: e.target.value }))
+                      }
+                      disabled={isLoading}
+                    />
+                  </div>
+                  {user?.role === 'abs-admin' && (
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="isGlobal"
+                        checked={uploadData.isGlobal}
+                        onCheckedChange={(checked) =>
+                          setUploadData((prev) => ({ ...prev, isGlobal: checked }))
+                        }
+                        disabled={isLoading}
+                      />
+                      <Label htmlFor="isGlobal">
+                        {language === 'en'
+                          ? 'Global content'
+                          : 'உலகளாவிய உள்ளடக்கம்'}
+                      </Label>
+                    </div>
+                  )}
+                  <DialogFooter className="flex flex-col sm:flex-row gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsUploadDialogOpen(false)}
+                      disabled={isLoading}
+                    >
+                      {language === 'en' ? 'Cancel' : 'ரத்து'}
+                    </Button>
+                    <Button onClick={handleUpload} disabled={isLoading}>
+                      {isLoading ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <Upload className="w-4 h-4 mr-2" />
+                      )}
+                      {language === 'en' ? 'Upload' : 'பதிவேற்றவும்'}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
+
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="search">{language === 'en' ? 'Search Media' : 'ஊடகத்தைத் தேடுங்கள்'}</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="search"
+                  placeholder={language === 'en' ? 'Search by title, description, or tags...' : 'தலைப்பு, விளக்கம் அல்லது குறிச்சொற்களால் தேடுங்கள்...'}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="category-filter">{language === 'en' ? 'Category' : 'வகை'}</Label>
+              <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={isLoading}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{language === 'en' ? 'All Categories' : 'அனைத்து வகைகளும்'}</SelectItem>
+                  <SelectItem value="events">{language === 'en' ? 'Events' : 'நிகழ்வுகள்'}</SelectItem>
+                  <SelectItem value="students">{language === 'en' ? 'Students' : 'மாணவர்கள்'}</SelectItem>
+                  <SelectItem value="campus">{language === 'en' ? 'Campus' : 'வளாகம்'}</SelectItem>
+                  <SelectItem value="activities">{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>{language === 'en' ? 'Quick Actions' : 'விரைவு செயல்கள்'}</Label>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setSelectedCategory('all');
+                  }}
+                  disabled={isLoading}
+                >
+                  {language === 'en' ? 'Clear Filters' : 'வடிப்பான்களை அழிக்கவும்'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Statistics */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Total Images' : 'மொத்த படங்கள்'}</CardTitle>
+            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Total Media' : 'மொத்த ஊடகம்'}</CardTitle>
             <ImageIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{galleryItems.length}</div>
             <p className="text-xs text-muted-foreground">
-              {language === 'en' ? 'Uploaded images' : 'பதிவேற்றப்பட்ட படங்கள்'}
+              {language === 'en' ? 'Uploaded media' : 'பதிவேற்றப்பட்ட ஊடகம்'}
             </p>
           </CardContent>
         </Card>
@@ -366,7 +560,7 @@ export const Gallery: React.FC = () => {
               {galleryItems.filter(item => item.category === 'events').length}
             </div>
             <p className="text-xs text-muted-foreground">
-              {language === 'en' ? 'Event photos' : 'நிகழ்வு படங்கள்'}
+              {language === 'en' ? 'Event media' : 'நிகழ்வு ஊடகம்'}
             </p>
           </CardContent>
         </Card>
@@ -381,7 +575,7 @@ export const Gallery: React.FC = () => {
               {galleryItems.filter(item => item.category === 'activities').length}
             </div>
             <p className="text-xs text-muted-foreground">
-              {language === 'en' ? 'Activity photos' : 'செயல்பாட்டு படங்கள்'}
+              {language === 'en' ? 'Activity media' : 'செயல்பாட்டு ஊடகம்'}
             </p>
           </CardContent>
         </Card>
@@ -410,9 +604,9 @@ export const Gallery: React.FC = () => {
       {/* Gallery Grid */}
       <Card>
         <CardHeader>
-          <CardTitle>{language === 'en' ? 'Photo Gallery' : 'புகைப்பட காட்சி'}</CardTitle>
+          <CardTitle>{language === 'en' ? 'Media Gallery' : 'ஊடக காட்சி'}</CardTitle>
           <CardDescription>
-            {filteredItems.length} {language === 'en' ? 'images found' : 'படங்கள் கண்டுபிடிக்கப்பட்டன'}
+            {filteredItems.length} {language === 'en' ? 'media found' : 'ஊடகங்கள் கண்டுபிடிக்கப்பட்டன'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -425,14 +619,22 @@ export const Gallery: React.FC = () => {
               {filteredItems.map((item) => (
                 <Card key={item.id} className="overflow-hidden">
                   <div className="relative aspect-square">
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.src = 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop';
-                      }}
-                    />
+                    {item.mediaType === 'video' ? (
+                      <video
+                        src={item.mediaUrl}
+                        className="w-full h-full object-cover"
+                        controls
+                      />
+                    ) : (
+                      <img
+                        src={item.mediaUrl}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop';
+                        }}
+                      />
+                    )}
                     <div className="absolute top-2 right-2 flex gap-1">
                       <Button
                         variant="secondary"
@@ -446,14 +648,16 @@ export const Gallery: React.FC = () => {
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
-                      <Button
-                        variant="secondary"
-                        size="icon"
-                        className="h-8 w-8 bg-white/90 hover:bg-white text-destructive"
-                        onClick={() => handleDelete(item)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      {user?.role !== 'parent' && (
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="h-8 w-8 bg-white/90 hover:bg-white text-destructive"
+                          onClick={() => handleDelete(item)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
                     </div>
                     <Badge className={`absolute top-2 left-2 ${getCategoryColor(item.category)}`}>
                       {getCategoryLabel(item.category)}
@@ -477,13 +681,16 @@ export const Gallery: React.FC = () => {
               <div className="text-muted-foreground">
                 <ImageIcon className="w-12 h-12 mx-auto mb-4 opacity-50" />
                 <h3 className="text-lg font-medium mb-2">
-                  {language === 'en' ? 'No images found' : 'படங்கள் எதுவும் கிடைக்கவில்லை'}
+                  {language === 'en' ? 'No media found' : 'ஊடகம் எதுவும் கிடைக்கவில்லை'}
                 </h3>
                 <p className="text-sm">
                   {searchTerm || selectedCategory !== 'all'
-                    ? (language === 'en' ? 'Try adjusting your search or filters' : 'உங்கள் தேடல் அல்லது வடிப்பான்களை சரிசெய்ய முயற்சிக்கவும்')
-                    : (language === 'en' ? 'No images have been uploaded yet' : 'இன்னும் படங்கள் பதிவேற்றப்படவில்லை')
-                  }
+                    ? (language === 'en'
+                        ? 'Try adjusting your search or filters'
+                        : 'உங்கள் தேடல் அல்லது வடிப்பான்களை சரிசெய்ய முயற்சிக்கவும்')
+                    : (language === 'en'
+                        ? 'No media has been uploaded yet'
+                        : 'இன்னும் ஊடகம் பதிவேற்றப்படவில்லை')}
                 </p>
               </div>
             </div>
@@ -491,7 +698,7 @@ export const Gallery: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* View Image Dialog */}
+      {/* View Media Dialog */}
       <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
         <DialogContent className="max-w-full w-full sm:max-w-4xl">
           <DialogHeader>
@@ -500,14 +707,22 @@ export const Gallery: React.FC = () => {
           </DialogHeader>
           <div className="space-y-4">
             <div className="relative">
-              <img
-                src={selectedItem?.imageUrl}
-                alt={selectedItem?.title}
-                className="w-full max-h-96 object-contain rounded-lg"
-                onError={(e) => {
-                  e.currentTarget.src = 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop';
-                }}
-              />
+              {selectedItem?.mediaType === 'video' ? (
+                <video
+                  src={selectedItem.mediaUrl}
+                  className="w-full max-h-96 object-contain rounded-lg"
+                  controls
+                />
+              ) : (
+                <img
+                  src={selectedItem?.mediaUrl}
+                  alt={selectedItem?.title}
+                  className="w-full max-h-96 object-contain rounded-lg"
+                  onError={(e) => {
+                    e.currentTarget.src = 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop';
+                  }}
+                />
+              )}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <div>
