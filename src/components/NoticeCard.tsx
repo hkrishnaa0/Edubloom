@@ -1,8 +1,15 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/button';
-import { Calendar, User, Eye, Edit, Trash2, AlertTriangle, Bell, Info, CheckCircle, Tag } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Calendar, Eye, Edit, Trash2, MoreVertical, AlertTriangle, Bell, Info, CheckCircle, Tag } from 'lucide-react';
 import type { Notice } from '@/lib/types';
+import { formatDate } from '@/lib/utils';
 
 export interface TimelineNoticeProps {
   notice: Notice;
@@ -70,18 +77,40 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
             </div>
             <h3 className="text-base font-semibold truncate">{notice.title}</h3>
           </div>
-          {onView && (
-            <IconButton variant="outline" onClick={onView} aria-label="View notice">
-              <Eye className="w-5 h-5" />
-            </IconButton>
+          {(onView || (canModify && (onEdit || onDelete))) && (
+            <div className="flex items-center gap-2">
+              {onView && (
+                <IconButton variant="outline" onClick={onView} aria-label="View notice">
+                  <Eye className="w-4 h-4" />
+                </IconButton>
+              )}
+              {canModify && (onEdit || onDelete) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <IconButton variant="outline" aria-label="More options">
+                      <MoreVertical className="w-4 h-4" />
+                    </IconButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {onEdit && (
+                      <DropdownMenuItem onClick={onEdit}>
+                        <Edit className="w-4 h-4 mr-2" /> Edit
+                      </DropdownMenuItem>
+                    )}
+                    {onDelete && (
+                      <DropdownMenuItem onClick={onDelete}>
+                        <Trash2 className="w-4 h-4 mr-2" /> Delete
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
           )}
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap mt-2">
           <span className="flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5" /> {new Date(notice.createdAt).toLocaleDateString()}
-          </span>
-          <span className="flex items-center gap-1 truncate">
-            <User className="w-3.5 h-3.5" /> {notice.author}
+            <Calendar className="w-4 h-4" /> {formatDate(notice.createdAt)}
           </span>
         </div>
       </div>
@@ -99,10 +128,7 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
       <div className="flex-1 pb-8 min-w-0">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="flex items-center gap-1">
-            <User className="w-4 h-4" /> {notice.author}
-          </span>
-          <span className="flex items-center gap-1">
-            <Calendar className="w-4 h-4" /> {new Date(notice.createdAt).toLocaleDateString()}
+            <Calendar className="w-4 h-4" /> {formatDate(notice.createdAt)}
           </span>
         </div>
         <h3 className="text-lg font-semibold mt-1 break-words">{notice.title}</h3>
@@ -134,22 +160,33 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
             ))}
           </div>
         )}
-        {(onView || canModify) && (
-          <div className="flex gap-2 mt-3">
+        {(onView || (canModify && (onEdit || onDelete))) && (
+          <div className="flex gap-2 mt-3 items-center">
             {onView && (
               <IconButton variant="outline" onClick={onView} aria-label="View notice">
-                <Eye className="w-5 h-5" />
+                <Eye className="w-4 h-4" />
               </IconButton>
             )}
-            {canModify && onEdit && (
-              <IconButton variant="outline" onClick={onEdit} aria-label="Edit notice">
-                <Edit className="w-5 h-5" />
-              </IconButton>
-            )}
-            {canModify && onDelete && (
-              <IconButton variant="destructive" onClick={onDelete} aria-label="Delete notice">
-                <Trash2 className="w-5 h-5" />
-              </IconButton>
+            {canModify && (onEdit || onDelete) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <IconButton variant="outline" aria-label="More options">
+                    <MoreVertical className="w-4 h-4" />
+                  </IconButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {onEdit && (
+                    <DropdownMenuItem onClick={onEdit}>
+                      <Edit className="w-4 h-4 mr-2" /> Edit
+                    </DropdownMenuItem>
+                  )}
+                  {onDelete && (
+                    <DropdownMenuItem onClick={onDelete}>
+                      <Trash2 className="w-4 h-4 mr-2" /> Delete
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </div>
         )}

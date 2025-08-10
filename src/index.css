@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Exo+2:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800&display=swap');
 
 /* Edubloom Design System */
 @tailwind base;
@@ -167,7 +167,7 @@
 body {
   color: hsl(var(--foreground));
   background: hsl(var(--background));
-  font-family: 'Inter', 'Exo 2', sans-serif;
+  font-family: 'Exo 2', sans-serif;
 }
 
 /* Mobile-First Responsive Utilities */

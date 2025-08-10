@@ -53,6 +53,7 @@ import {
 import { uploadMedia, deleteMedia } from '@/lib/galleryApi';
 import { getSignedUrl } from '@/lib/galleryApi';
 import TimelineMedia from '@/components/TimelineMedia';
+import { formatDate } from '@/lib/utils';
 
   interface GalleryItem {
     id: string;
@@ -718,12 +719,8 @@ export const Gallery: React.FC = () => {
                 </Badge>
               </div>
               <div>
-                <span className="font-medium">{language === 'en' ? 'Uploaded by:' : 'பதிவேற்றியவர்:'}</span>
-                <span className="ml-2">{selectedItem?.uploadedBy}</span>
-              </div>
-              <div>
                 <span className="font-medium">{language === 'en' ? 'Upload date:' : 'பதிவேற்ற தேதி:'}</span>
-                <span className="ml-2">{selectedItem?.uploadedAt ? new Date(selectedItem.uploadedAt).toLocaleDateString() : ''}</span>
+                <span className="ml-2">{selectedItem?.uploadedAt ? formatDate(selectedItem.uploadedAt) : ''}</span>
               </div>
               <div>
                 <span className="font-medium">{language === 'en' ? 'Tags:' : 'குறிச்சொற்கள்:'}</span>
