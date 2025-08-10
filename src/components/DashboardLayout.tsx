@@ -12,10 +12,13 @@ import {
   Image,
   Megaphone,
   Building2,
-  UserCheck
+  UserCheck,
+  Bell,
+  Plus
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
@@ -97,17 +100,11 @@ export const DashboardLayout = () => {
   const { t, speakText } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
-  const isMobile = useMediaQuery('(max-width: 1024px)');
-  
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const isLg = useMediaQuery('(min-width: 1024px)');
+  const isMd = useMediaQuery('(min-width: 768px)');
+  const isMobile = !isMd;
 
-  // Auto-collapse sidebar on mobile
-  useEffect(() => {
-    if (isMobile) {
-      setIsSidebarCollapsed(true);
-    }
-  }, [isMobile]);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Ensure navigation is consistent after role changes (e.g., dev role switcher)
   useEffect(() => {
@@ -128,12 +125,6 @@ export const DashboardLayout = () => {
       title: t('loggedOut'),
       description: t('logoutSuccess'),
     });
-  };
-
-  const handleSidebarToggle = () => {
-    const newCollapsed = !isSidebarCollapsed;
-    setIsSidebarCollapsed(newCollapsed);
-    speakText(t(newCollapsed ? 'sidebarCollapsing' : 'sidebarExpanding'));
   };
 
   const handleNavigation = (path: string, label: string) => {
@@ -179,112 +170,153 @@ export const DashboardLayout = () => {
   return (
     <div className="min-h-[100svh] bg-background flex">
       {/* Desktop Sidebar */}
-      {!isMobile && (
-        <div className={`hidden lg:flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-300 ${
-          isSidebarCollapsed ? 'w-16' : 'w-64'
-        }`}>
-          {/* Header */}
-          <div className="p-4 border-b border-sidebar-border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3 flex-1">
-                <div className="bg-sidebar-primary p-2 rounded-lg flex-shrink-0">
-                  <GraduationCap className={`${isSidebarCollapsed ? 'h-4 w-4' : 'h-6 w-6'} text-sidebar-primary-foreground`} />
-                </div>
-                {!isSidebarCollapsed && (
-                  <div className="flex-1 min-w-0">
-                    <h1 className="text-xl font-bold">Edubloom</h1>
-                    <p className="text-sm text-sidebar-foreground/70">by GRD College</p>
-                  </div>
-                )}
-              </div>
+      <div className="hidden lg:flex flex-col w-64 bg-sidebar text-sidebar-foreground">
+        {/* Header */}
+        <div className="p-4 border-b border-sidebar-border">
+          <div className="flex items-center gap-3 flex-1">
+            <div className="bg-sidebar-primary p-2 rounded-lg flex-shrink-0">
+              <GraduationCap className="h-6 w-6 text-sidebar-primary-foreground" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl font-bold">Edubloom</h1>
+              <p className="text-sm text-sidebar-foreground/70">by GRD College</p>
             </div>
           </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 p-4">
-            <ul className="space-y-2">
-              {filteredNavItems.map((item) => {
-                const Icon = item.icon;
-                const p = location.pathname;
-                const role = (user?.role || 'teacher') as Role;
-                let isActive = p === item.fullPath;
-                if (item.label === 'settings') {
-                  const settingsPath = (routes[role].settings) as string;
-                  const profilePath = (routes[role].profile) as string;
-                  isActive = p.startsWith(settingsPath) || (profilePath ? p.startsWith(profilePath) : false);
-                }
-
-                return (
-                  <li key={item.fullPath || item.routeKey}>
-                    <Button
-                      variant={isActive ? "secondary" : "ghost"}
-                      className={`w-full justify-start gap-3 ${
-                        isActive
-                          ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                          : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-                      } ${isSidebarCollapsed ? 'px-2 py-2 h-10' : 'px-4 py-3'}`}
-                      onClick={() => handleNavigation(item.fullPath as string, item.label)}
-                      title={isSidebarCollapsed ? t(item.label) : undefined}
-                      aria-label={t(item.label)}
-                    >
-                      <Icon className="h-5 w-5 flex-shrink-0" />
-                      {!isSidebarCollapsed && (
-                        <div className="flex-1 text-left">
-                          <div className="font-medium text-base">{t(item.label)}</div>
-                          <div className="text-xs text-sidebar-foreground/70 truncate">
-                            {t(item.description)}
-                          </div>
-                        </div>
-                      )}
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
         </div>
-      )}
+
+        {/* Navigation */}
+        <nav className="flex-1 p-4">
+          <ul className="space-y-2">
+            {filteredNavItems.map((item) => {
+              const Icon = item.icon;
+              const p = location.pathname;
+              const role = (user?.role || 'teacher') as Role;
+              let isActive = p === item.fullPath;
+              if (item.label === 'settings') {
+                const settingsPath = routes[role].settings as string;
+                const profilePath = routes[role].profile as string;
+                isActive = p.startsWith(settingsPath) || (profilePath ? p.startsWith(profilePath) : false);
+              }
+
+              return (
+                <li key={item.fullPath || item.routeKey}>
+                  <Button
+                    variant={isActive ? "secondary" : "ghost"}
+                    className={`w-full justify-start gap-3 ${
+                      isActive
+                        ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                        : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                    } px-4 py-3`}
+                    onClick={() => handleNavigation(item.fullPath as string, item.label)}
+                    aria-label={t(item.label)}
+                  >
+                    <Icon className="h-5 w-5 flex-shrink-0" />
+                    <div className="flex-1 text-left">
+                      <div className="font-medium text-base">{t(item.label)}</div>
+                      <div className="text-xs text-sidebar-foreground/70 truncate">
+                        {t(item.description)}
+                      </div>
+                    </div>
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+
+      {/* Tablet Icon Rail */}
+      <div className="hidden md:flex lg:hidden flex-col w-16 bg-sidebar text-sidebar-foreground">
+        <div className="p-4 border-b border-sidebar-border flex items-center justify-center">
+          <div className="bg-sidebar-primary p-2 rounded-lg">
+            <GraduationCap className="h-6 w-6 text-sidebar-primary-foreground" />
+          </div>
+        </div>
+        <nav className="flex-1 p-2">
+          <ul className="space-y-2">
+            {filteredNavItems.map((item) => {
+              const Icon = item.icon;
+              const p = location.pathname;
+              const role = (user?.role || 'teacher') as Role;
+              let isActive = p === item.fullPath;
+              if (item.label === 'settings') {
+                const settingsPath = routes[role].settings as string;
+                const profilePath = routes[role].profile as string;
+                isActive = p.startsWith(settingsPath) || (profilePath ? p.startsWith(profilePath) : false);
+              }
+              return (
+                <li key={item.fullPath || item.routeKey}>
+                  <Button
+                    variant={isActive ? "secondary" : "ghost"}
+                    className={`w-full justify-center ${
+                      isActive
+                        ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                        : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                    } h-10`}
+                    onClick={() => handleNavigation(item.fullPath as string, item.label)}
+                    aria-label={t(item.label)}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navigation Bar */}
         <header className="bg-card border-b border-border px-4 py-3 sticky top-0 z-30">
-          <div className="flex items-center justify-between">
-            {/* Left Section */}
-            <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4">
+            {isMobile && (
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-9 w-9"
                 onClick={() => {
-                  if (isMobile) {
-                    setIsMobileMenuOpen(!isMobileMenuOpen);
-                    speakText(t('mobileMenuToggled'));
-                  } else {
-                    handleSidebarToggle();
-                  }
+                  setIsMobileMenuOpen(!isMobileMenuOpen);
+                  speakText(t('mobileMenuToggled'));
                 }}
-                aria-label={t(isMobile ? 'toggleMobileMenu' : 'toggleSidebar')}
+                aria-label={t('toggleMobileMenu')}
               >
-                {isMobile && isMobileMenuOpen ? (
+                {isMobileMenuOpen ? (
                   <X className="h-5 w-5" />
                 ) : (
                   <Menu className="h-5 w-5" />
                 )}
               </Button>
+            )}
 
-              {/* Breadcrumb */}
-              <div className="hidden sm:flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">Edubloom</span>
-                <span className="text-muted-foreground">/</span>
-                <span className="text-sm font-medium">
-                  {displayItem ? t(displayItem.label) : t('dashboard')}
-                </span>
-              </div>
+            {/* Breadcrumb */}
+            <div className="hidden sm:flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Edubloom</span>
+              <span className="text-muted-foreground">/</span>
+              <span className="text-sm font-medium">
+                {displayItem ? t(displayItem.label) : t('dashboard')}
+              </span>
             </div>
 
+            {/* Search and Quick Actions for tablet/mobile */}
+            {!isLg && (
+              <div className="flex items-center gap-2 flex-1">
+                <Input
+                  type="search"
+                  placeholder={t('search')}
+                  className="h-9 flex-1"
+                />
+                <Button variant="ghost" size="icon" className="h-9 w-9">
+                  <Plus className="h-5 w-5" />
+                </Button>
+                <Button variant="ghost" size="icon" className="h-9 w-9">
+                  <Bell className="h-5 w-5" />
+                </Button>
+              </div>
+            )}
+
             {/* Right Section */}
-            <div className="flex items-center gap-3">
+            <div className="ml-auto flex items-center gap-3">
               <Button
                 variant="ghost"
                 className="flex items-center gap-2 h-9"

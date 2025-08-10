@@ -4,6 +4,7 @@ import { Home, Users, Megaphone, User, Image } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { routes, Role } from '@/routes'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { useMobile } from '@/hooks/use-mobile'
 
 type Item = {
   key: 'dashboard' | 'students' | 'updates' | 'gallery'
@@ -17,8 +18,9 @@ export default function MobileNavBar() {
   const { t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
+  const { isMobile, isTablet } = useMobile()
 
-  if (!user) return null
+  if (!user || (!isMobile && !isTablet)) return null
 
   const role = user.role as Role
 
