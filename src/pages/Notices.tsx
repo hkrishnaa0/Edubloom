@@ -210,14 +210,10 @@ export const Notices: React.FC = () => {
     <div className="space-y-4 p-3 md:space-y-6 md:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{t('noticesAndAnnouncements')}</h1>
-          <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-2">
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
-              <Button variant="outline" className="w-full sm:w-auto">
+              <Button variant="secondary" className="sm:w-auto">
                 <Filter className="w-4 h-4 mr-2" />
                 {t('filters')}
               </Button>
@@ -272,7 +268,7 @@ export const Notices: React.FC = () => {
                   <Label>{t('quickActions')}</Label>
                   <div className="flex gap-2">
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       onClick={() => {
                         setSearchTerm('');
@@ -287,12 +283,27 @@ export const Notices: React.FC = () => {
               </div>
             </SheetContent>
           </Sheet>
+          <div>
+            <h1 className="text-2xl font-bold">{t('noticesAndAnnouncements')}</h1>
+            <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
           {canCreateNotices && (
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
               <DialogTrigger asChild>
-                <Button className="w-full sm:w-auto">
+                <Button variant="primary" className="hidden sm:inline-flex">
                   <Plus className="w-4 h-4 mr-2" />
                   {t('createNotice')}
+                </Button>
+              </DialogTrigger>
+              <DialogTrigger asChild>
+                <Button
+                  variant="primary"
+                  size="icon"
+                  className="sm:hidden fixed bottom-16 right-4 rounded-full h-14 w-14"
+                >
+                  <Plus className="h-6 w-6" />
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -379,10 +390,10 @@ export const Notices: React.FC = () => {
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
+                  <Button variant="secondary" onClick={() => setIsCreateOpen(false)}>
                     {t('cancel')}
                   </Button>
-                  <Button onClick={handleCreate}>
+                  <Button variant="primary" onClick={handleCreate}>
                     {t('createNotice')}
                   </Button>
                 </DialogFooter>
@@ -562,10 +573,10 @@ export const Notices: React.FC = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditOpen(false)}>
+            <Button variant="secondary" onClick={() => setIsEditOpen(false)}>
               {t('cancel')}
             </Button>
-            <Button onClick={handleEdit}>
+            <Button variant="primary" onClick={handleEdit}>
               {t('updateNotice')}
             </Button>
           </DialogFooter>
