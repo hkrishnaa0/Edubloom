@@ -230,6 +230,7 @@ export interface ParentInput {
   email: string;
   name: string;
   institutionId: string;
+  phone: string;
 }
 
 /**
@@ -255,6 +256,7 @@ export async function addStudentWithParents(
         name: parent.name,
         role: 'parent',
         institutionId: parent.institutionId,
+        phone: parent.phone,
       } satisfies User,
       { merge: true },
     );

@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { GraduationCap, User, Lock, Building, Mail, Users, Globe } from 'lucide-react';
+import { GraduationCap, User, Lock, Building, Mail, Users, Globe, Phone } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
@@ -20,91 +20,78 @@ export const LoginForm = () => {
   const [name, setName] = useState('');
   const [role, setRole] = useState<'abs-admin' | 'institute' | 'teacher' | 'parent'>('parent');
   const [institution, setInstitution] = useState('');
-  const { login, signup } = useAuth();
+  const [loginRole, setLoginRole] = useState<'staff' | 'parent'>('staff');
+  const [studentId, setStudentId] = useState('');
+  const [phone, setPhone] = useState('');
+  const { login, signup, parentLogin } = useAuth();
   const { language, setLanguage, t, speakText } = useLanguage();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!email || !password) {
-      toast({
-        title: t('error'),
-        description: t('required'),
-        variant: "destructive"
-      });
-      return;
-    }
 
-      if (mode === 'login') {
-      const result = await login(email, password);
-      if (result.success) {
-        // destination will be resolved by AppRoutes once context updates
-        // here we can noop or optionally navigate based on current context
-        speakText(t('welcomeBack'));
-        toast({
-          title: "Edubloom",
-          description: t('welcomeBack'),
-        });
+    if (mode === 'login') {
+      if (loginRole === 'parent') {
+        if (!studentId || !phone) {
+          toast({ title: t('error'), description: t('required'), variant: 'destructive' });
+          return;
+        }
+        const result = await parentLogin(studentId, phone);
+        if (result.success) {
+          speakText(t('welcomeBack'));
+          toast({ title: 'Edubloom', description: t('welcomeBack') });
+        } else {
+          toast({ title: t('error'), description: result.error || t('invalidCredentials'), variant: 'destructive' });
+        }
       } else {
-        toast({
-          title: t('error'),
-          description: result.error || t('invalidCredentials'),
-          variant: "destructive"
-        });
+        if (!email || !password) {
+          toast({ title: t('error'), description: t('required'), variant: 'destructive' });
+          return;
+        }
+        const result = await login(email, password);
+        if (result.success) {
+          speakText(t('welcomeBack'));
+          toast({ title: 'Edubloom', description: t('welcomeBack') });
+        } else {
+          toast({ title: t('error'), description: result.error || t('invalidCredentials'), variant: 'destructive' });
+        }
       }
     } else {
       if (!name) {
-        toast({
-          title: t('error'),
-          description: t('required'),
-          variant: "destructive"
-        });
+        toast({ title: t('error'), description: t('required'), variant: 'destructive' });
         return;
       }
 
-      // For institute signups, only name & email are required; admin will set institution later
       if (role === 'parent' && !institution) {
-        toast({
-          title: t('error'),
-          description: t('required'),
-          variant: "destructive"
-        });
+        toast({ title: t('error'), description: t('required'), variant: 'destructive' });
         return;
       }
 
-        const result = await signup({
-          email,
-          password,
-          name,
-          role,
-          institutionId: role === 'parent' ? institution : undefined,
-          institutionName: undefined,
-        });
-        if (result.success) {
-          if (role === 'teacher') {
-            navigate(routes.teacher.joinInstitution);
-          } else if (role === 'institute') {
-            navigate('/pending-approval');
-            toast({
-              title: t('signupSuccess'),
-              description: 'Your institution request is pending approval.',
-            });
-          } else {
-            navigate(routes[role].dashboard);
-            speakText(t('welcomeBack'));
-            toast({
-              title: 'Edubloom',
-              description: t('welcomeBack'),
-            });
-          }
-        } else {
+      const result = await signup({
+        email,
+        password,
+        name,
+        role,
+        institutionId: role === 'parent' ? institution : undefined,
+        institutionName: undefined,
+      });
+      if (result.success) {
+        if (role === 'teacher') {
+          navigate(routes.teacher.joinInstitution);
+        } else if (role === 'institute') {
+          navigate('/pending-approval');
           toast({
-            title: t('error'),
-            description: result.error || t('error'),
-            variant: 'destructive',
+            title: t('signupSuccess'),
+            description: 'Your institution request is pending approval.',
           });
+        } else {
+          navigate(routes[role].dashboard);
+          speakText(t('welcomeBack'));
+          toast({ title: 'Edubloom', description: t('welcomeBack') });
         }
+      } else {
+        toast({ title: t('error'), description: result.error || t('error'), variant: 'destructive' });
+      }
     }
   };
 
@@ -189,35 +176,85 @@ export const LoginForm = () => {
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label htmlFor="email">{t('email')}</Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder={language === 'en' ? "Enter your email" : "உங்கள் மின்னஞ்சலை உள்ளிடவும்"}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-              </div>
+                {mode === 'login' && (
+                  <div className="space-y-2">
+                    <Label htmlFor="loginRole">Login As</Label>
+                    <Select value={loginRole} onValueChange={(value: 'staff' | 'parent') => setLoginRole(value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="staff">Staff</SelectItem>
+                        <SelectItem value="parent">{t('parent')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
-              <div className="space-y-2">
-                <Label htmlFor="password">{t('password')}</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder={language === 'en' ? "Enter your password" : "உங்கள் கடவுச்சொல்லை உள்ளிடவும்"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-              </div>
+                {mode === 'login' && loginRole === 'parent' ? (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="studentId">Student ID</Label>
+                      <div className="relative">
+                        <GraduationCap className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="studentId"
+                          type="text"
+                          placeholder="Enter student ID"
+                          value={studentId}
+                          onChange={(e) => setStudentId(e.target.value)}
+                          className="pl-10"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="phone">Mobile Number</Label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="phone"
+                          type="tel"
+                          placeholder="Enter mobile number"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          className="pl-10"
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="email">{t('email')}</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="email"
+                          type="email"
+                          placeholder={language === 'en' ? "Enter your email" : "உங்கள் மின்னஞ்சலை உள்ளிடவும்"}
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="pl-10"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="password">{t('password')}</Label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="password"
+                          type="password"
+                          placeholder={language === 'en' ? "Enter your password" : "உங்கள் கடவுச்சொல்லை உள்ளிடவும்"}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="pl-10"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
 
               {mode === 'signup' && (
                 <>
