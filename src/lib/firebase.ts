@@ -18,4 +18,3 @@ export default app;
 setPersistence(auth, browserLocalPersistence).catch(() => {
   // ignore persistence failures, fallback to default
 });
-

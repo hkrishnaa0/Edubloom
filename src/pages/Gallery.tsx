@@ -50,14 +50,16 @@ import {
   addGalleryItem as addGalleryFs,
   deleteGalleryItem as deleteGalleryFs,
 } from '@/lib/firestoreService';
-import { uploadMedia } from '@/lib/galleryApi';
+import { uploadMedia, deleteMedia } from '@/lib/galleryApi';
+import { getSignedUrl } from '@/lib/galleryApi';
 
-interface GalleryItem {
-  id: string;
-  title: string;
-  description: string;
-  mediaUrl: string;
-  mediaType: 'photo' | 'video';
+  interface GalleryItem {
+    id: string;
+    title: string;
+    description: string;
+    mediaUrl: string;
+    storageKey?: string;
+    mediaType: 'photo' | 'video';
   category: 'events' | 'students' | 'campus' | 'activities';
   uploadedBy: string;
   uploadedAt: string;
@@ -68,6 +70,7 @@ interface GalleryItem {
 export const Gallery: React.FC = () => {
   const { user } = useAuth();
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const [displayUrls, setDisplayUrls] = useState<Record<string, string>>({});
   const [filteredItems, setFilteredItems] = useState<GalleryItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -98,8 +101,39 @@ export const Gallery: React.FC = () => {
 
   const loadGalleryItems = async () => {
     const list = await getGalleryFs(user?.institutionId);
-    setGalleryItems(list as unknown as GalleryItem[]);
+    const items = list as unknown as GalleryItem[];
+    setGalleryItems(items);
+    resolveSignedUrls(items).catch(() => {});
   };
+
+  async function resolveSignedUrls(items: GalleryItem[]) {
+    const withKeys = items.filter((it) => it.storageKey);
+    if (withKeys.length === 0) return;
+    const entries = await Promise.all(withKeys.map(async (it) => {
+      try {
+        const url = await getSignedUrl(it.storageKey!);
+        return [it.id, url] as const;
+      } catch {
+        return [it.id, it.mediaUrl] as const;
+      }
+    }));
+    setDisplayUrls((prev) => {
+      const next = { ...prev };
+      for (const [id, url] of entries) next[id] = url;
+      return next;
+    });
+  }
+
+  // Periodically refresh signed URLs for currently loaded items (TTL/2)
+  useEffect(() => {
+    const ttlSec = Number((import.meta as any).env?.VITE_SUPABASE_SIGNED_TTL || 3600);
+    const intervalMs = Math.max(30000, Math.floor((ttlSec * 1000) / 2));
+    if (!galleryItems.length) return;
+    const id = setInterval(() => {
+      resolveSignedUrls(galleryItems).catch(() => {});
+    }, intervalMs);
+    return () => clearInterval(id);
+  }, [galleryItems]);
 
   const filterItems = () => {
     let filtered = galleryItems;
@@ -135,11 +169,14 @@ export const Gallery: React.FC = () => {
       if (!uploadData.file) {
         throw new Error('No file selected');
       }
-      const mediaUrl = await uploadMedia(uploadData.file);
+      const upload = await uploadMedia(uploadData.file, { institutionId: user?.institutionId });
+      const mediaUrl = upload.url;
+      const storageKey = upload.key || upload.id;
       const newItem: GalleryItem = {
         title: uploadData.title,
         description: uploadData.description,
         mediaUrl,
+        storageKey,
         mediaType: uploadData.mediaType,
         category: uploadData.category,
         uploadedBy: user?.name || 'Unknown',
@@ -175,13 +212,34 @@ export const Gallery: React.FC = () => {
           ? 'Media uploaded successfully'
           : 'ஊடகம் வெற்றிகரமாக பதிவேற்றப்பட்டது',
       );
-    } catch (error) {
+    } catch (error: any) {
+      const code: string | undefined = error?.code;
+      let detail = '';
+      switch (code) {
+        case 'storage/unauthenticated':
+          detail = 'Not signed in. Please log in.';
+          break;
+        case 'storage/unauthorized':
+          detail = 'Permission denied by Storage rules. Check rules for write access.';
+          break;
+        case 'storage/quota-exceeded':
+          detail = 'Project Storage quota exceeded.';
+          break;
+        case 'storage/invalid-argument':
+          detail = 'Invalid request. Verify bucket configuration.';
+          break;
+        case 'storage/retry-limit-exceeded':
+          detail = 'Network issue. Please retry.';
+          break;
+        default:
+          detail = error?.message || '';
+      }
+      const baseDesc = language === 'en' ? 'Failed to upload media' : 'ஊடகத்தை பதிவேற்ற முடியவில்லை';
+      const extra = [code, detail].filter(Boolean).join(' — ');
+      console.error('Upload failed:', { code, error });
       toast({
         title: language === 'en' ? 'Error' : 'பிழை',
-        description:
-          language === 'en'
-            ? 'Failed to upload media'
-            : 'ஊடகத்தை பதிவேற்ற முடியவில்லை',
+        description: extra ? `${baseDesc}: ${extra}` : baseDesc,
         variant: 'destructive',
       });
     } finally {
@@ -189,15 +247,46 @@ export const Gallery: React.FC = () => {
     }
   };
 
+  const canDelete = user?.role === 'abs-admin' || user?.role === 'institute';
+
   const handleDelete = async (item: GalleryItem) => {
+    if (!canDelete) {
+      toast({
+        title: language === 'en' ? 'Permission denied' : 'அனுமதி மறுக்கப்பட்டது',
+        description: language === 'en' ? 'You do not have access to delete.' : 'நீக்க உங்களுக்கு அனுமதி இல்லை.',
+        variant: 'destructive',
+      });
+      return;
+    }
     if (!window.confirm(language === 'en' ? "Are you sure you want to delete this media?" : "இந்த ஊடகத்தை நீக்க விரும்புகிறீர்களா?")) return;
-    await deleteGalleryFs(item.id);
-    await loadGalleryItems();
-    toast({
-      title: language === 'en' ? 'Success' : 'வெற்றி',
-      description: language === 'en' ? 'Media deleted successfully' : 'ஊடகம் வெற்றிகரமாக நீக்கப்பட்டது',
-    });
-    speakText(language === 'en' ? 'Media deleted successfully' : 'ஊடகம் வெற்றிகரமாக நீக்கப்பட்டது');
+    try {
+      // Delete binary first to avoid orphans
+      if (item.storageKey) {
+        const ok = await deleteMedia(item.storageKey);
+        if (!ok) {
+          toast({
+            title: language === 'en' ? 'Error' : 'பிழை',
+            description: language === 'en' ? 'Failed to delete file from storage.' : 'கோப்பை சேமிப்பிலிருந்து நீக்க இயலவில்லை.',
+            variant: 'destructive',
+          });
+          return;
+        }
+      }
+      // Then delete Firestore metadata
+      await deleteGalleryFs(item.id);
+      await loadGalleryItems();
+      toast({
+        title: language === 'en' ? 'Success' : 'வெற்றி',
+        description: language === 'en' ? 'Media deleted successfully' : 'ஊடகம் வெற்றிகரமாக நீக்கப்பட்டது',
+      });
+      speakText(language === 'en' ? 'Media deleted successfully' : 'ஊடகம் வெற்றிகரமாக நீக்கப்பட்டது');
+    } catch (err) {
+      toast({
+        title: language === 'en' ? 'Error' : 'பிழை',
+        description: language === 'en' ? 'Failed to delete media.' : 'ஊடகத்தை நீக்க இயலவில்லை.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const getCategoryLabel = (category: string) => {
@@ -614,13 +703,13 @@ export const Gallery: React.FC = () => {
                   <CardContent className="space-y-2">
                     {item.mediaType === 'video' ? (
                       <video
-                        src={item.mediaUrl}
+                        src={displayUrls[item.id] || item.mediaUrl}
                         className="w-full rounded-lg"
                         controls
                       />
                     ) : (
                       <img
-                        src={item.mediaUrl}
+                        src={displayUrls[item.id] || item.mediaUrl}
                         alt={item.title}
                         className="w-full rounded-lg object-cover"
                         onError={(e) => {
@@ -638,13 +727,20 @@ export const Gallery: React.FC = () => {
                         size="icon"
                         onClick={() => {
                           setSelectedItem(item);
-                          setIsViewDialogOpen(true);
+                          if (item.storageKey) {
+                            getSignedUrl(item.storageKey).then((url) => {
+                              setDisplayUrls((prev) => ({ ...prev, [item.id]: url }));
+                              setIsViewDialogOpen(true);
+                            }).catch(() => setIsViewDialogOpen(true));
+                          } else {
+                            setIsViewDialogOpen(true);
+                          }
                           speakText(language === 'en' ? `Viewing ${item.title}` : `${item.title} பார்க்கிறது`);
                         }}
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
-                      {user?.role !== 'parent' && (
+                      {canDelete && (
                         <Button
                           variant="ghost"
                           size="icon"
@@ -694,13 +790,13 @@ export const Gallery: React.FC = () => {
             <div className="relative">
               {selectedItem?.mediaType === 'video' ? (
                 <video
-                  src={selectedItem.mediaUrl}
+                  src={(selectedItem && (displayUrls[selectedItem.id] || selectedItem.mediaUrl)) || ''}
                   className="w-full max-h-96 object-contain rounded-lg"
                   controls
                 />
               ) : (
                 <img
-                  src={selectedItem?.mediaUrl}
+                  src={(selectedItem && (displayUrls[selectedItem.id] || selectedItem.mediaUrl)) || ''}
                   alt={selectedItem?.title}
                   className="w-full max-h-96 object-contain rounded-lg"
                   onError={(e) => {
