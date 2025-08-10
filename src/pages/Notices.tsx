@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
-import { 
+import {
   Megaphone,
   Plus,
   Search,
@@ -17,8 +17,16 @@ import {
   Bell,
   AlertTriangle,
   Info,
-  CheckCircle
+  CheckCircle,
+  Filter
 } from 'lucide-react';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger
+} from '@/components/ui/sheet';
 import { 
   Dialog,
   DialogContent,
@@ -63,6 +71,7 @@ export const Notices: React.FC = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isViewOpen, setIsViewOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedPriority, setSelectedPriority] = useState('all');
@@ -205,177 +214,183 @@ export const Notices: React.FC = () => {
           <h1 className="text-2xl font-bold">{t('noticesAndAnnouncements')}</h1>
           <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
         </div>
-        {canCreateNotices && (
-          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-            <DialogTrigger asChild>
-              <Button className="w-full sm:w-auto">
-                <Plus className="w-4 h-4 mr-2" />
-                {t('createNotice')}
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+            <SheetTrigger asChild>
+              <Button variant="outline" className="w-full sm:w-auto">
+                <Filter className="w-4 h-4 mr-2" />
+                {t('filters')}
               </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>{t('createNewNotice')}</DialogTitle>
-                <DialogDescription>{t('postANewAnnouncementForTheSchoolCommunity')}</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="title">{t('title')} *</Label>
-                  <Input
-                    id="title"
-                    value={noticeData.title}
-                    onChange={(e) => setNoticeData(prev => ({ ...prev, title: e.target.value }))}
-                    placeholder={t('enterNoticeTitle')}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="content">{t('content')} *</Label>
-                  <Textarea
-                    id="content"
-                    value={noticeData.content}
-                    onChange={(e) => setNoticeData(prev => ({ ...prev, content: e.target.value }))}
-                    placeholder={t('enterNoticeContent')}
-                    rows={4}
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="category">{t('category')} *</Label>
-                    <Select value={noticeData.category} onValueChange={(value) => setNoticeData(prev => ({ ...prev, category: value }))}>
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('selectCategory')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map(category => (
-                          <SelectItem key={category} value={category}>{formatLabel(category)}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="priority">{t('priority')}</Label>
-                    <Select value={noticeData.priority} onValueChange={(value: any) => setNoticeData(prev => ({ ...prev, priority: value }))}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {priorities.map(priority => (
-                          <SelectItem key={priority} value={priority}>{formatLabel(priority)}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 sm:w-80">
+              <SheetHeader>
+                <SheetTitle>{t('filters')}</SheetTitle>
+              </SheetHeader>
+              <div className="mt-4 space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="search">{t('searchNotices')}</Label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="search"
+                      placeholder={t('searchNoticesPlaceholder')}
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10"
+                    />
                   </div>
                 </div>
-                <div>
-                  <Label htmlFor="tags">{t('tags')}</Label>
-                  <Input
-                    id="tags"
-                    value={noticeData.tags}
-                    onChange={(e) => setNoticeData(prev => ({ ...prev, tags: e.target.value }))}
-                    placeholder={t('enterTagsComma')}
-                  />
+                <div className="space-y-2">
+                  <Label htmlFor="category">{t('category')}</Label>
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      {categories.map(category => (
+                        <SelectItem key={category} value={category}>{formatLabel(category)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <div>
-                  <Label>{t('targetRoles')}</Label>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {roles.map(role => (
-                      <Button
-                        key={role}
-                        variant={noticeData.targetRoles.includes(role) ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => {
-                          const updatedRoles = noticeData.targetRoles.includes(role)
-                            ? noticeData.targetRoles.filter(r => r !== role)
-                            : [...noticeData.targetRoles, role];
-                          setNoticeData(prev => ({ ...prev, targetRoles: updatedRoles }));
-                        }}
-                      >
-                        {formatLabel(role)}
-                      </Button>
-                    ))}
+                <div className="space-y-2">
+                  <Label htmlFor="priority">{t('priority')}</Label>
+                  <Select value={selectedPriority} onValueChange={setSelectedPriority}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Priorities</SelectItem>
+                      {priorities.map(priority => (
+                        <SelectItem key={priority} value={priority}>{formatLabel(priority)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>{t('quickActions')}</Label>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSearchTerm('');
+                        setSelectedCategory('all');
+                        setSelectedPriority('all');
+                      }}
+                    >
+                      {t('clearFilters')}
+                    </Button>
                   </div>
                 </div>
               </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
-                  {t('cancel')}
-                </Button>
-                <Button onClick={handleCreate}>
+            </SheetContent>
+          </Sheet>
+          {canCreateNotices && (
+            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+              <DialogTrigger asChild>
+                <Button className="w-full sm:w-auto">
+                  <Plus className="w-4 h-4 mr-2" />
                   {t('createNotice')}
                 </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        )}
+              </DialogTrigger>
+              <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>{t('createNewNotice')}</DialogTitle>
+                  <DialogDescription>{t('postANewAnnouncementForTheSchoolCommunity')}</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="title">{t('title')} *</Label>
+                    <Input
+                      id="title"
+                      value={noticeData.title}
+                      onChange={(e) => setNoticeData(prev => ({ ...prev, title: e.target.value }))}
+                      placeholder={t('enterNoticeTitle')}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="content">{t('content')} *</Label>
+                    <Textarea
+                      id="content"
+                      value={noticeData.content}
+                      onChange={(e) => setNoticeData(prev => ({ ...prev, content: e.target.value }))}
+                      placeholder={t('enterNoticeContent')}
+                      rows={4}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="category">{t('category')} *</Label>
+                      <Select value={noticeData.category} onValueChange={(value) => setNoticeData(prev => ({ ...prev, category: value }))}>
+                        <SelectTrigger>
+                          <SelectValue placeholder={t('selectCategory')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map(category => (
+                            <SelectItem key={category} value={category}>{formatLabel(category)}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="priority">{t('priority')}</Label>
+                      <Select value={noticeData.priority} onValueChange={(value: any) => setNoticeData(prev => ({ ...prev, priority: value }))}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {priorities.map(priority => (
+                            <SelectItem key={priority} value={priority}>{formatLabel(priority)}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="tags">{t('tags')}</Label>
+                    <Input
+                      id="tags"
+                      value={noticeData.tags}
+                      onChange={(e) => setNoticeData(prev => ({ ...prev, tags: e.target.value }))}
+                      placeholder={t('enterTagsComma')}
+                    />
+                  </div>
+                  <div>
+                    <Label>{t('targetRoles')}</Label>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {roles.map(role => (
+                        <Button
+                          key={role}
+                          variant={noticeData.targetRoles.includes(role) ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => {
+                            const updatedRoles = noticeData.targetRoles.includes(role)
+                              ? noticeData.targetRoles.filter(r => r !== role)
+                              : [...noticeData.targetRoles, role];
+                            setNoticeData(prev => ({ ...prev, targetRoles: updatedRoles }));
+                          }}
+                        >
+                          {formatLabel(role)}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
+                    {t('cancel')}
+                  </Button>
+                  <Button onClick={handleCreate}>
+                    {t('createNotice')}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
       </div>
-
-      {/* Filters */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('filters')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="search">{t('searchNotices')}</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="search"
-                  placeholder={t('searchNoticesPlaceholder')}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="category">{t('category')}</Label>
-              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  {categories.map(category => (
-                    <SelectItem key={category} value={category}>{formatLabel(category)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="priority">{t('priority')}</Label>
-              <Select value={selectedPriority} onValueChange={setSelectedPriority}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Priorities</SelectItem>
-                  {priorities.map(priority => (
-                    <SelectItem key={priority} value={priority}>{formatLabel(priority)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>{t('quickActions')}</Label>
-              <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => {
-                    setSearchTerm('');
-                    setSelectedCategory('all');
-                    setSelectedPriority('all');
-                  }}
-                >
-                  {t('clearFilters')}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Notices List */}
       <div className="space-y-4">
