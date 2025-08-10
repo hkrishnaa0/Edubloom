@@ -1,22 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { 
+import {
   Home,
   Users,
   BookOpen,
   Settings,
   GraduationCap,
   LogOut,
-  User,
   Menu,
   X,
-  ChevronDown,
-  Calendar,
   Image,
   Megaphone,
-  Globe,
-  Volume2,
-  VolumeX,
   Building2,
   UserCheck
 } from 'lucide-react';
@@ -26,23 +20,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
 import { routes, RouteMap, Role } from '@/routes';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { useMediaQuery } from '@/hooks/use-mobile';
-import ThemeToggle from '@/components/ThemeToggle';
 import MobileNavBar from '@/components/MobileNavBar';
 
 interface NavItem {
@@ -116,7 +94,7 @@ const navItems: NavItem[] = [
 
 export const DashboardLayout = () => {
   const { user, logout } = useAuth();
-  const { language, setLanguage, t, isTTSEnabled, setIsTTSEnabled, speakText } = useLanguage();
+  const { t, speakText } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useMediaQuery('(max-width: 1024px)');
@@ -152,15 +130,6 @@ export const DashboardLayout = () => {
     });
   };
 
-  const handleLanguageChange = (newLanguage: string) => {
-    setLanguage(newLanguage);
-    speakText(newLanguage === 'en' ? t('languageChangedToEnglish') : t('languageChangedToTamil'));
-    toast({
-      title: t('languageChanged'),
-      description: newLanguage === 'en' ? t('languageChangedToEnglish') : t('languageChangedToTamil'),
-    });
-  };
-
   const handleSidebarToggle = () => {
     const newCollapsed = !isSidebarCollapsed;
     setIsSidebarCollapsed(newCollapsed);
@@ -173,12 +142,6 @@ export const DashboardLayout = () => {
     if (isMobile) {
       setIsMobileMenuOpen(false);
     }
-  };
-
-  const handleTTSToggle = () => {
-    const newTTSState = !isTTSEnabled;
-    setIsTTSEnabled(newTTSState);
-    speakText(t(newTTSState ? 'ttsEnabled' : 'ttsDisabled'));
   };
 
   const filteredNavItems = navItems
@@ -234,17 +197,6 @@ export const DashboardLayout = () => {
                   </div>
                 )}
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="flex-shrink-0 ml-2 h-9 w-9"
-                onClick={handleSidebarToggle}
-                aria-label={t('toggleSidebar')}
-              >
-                <ChevronDown className={`h-4 w-4 transition-transform ${
-                  isSidebarCollapsed ? 'rotate-180' : ''
-                }`} />
-              </Button>
             </div>
           </div>
 
@@ -300,21 +252,26 @@ export const DashboardLayout = () => {
           <div className="flex items-center justify-between">
             {/* Left Section */}
             <div className="flex items-center gap-4">
-              {/* Mobile Menu Button */}
-              {isMobile && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-9 w-9"
-                  onClick={() => {
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9"
+                onClick={() => {
+                  if (isMobile) {
                     setIsMobileMenuOpen(!isMobileMenuOpen);
                     speakText(t('mobileMenuToggled'));
-                  }}
-                  aria-label={t('toggleMobileMenu')}
-                >
-                  {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-                </Button>
-              )}
+                  } else {
+                    handleSidebarToggle();
+                  }
+                }}
+                aria-label={t(isMobile ? 'toggleMobileMenu' : 'toggleSidebar')}
+              >
+                {isMobile && isMobileMenuOpen ? (
+                  <X className="h-5 w-5" />
+                ) : (
+                  <Menu className="h-5 w-5" />
+                )}
+              </Button>
 
               {/* Breadcrumb */}
               <div className="hidden sm:flex items-center gap-2">
@@ -328,48 +285,30 @@ export const DashboardLayout = () => {
 
             {/* Right Section */}
             <div className="flex items-center gap-3">
-              {/* All preferences moved to Settings page */}
-
-              {/* User Menu */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="flex items-center gap-2 h-9">
-                    <Avatar className="h-7 w-7">
-                      <AvatarFallback className={getRoleColor(user?.role || '')}>
-                        {getInitials(user?.name || '')}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="hidden sm:block text-left">
-                      <div className="text-sm font-medium">{user?.name}</div>
-                      <div className="text-xs text-muted-foreground capitalize">{t(user?.role || '')}</div>
-                    </div>
-                    <ChevronDown className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel>{t('myAccount')}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {user?.role !== 'abs-admin' && (
-                    <DropdownMenuItem onClick={() => handleNavigation(routes[user?.role as Role].profile, 'profile')}>
-                      <User className="mr-2 h-4 w-4" />
-                      {t('profile')}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onClick={() => handleNavigation(routes[user?.role as Role].settings, 'settings')}>
-                    <Settings className="mr-2 h-4 w-4" />
-                    {t('settings')}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-xs text-muted-foreground">
-                    {user?.institutionId || 'GRD College'}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    {t('signOut')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button
+                variant="ghost"
+                className="flex items-center gap-2 h-9"
+                onClick={() => handleNavigation(routes[user?.role as Role].settings, 'settings')}
+              >
+                <Avatar className="h-7 w-7">
+                  <AvatarFallback className={getRoleColor(user?.role || '')}>
+                    {getInitials(user?.name || '')}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="hidden sm:block text-left">
+                  <div className="text-sm font-medium">{user?.name}</div>
+                  <div className="text-xs text-muted-foreground capitalize">{t(user?.role || '')}</div>
+                </div>
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9"
+                onClick={handleLogout}
+                aria-label={t('signOut')}
+              >
+                <LogOut className="h-5 w-5" />
+              </Button>
             </div>
           </div>
         </header>

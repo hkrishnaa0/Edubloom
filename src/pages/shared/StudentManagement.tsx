@@ -20,11 +20,30 @@ export const StudentManagement: React.FC = () => {
   };
 
   return (
-    <Tabs value={currentTab} onValueChange={handleTabChange} className="p-6 space-y-6">
-      <TabsList>
-        <TabsTrigger value="students">{t('students')}</TabsTrigger>
-        <TabsTrigger value="attendance">{t('attendance')}</TabsTrigger>
-        <TabsTrigger value="reports">{t('reports')}</TabsTrigger>
+    <Tabs
+      value={currentTab}
+      onValueChange={handleTabChange}
+      className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6"
+    >
+      <TabsList className="flex w-full overflow-x-auto">
+        <TabsTrigger
+          value="students"
+          className="px-3 py-1 text-sm sm:px-4 sm:py-2 sm:text-base whitespace-nowrap"
+        >
+          {t('students')}
+        </TabsTrigger>
+        <TabsTrigger
+          value="attendance"
+          className="px-3 py-1 text-sm sm:px-4 sm:py-2 sm:text-base whitespace-nowrap"
+        >
+          {t('attendance')}
+        </TabsTrigger>
+        <TabsTrigger
+          value="reports"
+          className="px-3 py-1 text-sm sm:px-4 sm:py-2 sm:text-base whitespace-nowrap"
+        >
+          {t('reports')}
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="students">
         <Students />
