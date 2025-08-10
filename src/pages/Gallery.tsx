@@ -80,6 +80,7 @@ export const Gallery: React.FC = () => {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   // Removed view dialog / selected item state
   const [isLoading, setIsLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [language, setLanguage] = useState('en');
   const [isTTSEnabled, setIsTTSEnabled] = useState(false);
   const [uploadData, setUploadData] = useState({
@@ -100,12 +101,17 @@ export const Gallery: React.FC = () => {
   }, [galleryItems, searchTerm, selectedCategory]);
 
   const loadGalleryItems = async () => {
-    const list = await getGalleryFs(user?.institutionId);
-    const items = (list as unknown as GalleryItem[]).sort(
-      (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
-    );
-    setGalleryItems(items);
-    resolveSignedUrls(items).catch(() => {});
+    setLoading(true);
+    try {
+      const list = await getGalleryFs(user?.institutionId);
+      const items = (list as unknown as GalleryItem[]).sort(
+        (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
+      );
+      setGalleryItems(items);
+      resolveSignedUrls(items).catch(() => {});
+    } finally {
+      setLoading(false);
+    }
   };
 
   async function resolveSignedUrls(items: GalleryItem[]) {
@@ -627,7 +633,7 @@ export const Gallery: React.FC = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {loading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
             </div>
@@ -643,8 +649,7 @@ export const Gallery: React.FC = () => {
               ))}
             </div>
           )}
-
-          {!isLoading && filteredItems.length === 0 && (
+          {!loading && filteredItems.length === 0 && (
             <div className="text-center py-12">
               <div className="text-muted-foreground flex flex-col items-center space-y-4">
                 <ImageIcon className="w-12 h-12 opacity-50" />
