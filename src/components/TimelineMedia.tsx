@@ -1,6 +1,6 @@
 import React from 'react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/button';
 import { Eye, Trash2 } from 'lucide-react';
 
 export interface TimelineMediaItem {
@@ -54,14 +54,14 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onView, onDelete, c
         {(onView || canDelete) && (
           <div className="flex gap-2 mt-3">
             {onView && (
-              <Button variant="outline" size="icon" onClick={onView} aria-label="View media">
-                <Eye className="h-4 w-4" />
-              </Button>
+              <IconButton variant="outline" onClick={onView} aria-label="View media">
+                <Eye className="h-5 w-5" />
+              </IconButton>
             )}
             {canDelete && onDelete && (
-              <Button variant="destructive" size="icon" onClick={onDelete} aria-label="Delete media">
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <IconButton variant="destructive" onClick={onDelete} aria-label="Delete media">
+                <Trash2 className="h-5 w-5" />
+              </IconButton>
             )}
           </div>
         )}

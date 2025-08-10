@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -8,8 +8,6 @@ import {
   Plus,
   Upload,
   Download,
-  Eye,
-  Trash2,
   Search,
   Filter,
   Calendar,
@@ -390,9 +388,7 @@ export const Gallery: React.FC = () => {
               </div>
             </SheetContent>
           </Sheet>
-          <Button
-            variant="ghost"
-            size="icon"
+          <IconButton
             onClick={() => {
               setIsTTSEnabled(!isTTSEnabled);
               speakText(language === 'en' ?
@@ -403,8 +399,8 @@ export const Gallery: React.FC = () => {
             className={isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}
             aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முத்தல் பேச்சை மாற்று'}
           >
-            <Volume2 className="h-4 w-4" />
-          </Button>
+            <Volume2 className="h-5 w-5" />
+          </IconButton>
           {user?.role !== 'parent' && (
             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
               <DialogTrigger asChild>

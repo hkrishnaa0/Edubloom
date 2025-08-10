@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/button'
 
 export default function ThemeToggle() {
   const { theme, setTheme, systemTheme } = useTheme()
@@ -19,9 +19,9 @@ export default function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Toggle theme" className="h-9 w-9">
+        <IconButton aria-label="Toggle theme">
           <Icon className="h-5 w-5" />
-        </Button>
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">
         <DropdownMenuItem onClick={() => setTheme('light')}>

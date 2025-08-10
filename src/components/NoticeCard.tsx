@@ -1,6 +1,6 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/button';
 import { Calendar, User, Eye, Edit, Trash2, AlertTriangle, Bell, Info, CheckCircle, Tag } from 'lucide-react';
 import type { Notice } from '@/lib/types';
 
@@ -71,9 +71,9 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
             <h3 className="text-base font-semibold truncate">{notice.title}</h3>
           </div>
           {onView && (
-            <Button variant="outline" size="icon" onClick={onView} aria-label="View notice">
-              <Eye className="w-4 h-4" />
-            </Button>
+            <IconButton variant="outline" onClick={onView} aria-label="View notice">
+              <Eye className="w-5 h-5" />
+            </IconButton>
           )}
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap mt-2">
@@ -137,19 +137,19 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
         {(onView || canModify) && (
           <div className="flex gap-2 mt-3">
             {onView && (
-              <Button variant="outline" size="icon" onClick={onView} aria-label="View notice">
-                <Eye className="w-4 h-4" />
-              </Button>
+              <IconButton variant="outline" onClick={onView} aria-label="View notice">
+                <Eye className="w-5 h-5" />
+              </IconButton>
             )}
             {canModify && onEdit && (
-              <Button variant="outline" size="icon" onClick={onEdit} aria-label="Edit notice">
-                <Edit className="w-4 h-4" />
-              </Button>
+              <IconButton variant="outline" onClick={onEdit} aria-label="Edit notice">
+                <Edit className="w-5 h-5" />
+              </IconButton>
             )}
             {canModify && onDelete && (
-              <Button variant="destructive" size="icon" onClick={onDelete} aria-label="Delete notice">
-                <Trash2 className="w-4 h-4" />
-              </Button>
+              <IconButton variant="destructive" onClick={onDelete} aria-label="Delete notice">
+                <Trash2 className="w-5 h-5" />
+              </IconButton>
             )}
           </div>
         )}
