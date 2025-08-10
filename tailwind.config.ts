@@ -11,30 +11,54 @@ export default {
 	],
 	prefix: "",
         theme: {
-                // Define explicit breakpoints for tablet and desktop
+                // Responsive breakpoints following design guidelines
                 screens: {
+                        sm: "640px",
                         md: "768px",
                         lg: "1024px",
+                        xl: "1280px",
+                        '2xl': "1536px",
                 },
                 container: {
                         center: true,
-                        padding: '2rem',
+                        padding: {
+                                DEFAULT: '1rem',
+                                sm: '1.25rem',
+                                md: '1.5rem',
+                                lg: '2rem',
+                                xl: '2.5rem',
+                        },
                         // Limit container width for timeline views
                         screens: {
                                 md: '768px',
                                 lg: '1024px',
-                                '2xl': '1400px'
+                                '2xl': '1440px'
                         }
                 },
                 extend: {
                         fontFamily: {
                                 sans: ['"Exo 2"', 'system-ui', 'sans-serif'],
                         },
-			colors: {
-				border: 'hsl(var(--border))',
-				input: 'hsl(var(--input))',
-				ring: 'hsl(var(--ring))',
-				background: 'hsl(var(--background))',
+                        spacing: {
+                                xs: '0.25rem',
+                                sm: '0.5rem',
+                                md: '1rem',
+                                lg: '1.5rem',
+                                xl: '2rem',
+                        },
+                        fontSize: {
+                                display: ['var(--font-display)', { lineHeight: '1.25', fontWeight: '700' }],
+                                h1: ['var(--font-h1)', { lineHeight: '1.25', fontWeight: '700' }],
+                                h2: ['var(--font-h2)', { lineHeight: '1.35', fontWeight: '600' }],
+                                'body-lg': ['var(--font-body-lg)', { lineHeight: '1.5' }],
+                                'body-sm': ['var(--font-body-sm)', { lineHeight: '1.5' }],
+                                caption: ['var(--font-caption)', { lineHeight: '1.45' }],
+                        },
+                        colors: {
+                                border: 'hsl(var(--border))',
+                                input: 'hsl(var(--input))',
+                                ring: 'hsl(var(--ring))',
+                                background: 'hsl(var(--background))',
 				foreground: 'hsl(var(--foreground))',
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
@@ -65,17 +89,21 @@ export default {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))'
 				},
-				warning: {
-					DEFAULT: 'hsl(var(--warning))',
-					foreground: 'hsl(var(--warning-foreground))'
-				},
-				success: {
-					DEFAULT: 'hsl(var(--success))',
-					foreground: 'hsl(var(--success-foreground))'
-				},
-				sidebar: {
-					DEFAULT: 'hsl(var(--sidebar-background))',
-					foreground: 'hsl(var(--sidebar-foreground))',
+                               warning: {
+                                       DEFAULT: 'hsl(var(--warning))',
+                                       foreground: 'hsl(var(--warning-foreground))'
+                               },
+                               success: {
+                                       DEFAULT: 'hsl(var(--success))',
+                                       foreground: 'hsl(var(--success-foreground))'
+                               },
+                                info: {
+                                        DEFAULT: 'hsl(var(--info))',
+                                        foreground: 'hsl(var(--info-foreground))'
+                                },
+                               sidebar: {
+                                       DEFAULT: 'hsl(var(--sidebar-background))',
+                                       foreground: 'hsl(var(--sidebar-foreground))',
 					primary: 'hsl(var(--sidebar-primary))',
 					'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
 					accent: 'hsl(var(--sidebar-accent))',

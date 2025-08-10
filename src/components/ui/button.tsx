@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 w-full sm:w-auto",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-5 sm:[&_svg]:size-6 [&_svg]:shrink-0 w-full sm:w-auto",
   {
     variants: {
       variant: {
@@ -22,10 +22,10 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "text-sm h-9 px-4 md:h-10 md:px-6 md:text-base lg:h-12 lg:px-8 lg:text-lg",
-        sm: "text-xs h-8 px-3 md:h-9 md:px-4 md:text-sm lg:h-10 lg:px-5 lg:text-base",
-        lg: "text-base h-10 px-8 md:h-12 md:px-10 md:text-lg lg:h-14 lg:px-12 lg:text-xl",
-        icon: "h-9 w-9 md:h-10 md:w-10 lg:h-12 lg:w-12",
+          "text-sm h-11 px-4 md:px-6 md:text-base lg:px-8 lg:text-lg",
+        sm: "text-xs h-11 px-3 md:px-4 md:text-sm lg:px-5 lg:text-base",
+        lg: "text-base h-12 px-8 md:px-10 md:text-lg lg:px-12 lg:text-xl",
+        icon: "h-11 w-11 md:h-11 md:w-11 lg:h-12 lg:w-12",
       },
     },
     defaultVariants: {
@@ -55,7 +55,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 )
 Button.displayName = "Button"
 
-export interface IconButtonProps extends Omit<ButtonProps, "size"> {}
+type IconButtonProps = Omit<ButtonProps, "size">
 
 const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
   ({ className, variant = "ghost", asChild, ...props }, ref) => {
@@ -65,7 +65,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         variant={variant}
         size="icon"
         className={cn(
-          "[&_svg]:size-4 sm:[&_svg]:size-5",
+          "[&_svg]:size-5 sm:[&_svg]:size-6",
           className
         )}
         asChild={asChild}

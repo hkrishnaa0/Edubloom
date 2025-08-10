@@ -14,11 +14,11 @@ const NotFound = () => {
 
   const { t } = useLanguage();
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">404</h1>
-        <p className="text-xl text-muted-foreground mb-4">{t('pageNotFoundMessage')}</p>
-        <a href="/" className="text-secondary hover:opacity-90 underline">
+    <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-md">
+      <div className="text-center space-y-md">
+        <h1 className="text-display font-bold">404</h1>
+        <p className="text-h2 text-muted-foreground">{t('pageNotFoundMessage')}</p>
+        <a href="/" className="text-secondary hover:opacity-90 underline text-body-lg">
           {t('returnHome')}
         </a>
       </div>
