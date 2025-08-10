@@ -9,14 +9,14 @@
   :root {
   /* Pupilpath Suite – Phase 1 Color Tokens */
   /* Neutrals */
-  --background: 0 0% 98%; /* Light background */
-  --foreground: 240 21% 15%;
+  --background: 240 21% 15%; /* Neutral Dark */
+  --foreground: 0 0% 96%;   /* Neutral Light */
 
   /* Surfaces */
-  --card: 0 0% 100%;
-  --card-foreground: 240 21% 15%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 240 21% 15%;
+  --card: 240 21% 17%;
+  --card-foreground: 0 0% 96%;
+  --popover: 240 21% 17%;
+  --popover-foreground: 0 0% 96%;
 
   /* Brand */
   --primary: 47 100% 50%;         /* darkened #F5C400 */
@@ -27,8 +27,8 @@
   --secondary-foreground: 0 0% 96%;
 
   /* Semantic */
-  --muted: 240 4% 90%;
-  --muted-foreground: 240 4% 40%;
+  --muted: 240 15% 22%;
+  --muted-foreground: 0 0% 75%;
 
   --accent: 48 100% 82%;
   --accent-foreground: 240 21% 15%;
@@ -46,14 +46,14 @@
   --info-foreground: 0 0% 100%;
 
   /* Controls */
-  --border: 240 4% 85%;
-  --input: 240 4% 85%;
+  --border: 240 15% 22%;
+  --input: 240 15% 22%;
   --ring: 275 86% 36%; /* focus ring = secondary */
 
   /* Sidebar */
-  --sidebar-background: 0 0% 98%;
-  --sidebar-foreground: 240 21% 15%;
-  --sidebar-border: 240 4% 85%;
+  --sidebar-background: 240 21% 14%;
+  --sidebar-foreground: 0 0% 96%;
+  --sidebar-border: 240 15% 22%;
   --sidebar-accent: 48 100% 82%;
   --sidebar-accent-foreground: 240 21% 15%;
   --sidebar-primary: 47 100% 62%;

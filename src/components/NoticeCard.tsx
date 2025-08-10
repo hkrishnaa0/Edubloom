@@ -61,41 +61,45 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
 }) => {
   if (variant === 'mini') {
     return (
-      <div className="min-w-[200px] w-[200px] sm:min-w-[240px] sm:w-[240px] md:min-w-[280px] md:w-[280px] p-3 sm:p-4 border rounded-md hover:shadow-sm transition-shadow bg-background relative">
-        {(canModify && (onEdit || onDelete)) && (
-          <div className="absolute top-2 right-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <IconButton variant="outline" aria-label="More options">
-                  <MoreVertical />
-                </IconButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {onEdit && (
-                  <DropdownMenuItem onClick={onEdit}>
-                    <Edit className="w-4 h-4 mr-2" /> Edit
-                  </DropdownMenuItem>
-                )}
-                {onDelete && (
-                  <DropdownMenuItem onClick={onDelete}>
-                    <Trash2 className="w-4 h-4 mr-2" /> Delete
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+      <div className="min-w-[200px] w-[200px] sm:min-w-[240px] sm:w-[240px] md:min-w-[280px] md:w-[280px] p-3 sm:p-4 border rounded-md hover:shadow-sm transition-shadow bg-background">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <Badge className={`${getPriorityColor(notice.priority)} flex items-center`}>
+                {getPriorityIcon(notice.priority)}
+                <span className="ml-1 capitalize">{formatLabel(notice.priority)}</span>
+              </Badge>
+              <Badge variant="secondary" className="truncate max-w-[100px]">
+                {formatLabel(notice.category)}
+              </Badge>
+            </div>
+            <h3 className="text-base font-semibold truncate">{notice.title}</h3>
           </div>
-        )}
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <Badge className={`${getPriorityColor(notice.priority)} flex items-center`}>
-              {getPriorityIcon(notice.priority)}
-              <span className="ml-1 capitalize">{formatLabel(notice.priority)}</span>
-            </Badge>
-            <Badge variant="secondary" className="truncate max-w-[100px]">
-              {formatLabel(notice.category)}
-            </Badge>
-          </div>
-          <h3 className="text-base font-semibold truncate">{notice.title}</h3>
+          {(canModify && (onEdit || onDelete)) && (
+            <div className="flex items-center gap-2">
+              {canModify && (onEdit || onDelete) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <IconButton variant="outline" aria-label="More options">
+                      <MoreVertical />
+                    </IconButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {onEdit && (
+                      <DropdownMenuItem onClick={onEdit}>
+                        <Edit className="w-4 h-4 mr-2" /> Edit
+                      </DropdownMenuItem>
+                    )}
+                    {onDelete && (
+                      <DropdownMenuItem onClick={onDelete}>
+                        <Trash2 className="w-4 h-4 mr-2" /> Delete
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap mt-2">
           <span className="flex items-center gap-1">
@@ -114,30 +118,7 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
         </div>
         <div className="flex-1 w-px bg-border mt-2"></div>
       </div>
-      <div className="flex-1 pb-8 min-w-0 relative">
-        {(canModify && (onEdit || onDelete)) && (
-          <div className="absolute top-2 right-0">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <IconButton variant="outline" aria-label="More options">
-                  <MoreVertical />
-                </IconButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {onEdit && (
-                  <DropdownMenuItem onClick={onEdit}>
-                    <Edit className="w-4 h-4 mr-2" /> Edit
-                  </DropdownMenuItem>
-                )}
-                {onDelete && (
-                  <DropdownMenuItem onClick={onDelete}>
-                    <Trash2 className="w-4 h-4 mr-2" /> Delete
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )}
+      <div className="flex-1 pb-8 min-w-0">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="flex items-center gap-1">
             <Calendar className="w-4 h-4" /> {formatDate(notice.createdAt)}
@@ -158,10 +139,34 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
             <img
               src={notice.mediaUrl}
               alt=""
-              loading="lazy"
               className="mt-3 w-full rounded-md object-cover max-h-64"
             />
           )
+        )}
+        {(canModify && (onEdit || onDelete)) && (
+          <div className="flex gap-2 mt-3 items-center">
+            {canModify && (onEdit || onDelete) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <IconButton variant="outline" aria-label="More options">
+                    <MoreVertical />
+                  </IconButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {onEdit && (
+                    <DropdownMenuItem onClick={onEdit}>
+                      <Edit className="w-4 h-4 mr-2" /> Edit
+                    </DropdownMenuItem>
+                  )}
+                  {onDelete && (
+                    <DropdownMenuItem onClick={onDelete}>
+                      <Trash2 className="w-4 h-4 mr-2" /> Delete
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
         )}
       </div>
     </div>

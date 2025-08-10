@@ -4,8 +4,6 @@ import { formatAuthError } from '@/utils/firebaseErrorMessage';
 import { auth } from '@/services/firebase';
 import { createAdminProfile, ensureAdminSignupAllowed, isAdminCreated } from '@/services/firestore';
 import { Link, useNavigate } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 
 export default function SignupAdmin() {
   const [email, setEmail] = useState('');
@@ -52,18 +50,18 @@ export default function SignupAdmin() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-4">
-        <h2 className="text-2xl font-semibold">Create Admin Account</h2>
-        <p className="text-sm text-muted-foreground">This signup is intended for the initial administrator only.</p>
+    <div className="container" style={{ display: 'grid', placeItems: 'center', minHeight: '70vh' }}>
+      <div className="card" style={{ width: '100%', maxWidth: 480 }}>
+        <h2 style={{ marginTop: 0 }}>Create Admin Account</h2>
+        <p className="subtitle">This signup is intended for the initial administrator only.</p>
         {alreadyExists === true && (
-          <div className="text-sm text-destructive mb-2">
-            An admin already exists. Please <Link to="/" className="underline">sign in</Link> instead.
+          <div style={{ color: 'var(--danger)', marginBottom: 8 }}>
+            An admin already exists. Please <Link to="/" className="link">sign in</Link> instead.
           </div>
         )}
-        <form onSubmit={onSubmit} className="space-y-3">
-          <label className="grid gap-1">
-            <span className="text-sm">Full name</span>
+        <form onSubmit={onSubmit} style={{ display: 'grid', gap: 12 }}>
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span className="subtitle">Full name</span>
             <input
               type="text"
               required
@@ -71,11 +69,10 @@ export default function SignupAdmin() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Alex Johnson"
-              className="border rounded px-2 py-1"
             />
           </label>
-          <label className="grid gap-1">
-            <span className="text-sm">Email</span>
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span className="subtitle">Email</span>
             <input
               type="email"
               required
@@ -83,11 +80,10 @@ export default function SignupAdmin() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@edubloom.org"
-              className="border rounded px-2 py-1"
             />
           </label>
-          <label className="grid gap-1">
-            <span className="text-sm">Password</span>
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span className="subtitle">Password</span>
             <input
               type="password"
               required
@@ -96,12 +92,11 @@ export default function SignupAdmin() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="border rounded px-2 py-1"
             />
           </label>
           {SECRET_REQUIRED && (
-            <label className="grid gap-1">
-              <span className="text-sm">Admin signup code</span>
+            <label style={{ display: 'grid', gap: 6 }}>
+              <span className="subtitle">Admin signup code</span>
               <input
                 type="password"
                 required
@@ -109,18 +104,15 @@ export default function SignupAdmin() {
                 value={secret}
                 onChange={(e) => setSecret(e.target.value)}
                 placeholder="Enter provided code"
-                className="border rounded px-2 py-1"
               />
             </label>
           )}
-          {err && <div className="text-sm text-destructive">{err}</div>}
-          <Button type="submit" disabled={loading || alreadyExists === true} className="w-full">
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create Admin'}
-          </Button>
+          {err && <div style={{ color: 'var(--danger)', fontSize: 14 }}>{err}</div>}
+          <button className="btn" type="submit" disabled={loading || alreadyExists === true}>{loading ? 'Creating...' : 'Create Admin'}</button>
         </form>
-        <div className="text-sm">
-          <span>Already have an account? </span>
-          <Link to="/" className="underline">Sign in</Link>
+        <div style={{ marginTop: 12 }}>
+          <span className="subtitle">Already have an account? </span>
+          <Link to="/" className="link">Sign in</Link>
         </div>
       </div>
     </div>
