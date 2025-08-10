@@ -83,6 +83,8 @@ export interface User {
   id?: string;
   name: string;
   email: string;
+  /** Optional phone number for the user */
+  phone?: string;
   role: 'abs-admin' | 'institute' | 'teacher' | 'parent';
   /** Institution document id the user belongs to */
   institutionId?: string;

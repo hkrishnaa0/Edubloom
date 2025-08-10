@@ -32,7 +32,7 @@ import {
   Volume2
 } from 'lucide-react';
 import { dataService } from '@/lib/dataService';
-import { getStudents as getStudentsFs, addStudent as addStudentFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs, addStudentWithParents } from '@/lib/firestoreService';
+import { getStudents as getStudentsFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs, addStudentWithParents } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
@@ -172,14 +172,21 @@ export const Students: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     
-    if (!formData.firstName || !formData.lastName || !formData.studentId || !formData.grade) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
-      return;
-    }
+      if (
+        !formData.firstName ||
+        !formData.lastName ||
+        !formData.studentId ||
+        !formData.grade ||
+        !formData.parentName ||
+        !formData.parentPhone
+      ) {
+        toast({
+          title: "Error",
+          description: "Please fill in all required fields",
+          variant: "destructive",
+        });
+        return;
+      }
 
     setIsLoading(true);
     try {
@@ -210,18 +217,15 @@ export const Students: React.FC = () => {
         isActive: true,
       };
 
-      const institutionId = user?.institutionId || '';
-      if (formData.parentEmail || formData.parentName || formData.parentPhone) {
+        const institutionId = user?.institutionId || '';
         const parent = {
           id: `parent-${Date.now()}`,
           email: formData.parentEmail || '',
-          name: formData.parentName || 'Parent',
+          name: formData.parentName,
+          phone: formData.parentPhone,
           institutionId,
         };
         await addStudentWithParents({ ...newStudent, userId: '', institutionId }, [parent]);
-      } else {
-        await addStudentFs({ ...newStudent, institutionId });
-      }
       
       toast({
         title: "Success",
@@ -247,14 +251,22 @@ export const Students: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     
-    if (!editingStudent || !formData.firstName || !formData.lastName || !formData.studentId || !formData.grade) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
-      return;
-    }
+      if (
+        !editingStudent ||
+        !formData.firstName ||
+        !formData.lastName ||
+        !formData.studentId ||
+        !formData.grade ||
+        !formData.parentName ||
+        !formData.parentPhone
+      ) {
+        toast({
+          title: "Error",
+          description: "Please fill in all required fields",
+          variant: "destructive",
+        });
+        return;
+      }
 
     setIsLoading(true);
     try {
@@ -572,23 +584,25 @@ export const Students: React.FC = () => {
         />
       </div>
           <div className="space-y-2">
-                    <Label htmlFor="parentName">Parent Name</Label>
-            <Input
-                      id="parentName"
-                      value={formData.parentName}
-                      onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
-                      disabled={isLoading}
-            />
-          </div>
-          <div className="space-y-2">
-                    <Label htmlFor="parentPhone">Parent Phone</Label>
-            <Input
-                      id="parentPhone"
-                      value={formData.parentPhone}
-                      onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
-                      disabled={isLoading}
-            />
-          </div>
+        <Label htmlFor="parentName">Parent Name</Label>
+        <Input
+          id="parentName"
+          value={formData.parentName}
+          onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
+          disabled={isLoading}
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="parentPhone">Parent Phone</Label>
+        <Input
+          id="parentPhone"
+          value={formData.parentPhone}
+          onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
+          disabled={isLoading}
+          required
+        />
+      </div>
                   <div className="space-y-2 md:col-span-2">
                     <Label htmlFor="parentEmail">Parent Email</Label>
           <Input
@@ -961,23 +975,25 @@ export const Students: React.FC = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-parentName">Parent Name</Label>
-                <Input
-                  id="edit-parentName"
-                  value={formData.parentName}
-                  onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-parentPhone">Parent Phone</Label>
-                <Input
-                  id="edit-parentPhone"
-                  value={formData.parentPhone}
-                  onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
+        <Label htmlFor="edit-parentName">Parent Name</Label>
+        <Input
+          id="edit-parentName"
+          value={formData.parentName}
+          onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
+          disabled={isLoading}
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="edit-parentPhone">Parent Phone</Label>
+        <Input
+          id="edit-parentPhone"
+          value={formData.parentPhone}
+          onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
+          disabled={isLoading}
+          required
+        />
+      </div>
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="edit-parentEmail">Parent Email</Label>
                 <Input

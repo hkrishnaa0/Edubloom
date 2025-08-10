@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 export interface User {
@@ -11,12 +11,17 @@ export interface User {
   institutionId: string;
   childIds?: string[];
   status?: 'active' | 'pending';
+  phone?: string;
 }
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  parentLogin: (
+    studentId: string,
+    phone: string,
+  ) => Promise<{ success: boolean; error?: string }>;
   signup: (userData: {
     email: string;
     password: string;
@@ -58,6 +63,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         institutionId: 'grd',
         childIds: [],
         status: 'active',
+        phone: '0000000000',
       });
       setLoading(false);
       return;
@@ -76,6 +82,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             institutionId: data.institutionId,
             childIds: data.childIds || [],
             status: data.status || 'active',
+            phone: data.phone,
           });
         }
       } else {
@@ -107,6 +114,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           role: data.role,
           institutionId: data.institutionId,
           childIds: data.childIds || [],
+          phone: data.phone,
         });
       }
       return { success: true };
@@ -116,6 +124,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         message = 'Invalid email address';
       }
       return { success: false, error: message };
+    }
+  };
+
+  const parentLogin = async (
+    studentId: string,
+    phone: string,
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (BYPASS_AUTH) {
+      setUser({
+        uid: 'dev-parent',
+        email: null,
+        name: 'Dev Parent',
+        role: 'parent',
+        institutionId: 'grd',
+        childIds: ['dev-student'],
+        phone,
+        status: 'active',
+      });
+      return { success: true };
+    }
+    try {
+      const studentSnap = await getDocs(
+        query(collection(db, 'students'), where('studentId', '==', studentId)),
+      );
+      if (studentSnap.empty) {
+        return { success: false, error: 'Invalid student ID or phone number' };
+      }
+      const studentDoc = studentSnap.docs[0];
+      const parentSnap = await getDocs(
+        query(collection(db, 'users'), where('phone', '==', phone)),
+      );
+      if (parentSnap.empty) {
+        return { success: false, error: 'Invalid student ID or phone number' };
+      }
+      const parentDoc = parentSnap.docs.find((d) => {
+        const data = d.data();
+        return data.role === 'parent' && (data.childIds || []).includes(studentDoc.id);
+      });
+      if (!parentDoc) {
+        return { success: false, error: 'Invalid student ID or phone number' };
+      }
+      const data = parentDoc.data();
+      setUser({
+        uid: parentDoc.id,
+        email: data.email || null,
+        name: data.name,
+        role: 'parent',
+        institutionId: data.institutionId,
+        childIds: data.childIds || [],
+        phone: data.phone,
+        status: data.status || 'active',
+      });
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: 'Invalid student ID or phone number' };
     }
   };
 
@@ -183,6 +246,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         institutionId: 'grd',
         childIds: [],
         status: 'active',
+        phone: '0000000000',
       });
       return;
     }
@@ -205,6 +269,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           institutionId: data.institutionId,
           childIds: data.childIds || [],
           status: data.status || 'active',
+          phone: data.phone,
         });
       }
     }
@@ -214,6 +279,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user,
     isAuthenticated: !!user,
     login,
+    parentLogin,
     signup,
     logout,
     loading,
@@ -234,6 +300,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         institutionId: role === 'teacher' ? '' : 'grd',
         childIds: [],
         status: role === 'teacher' ? 'pending' : 'active',
+        phone: '0000000000',
       });
     }
   };

@@ -445,6 +445,7 @@
       "email": "maria.rodriguez@email.com",
       "role": "parent",
       "institutionId": "inst-1",
+      "phone": "5551234567",
       "childIds": ["student-1"]
     }
   ]
