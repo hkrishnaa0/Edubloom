@@ -47,7 +47,7 @@ import {
 } from '@/components/ui/select';
 
 import type { Notice } from '@/lib/types';
-import NoticeCard from '@/components/NoticeCard';
+import TimelineNotice from '@/components/NoticeCard';
 
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -393,9 +393,9 @@ export const Notices: React.FC = () => {
       </div>
 
       {/* Notices List */}
-      <div className="space-y-4">
+      <div className="space-y-6">
         {filteredNotices.map((notice) => (
-          <NoticeCard
+          <TimelineNotice
             key={notice.id}
             notice={notice}
             canModify={canCreateNotices}

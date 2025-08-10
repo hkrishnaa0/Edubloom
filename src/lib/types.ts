@@ -132,4 +132,6 @@ export interface Notice {
   tags: string[];
   targetRoles: string[];
   institutionId?: string;
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video';
 }
