@@ -313,8 +313,8 @@ export const Gallery: React.FC = () => {
     <div className="space-y-6 p-4 sm:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{language === 'en' ? 'Gallery' : 'படக்காட்சி'}</h1>
+        <div className="space-y-1">
+          <h1 className="text-[var(--text-2xl)] font-bold">{language === 'en' ? 'Gallery' : 'படக்காட்சி'}</h1>
           <p className="text-muted-foreground">
             {language === 'en' ? 'Browse and manage school media' : 'பள்ளி ஊடகங்களை உலாவி நிர்வகிக்கவும்'}
           </p>
@@ -555,7 +555,7 @@ export const Gallery: React.FC = () => {
       {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle>{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</CardTitle>
+          <CardTitle className="text-[var(--text-xl)]">{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
@@ -612,12 +612,12 @@ export const Gallery: React.FC = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Total Media' : 'மொத்த ஊடகம்'}</CardTitle>
+            <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Total Media' : 'மொத்த ஊடகம்'}</CardTitle>
             <ImageIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{galleryItems.length}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-[var(--text-2xl)] font-bold">{galleryItems.length}</div>
+            <p className="text-[var(--text-xs)] text-muted-foreground">
               {language === 'en' ? 'Uploaded media' : 'பதிவேற்றப்பட்ட ஊடகம்'}
             </p>
           </CardContent>
@@ -625,14 +625,14 @@ export const Gallery: React.FC = () => {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Events' : 'நிகழ்வுகள்'}</CardTitle>
+            <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Events' : 'நிகழ்வுகள்'}</CardTitle>
             <Calendar className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-primary">
+            <div className="text-[var(--text-2xl)] font-bold text-primary">
               {galleryItems.filter(item => item.category === 'events').length}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[var(--text-xs)] text-muted-foreground">
               {language === 'en' ? 'Event media' : 'நிகழ்வு ஊடகம்'}
             </p>
           </CardContent>
@@ -640,14 +640,14 @@ export const Gallery: React.FC = () => {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</CardTitle>
+            <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</CardTitle>
             <Users className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-success">
+            <div className="text-[var(--text-2xl)] font-bold text-success">
               {galleryItems.filter(item => item.category === 'activities').length}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[var(--text-xs)] text-muted-foreground">
               {language === 'en' ? 'Activity media' : 'செயல்பாட்டு ஊடகம்'}
             </p>
           </CardContent>
@@ -655,19 +655,19 @@ export const Gallery: React.FC = () => {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{language === 'en' ? 'This Month' : 'இந்த மாதம்'}</CardTitle>
+            <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'This Month' : 'இந்த மாதம்'}</CardTitle>
             <GraduationCap className="h-4 w-4 text-warning" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-warning">
+            <div className="text-[var(--text-2xl)] font-bold text-warning">
               {galleryItems.filter(item => {
                 const uploadDate = new Date(item.uploadedAt);
                 const thisMonth = new Date();
-                return uploadDate.getMonth() === thisMonth.getMonth() && 
+                return uploadDate.getMonth() === thisMonth.getMonth() &&
                        uploadDate.getFullYear() === thisMonth.getFullYear();
               }).length}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[var(--text-xs)] text-muted-foreground">
               {language === 'en' ? 'New uploads' : 'புதிய பதிவேற்றங்கள்'}
             </p>
           </CardContent>
@@ -677,7 +677,7 @@ export const Gallery: React.FC = () => {
       {/* Gallery Grid */}
       <Card>
         <CardHeader>
-          <CardTitle>{language === 'en' ? 'Media Gallery' : 'ஊடக காட்சி'}</CardTitle>
+          <CardTitle className="text-[var(--text-xl)]">{language === 'en' ? 'Media Gallery' : 'ஊடக காட்சி'}</CardTitle>
           <CardDescription>
             {filteredItems.length} {language === 'en' ? 'media found' : 'ஊடகங்கள் கண்டுபிடிக்கப்பட்டன'}
           </CardDescription>
@@ -692,9 +692,9 @@ export const Gallery: React.FC = () => {
               {filteredItems.map((item) => (
                 <Card key={item.id} className="overflow-hidden">
                   <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                    <div>
-                      <h3 className="font-medium">{item.title}</h3>
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
+                    <div className="space-y-1">
+                      <h3 className="font-medium text-[var(--text-base)]">{item.title}</h3>
+                      <p className="text-[var(--text-sm)] text-muted-foreground">{item.description}</p>
                     </div>
                     <Badge className={getCategoryColor(item.category)}>
                       {getCategoryLabel(item.category)}
@@ -717,7 +717,7 @@ export const Gallery: React.FC = () => {
                         }}
                       />
                     )}
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="flex items-center justify-between text-[var(--text-xs)] text-muted-foreground">
                       <span>{item.uploadedBy}</span>
                       <span>{new Date(item.uploadedAt).toLocaleDateString()}</span>
                     </div>
@@ -759,12 +759,12 @@ export const Gallery: React.FC = () => {
 
           {!isLoading && filteredItems.length === 0 && (
             <div className="text-center py-12">
-              <div className="text-muted-foreground">
-                <ImageIcon className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">
+              <div className="text-muted-foreground flex flex-col items-center space-y-4">
+                <ImageIcon className="w-12 h-12 opacity-50" />
+                <h3 className="font-medium text-[var(--text-lg)]">
                   {language === 'en' ? 'No media found' : 'ஊடகம் எதுவும் கிடைக்கவில்லை'}
                 </h3>
-                <p className="text-sm">
+                <p className="text-[var(--text-sm)]">
                   {searchTerm || selectedCategory !== 'all'
                     ? (language === 'en'
                         ? 'Try adjusting your search or filters'
@@ -805,7 +805,7 @@ export const Gallery: React.FC = () => {
                 />
               )}
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[var(--text-sm)]">
               <div>
                 <span className="font-medium">{language === 'en' ? 'Category:' : 'வகை:'}</span>
                 <Badge className={`ml-2 ${getCategoryColor(selectedItem?.category || '')}`}>
@@ -824,7 +824,7 @@ export const Gallery: React.FC = () => {
                 <span className="font-medium">{language === 'en' ? 'Tags:' : 'குறிச்சொற்கள்:'}</span>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {selectedItem?.tags.map((tag, index) => (
-                    <Badge key={index} variant="outline" className="text-xs">
+                    <Badge key={index} variant="outline" className="text-[var(--text-xs)]">
                       {tag}
                     </Badge>
                   ))}

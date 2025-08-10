@@ -127,7 +127,7 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
         {Array.isArray(notice.tags) && notice.tags.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-3">
             {notice.tags.map((tag, idx) => (
-              <Badge key={`${tag}-${idx}`} variant="outline" className="text-xs">
+              <Badge key={`${tag}-${idx}`} variant="outline" className="text-[var(--text-xs)]">
                 <Tag className="w-3 h-3 mr-1" />
                 {tag}
               </Badge>
