@@ -10,15 +10,23 @@ export default {
 		"./src/**/*.{ts,tsx}",
 	],
 	prefix: "",
-	theme: {
-		container: {
-			center: true,
-			padding: '2rem',
-			screens: {
-				'2xl': '1400px'
-			}
-		},
-		extend: {
+        theme: {
+                // Define explicit breakpoints for tablet and desktop
+                screens: {
+                        md: "768px",
+                        lg: "1024px",
+                },
+                container: {
+                        center: true,
+                        padding: '2rem',
+                        // Limit container width for timeline views
+                        screens: {
+                                md: '768px',
+                                lg: '1024px',
+                                '2xl': '1400px'
+                        }
+                },
+                extend: {
 			fontFamily: {
 				sans: ['Exo-2', 'system-ui', 'sans-serif'],
 			},
