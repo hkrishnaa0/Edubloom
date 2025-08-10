@@ -45,7 +45,12 @@ import {
 } from '@/components/ui/sheet';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import { getGalleryItems as getGalleryFs, addGalleryItem as addGalleryFs, deleteGalleryItem as deleteGalleryFs } from '@/lib/firestoreService';
+import {
+  getGalleryItems as getGalleryFs,
+  addGalleryItem as addGalleryFs,
+  deleteGalleryItem as deleteGalleryFs,
+} from '@/lib/firestoreService';
+import { uploadMedia } from '@/lib/galleryApi';
 
 interface GalleryItem {
   id: string;
@@ -78,7 +83,7 @@ export const Gallery: React.FC = () => {
     description: '',
     category: 'events' as GalleryItem['category'],
     tags: '',
-    mediaUrl: '',
+    file: null as File | null,
     mediaType: 'photo' as 'photo' | 'video',
     isGlobal: false,
   });
@@ -127,10 +132,10 @@ export const Gallery: React.FC = () => {
     setIsLoading(true);
     
     try {
-      const mediaUrl = uploadData.mediaUrl ||
-        (uploadData.mediaType === 'photo'
-          ? 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop'
-          : 'https://sample-videos.com/video123/mp4/720/big_buck_bunny_720p_1mb.mp4');
+      if (!uploadData.file) {
+        throw new Error('No file selected');
+      }
+      const mediaUrl = await uploadMedia(uploadData.file);
       const newItem: GalleryItem = {
         title: uploadData.title,
         description: uploadData.description,
@@ -161,7 +166,7 @@ export const Gallery: React.FC = () => {
         description: '',
         category: 'events',
         tags: '',
-        mediaUrl: '',
+        file: null,
         mediaType: 'photo',
         isGlobal: false,
       });
@@ -355,45 +360,24 @@ export const Gallery: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="mediaUrl">
-                      {language === 'en' ? 'Media URL' : 'ஊடக URL'}
+                    <Label htmlFor="file">
+                      {language === 'en' ? 'Media File' : 'ஊடக கோப்பு'}
                     </Label>
                     <Input
-                      id="mediaUrl"
-                      value={uploadData.mediaUrl}
-                      onChange={(e) =>
-                        setUploadData((prev) => ({ ...prev, mediaUrl: e.target.value }))
-                      }
+                      id="file"
+                      type="file"
+                      accept="image/*,video/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        setUploadData((prev) => ({
+                          ...prev,
+                          file,
+                          mediaType: file && file.type.startsWith('video') ? 'video' : 'photo',
+                        }));
+                      }}
+                      required
                       disabled={isLoading}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{language === 'en' ? 'Media Type' : 'ஊடக வகை'}</Label>
-                    <Select
-                      value={uploadData.mediaType}
-                      onValueChange={(value: GalleryItem['mediaType']) =>
-                        setUploadData((prev) => ({ ...prev, mediaType: value }))
-                      }
-                      disabled={isLoading}
-                    >
-                      <SelectTrigger>
-                        <SelectValue
-                          placeholder={
-                            language === 'en'
-                              ? 'Select type'
-                              : 'வகையைத் தேர்ந்தெடுக்கவும்'
-                          }
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="photo">
-                          {language === 'en' ? 'Photo' : 'புகைப்படம்'}
-                        </SelectItem>
-                        <SelectItem value="video">
-                          {language === 'en' ? 'Video' : 'காணொளி'}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="category">{language === 'en' ? 'Category' : 'வகை'} *</Label>
@@ -615,31 +599,43 @@ export const Gallery: React.FC = () => {
               <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="space-y-4">
               {filteredItems.map((item) => (
                 <Card key={item.id} className="overflow-hidden">
-                  <div className="relative aspect-square">
+                  <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
+                    <div>
+                      <h3 className="font-medium">{item.title}</h3>
+                      <p className="text-sm text-muted-foreground">{item.description}</p>
+                    </div>
+                    <Badge className={getCategoryColor(item.category)}>
+                      {getCategoryLabel(item.category)}
+                    </Badge>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
                     {item.mediaType === 'video' ? (
                       <video
                         src={item.mediaUrl}
-                        className="w-full h-full object-cover"
+                        className="w-full rounded-lg"
                         controls
                       />
                     ) : (
                       <img
                         src={item.mediaUrl}
                         alt={item.title}
-                        className="w-full h-full object-cover"
+                        className="w-full rounded-lg object-cover"
                         onError={(e) => {
                           e.currentTarget.src = 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop';
                         }}
                       />
                     )}
-                    <div className="absolute top-2 right-2 flex gap-1">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{item.uploadedBy}</span>
+                      <span>{new Date(item.uploadedAt).toLocaleDateString()}</span>
+                    </div>
+                    <div className="flex gap-2">
                       <Button
-                        variant="secondary"
+                        variant="ghost"
                         size="icon"
-                        className="h-8 w-8 bg-white/90 hover:bg-white"
                         onClick={() => {
                           setSelectedItem(item);
                           setIsViewDialogOpen(true);
@@ -650,25 +646,14 @@ export const Gallery: React.FC = () => {
                       </Button>
                       {user?.role !== 'parent' && (
                         <Button
-                          variant="secondary"
+                          variant="ghost"
                           size="icon"
-                          className="h-8 w-8 bg-white/90 hover:bg-white text-destructive"
+                          className="text-destructive"
                           onClick={() => handleDelete(item)}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       )}
-                    </div>
-                    <Badge className={`absolute top-2 left-2 ${getCategoryColor(item.category)}`}>
-                      {getCategoryLabel(item.category)}
-                    </Badge>
-                  </div>
-                  <CardContent className="p-4">
-                    <h3 className="font-medium text-sm mb-1">{item.title}</h3>
-                    <p className="text-xs text-muted-foreground mb-2 line-clamp-2">{item.description}</p>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{item.uploadedBy}</span>
-                      <span>{new Date(item.uploadedAt).toLocaleDateString()}</span>
                     </div>
                   </CardContent>
                 </Card>
