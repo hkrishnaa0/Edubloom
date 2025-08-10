@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Institution } from '@/lib/types';
@@ -35,33 +35,33 @@ export const JoinInstitution: React.FC = () => {
   };
 
   return (
-    <div className="p-4 md:p-6">
-      <div className="max-w-md mx-auto space-y-4">
-        <h2 className="text-xl font-semibold">Join Institution</h2>
-        {submitted ? (
-          <p>Your request has been sent and is pending approval.</p>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Select value={institutionId} onValueChange={setInstitutionId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select institution" />
-              </SelectTrigger>
-              <SelectContent>
-                {institutions.map(inst => (
-                  <SelectItem key={inst.id} value={inst.id}>{inst.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button type="submit" disabled={pending || !institutionId}>
-              {pending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                'Request Join'
-              )}
-            </Button>
-          </form>
-        )}
-      </div>
+    <div className="p-4 md:p-6 space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Join Institution</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {submitted ? (
+            <p>Your request has been sent and is pending approval.</p>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Select value={institutionId} onValueChange={setInstitutionId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select institution" />
+                </SelectTrigger>
+                <SelectContent>
+                  {institutions.map(inst => (
+                    <SelectItem key={inst.id} value={inst.id}>{inst.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button type="submit" disabled={pending || !institutionId}>
+                {pending ? 'Requesting...' : 'Request Join'}
+              </Button>
+            </form>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };

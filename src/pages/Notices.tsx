@@ -16,8 +16,7 @@ import {
   AlertTriangle,
   Info,
   CheckCircle,
-  Filter,
-  Loader2
+  Filter
 } from 'lucide-react';
 import {
   Sheet,
@@ -75,7 +74,6 @@ export const Notices: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedPriority, setSelectedPriority] = useState('all');
-  const [loading, setLoading] = useState(true);
   const [noticeData, setNoticeData] = useState({
     title: '',
     content: '',
@@ -101,14 +99,9 @@ export const Notices: React.FC = () => {
 
   // Data Functions
   const loadNotices = async () => {
-    setLoading(true);
-    try {
-      if (!user?.institutionId) { setNotices([]); return; }
-      const list = await getNoticesFs(user.institutionId);
-      setNotices(list as unknown as Notice[]);
-    } finally {
-      setLoading(false);
-    }
+    if (!user?.institutionId) { setNotices([]); return; }
+    const list = await getNoticesFs(user.institutionId);
+    setNotices(list as unknown as Notice[]);
   };
 
   const filterNotices = () => {
@@ -210,10 +203,6 @@ export const Notices: React.FC = () => {
     <div className="space-y-4 p-3 md:space-y-6 md:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{t('notices')}</h1>
-          <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
-        </div>
         <div className="flex items-center gap-2">
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
@@ -287,6 +276,12 @@ export const Notices: React.FC = () => {
               </div>
             </SheetContent>
           </Sheet>
+          <div>
+            <h1 className="text-2xl font-bold">{t('noticesAndAnnouncements')}</h1>
+            <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
           {canCreateNotices && (
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
               <DialogTrigger asChild>
@@ -375,49 +370,41 @@ export const Notices: React.FC = () => {
 
       {/* Notices List */}
       <div className="space-y-6">
-        {loading ? (
-          <div className="flex justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        ) : (
-          <>
-            {filteredNotices.map((notice) => (
-              <TimelineNotice
-                key={notice.id}
-                notice={notice}
-                canModify={canCreateNotices}
-                onEdit={canCreateNotices ? () => {
-                  setSelectedNotice(notice);
-                  setNoticeData({
-                    title: notice.title,
-                    content: notice.content,
-                    category: notice.category,
-                    priority: notice.priority,
+        {filteredNotices.map((notice) => (
+          <TimelineNotice
+            key={notice.id}
+            notice={notice}
+            canModify={canCreateNotices}
+            onEdit={canCreateNotices ? () => {
+              setSelectedNotice(notice);
+              setNoticeData({
+                title: notice.title,
+                content: notice.content,
+                category: notice.category,
+                priority: notice.priority,
+                
+              });
+              setIsEditOpen(true);
+            } : undefined}
+            onDelete={canCreateNotices ? () => handleDelete(notice.id) : undefined}
+          />
+        ))}
 
-                  });
-                  setIsEditOpen(true);
-                } : undefined}
-                onDelete={canCreateNotices ? () => handleDelete(notice.id) : undefined}
-              />
-            ))}
-
-            {filteredNotices.length === 0 && (
-              <Card>
-                <CardContent className="text-center py-12">
-                  <div className="text-muted-foreground">
-                    <Megaphone className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <h3 className="text-lg font-medium mb-2">{t('noNoticesFound')}</h3>
-                    <p className="text-sm">
-                      {searchTerm || selectedCategory !== 'all' || selectedPriority !== 'all'
-                        ? t('tryAdjustingYourSearchOrFilters')
-                        : t('noNoticesHaveBeenPostedYet')
-                      }
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </>
+        {filteredNotices.length === 0 && (
+          <Card>
+            <CardContent className="text-center py-12">
+              <div className="text-muted-foreground">
+                <Megaphone className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <h3 className="text-lg font-medium mb-2">{t('noNoticesFound')}</h3>
+                <p className="text-sm">
+                  {searchTerm || selectedCategory !== 'all' || selectedPriority !== 'all'
+                    ? t('tryAdjustingYourSearchOrFilters')
+                    : t('noNoticesHaveBeenPostedYet')
+                  }
+                </p>
+              </div>
+            </CardContent>
+          </Card>
         )}
       </div>
 

@@ -1,11 +1,16 @@
 import React from 'react';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 
 const PendingApproval: React.FC = () => (
   <div className="min-h-screen flex items-center justify-center p-4">
-    <div className="text-center space-y-2">
-      <h2 className="text-2xl font-semibold">Account Pending Approval</h2>
-      <p>Your account is awaiting approval. Please check back later.</p>
-    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle>Account Pending Approval</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p>Your account is awaiting approval. Please check back later.</p>
+      </CardContent>
+    </Card>
   </div>
 );
 
