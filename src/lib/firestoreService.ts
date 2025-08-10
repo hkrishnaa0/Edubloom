@@ -168,6 +168,11 @@ export async function getJoinRequestsForInstitution(
   return snap.docs.map((d) => ({ id: d.id, ...(d.data() as JoinRequest) }));
 }
 
+// User profile updates
+export async function updateUserProfile(uid: string, data: Partial<User>): Promise<void> {
+  await updateDoc(doc(db, 'users', uid), data as any)
+}
+
 export async function approveJoinRequest(
   teacherId: string,
   institutionId: string,

@@ -23,6 +23,8 @@ import { getStudents, getEvents, getNotices } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
+import NoticeCard from '@/components/NoticeCard';
+import type { Notice } from '@/lib/types';
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
@@ -39,7 +41,7 @@ export const Dashboard: React.FC = () => {
   });
   const [studentList, setStudentList] = useState<any[]>([]);
   const [eventList, setEventList] = useState<any[]>([]);
-  const [noticeList, setNoticeList] = useState<any[]>([]);
+  const [noticeList, setNoticeList] = useState<Notice[]>([]);
   const [dismissedNotices, setDismissedNotices] = useState<string[]>([]);
 
   useEffect(() => {
@@ -53,8 +55,8 @@ export const Dashboard: React.FC = () => {
       if (user?.role === 'parent') {
         students = students.filter(s => (user.childIds || []).includes(s.id));
       }
-      const events = await getEvents();
-      const notices = await getNotices();
+      const events = await getEvents(user?.institutionId);
+      const notices = await getNotices(user?.institutionId);
       const sortedNotices = [...notices].sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
@@ -214,7 +216,9 @@ export const Dashboard: React.FC = () => {
     ];
   }
 
-  const visibleNotices = noticeList.filter(n => !dismissedNotices.includes(n.id));
+  const visibleNotices = noticeList
+    .filter(n => !dismissedNotices.includes(n.id))
+    .filter(n => (n.targetRoles || []).includes(user?.role || '') || (n.targetRoles || []).includes('all'));
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -230,17 +234,18 @@ export const Dashboard: React.FC = () => {
               {t('viewAll')}
             </Button>
           </CardHeader>
-          <CardContent className="flex gap-2 overflow-x-auto p-2">
-            {visibleNotices.map(notice => (
-              <div
-                key={notice.id}
-                className="flex items-center bg-muted rounded-md px-3 py-2 whitespace-nowrap"
-              >
-                <span className="text-sm truncate">{notice.title}</span>
+          <CardContent className="flex gap-3 overflow-x-auto p-3">
+            {visibleNotices.slice(0, 8).map(notice => (
+              <div key={notice.id} className="relative">
+                <NoticeCard
+                  notice={notice}
+                  variant="mini"
+                  onView={() => handleCardClick(`/${user?.role}/notices`, 'notices')}
+                />
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="ml-2 h-4 w-4 p-0"
+                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
                   onClick={() => handleDismissNotice(notice.id)}
                   aria-label={t('close')}
                 >

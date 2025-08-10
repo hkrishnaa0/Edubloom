@@ -38,77 +38,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-interface Notice {
-  id: string;
-  title: string;
-  content: string;
-  category: string;
-  priority: 'low' | 'medium' | 'high' | 'urgent';
-  author: string;
-  createdAt: string;
-  updatedAt: string;
-  isPublished: boolean;
-  tags: string[];
-  targetRoles: string[];
-}
+import type { Notice } from '@/lib/types';
+import NoticeCard from '@/components/NoticeCard';
 
+import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
-
-const useLanguage = () => ({
-  t: (key: string) => {
-    const translations: { [key: string]: string } = {
-      'noticesAndAnnouncements': 'Notices & Announcements',
-      'stayUpdatedWithSchoolAnnouncements': 'Stay updated with school announcements',
-      'createNotice': 'Create Notice',
-      'createNewNotice': 'Create New Notice',
-      'postANewAnnouncementForTheSchoolCommunity': 'Post a new announcement for the school community',
-      'title': 'Title',
-      'content': 'Content',
-      'category': 'Category',
-      'priority': 'Priority',
-      'tags': 'Tags',
-      'targetRoles': 'Target Roles',
-      'enterNoticeTitle': 'Enter notice title',
-      'enterNoticeContent': 'Enter notice content',
-      'selectCategory': 'Select category',
-      'enterTagsComma': 'Enter tags separated by commas',
-      'cancel': 'Cancel',
-      'filters': 'Filters',
-      'searchNotices': 'Search Notices',
-      'searchNoticesPlaceholder': 'Search by title, content, or tags...',
-      'quickActions': 'Quick Actions',
-      'clearFilters': 'Clear Filters',
-      'noNoticesFound': 'No notices found',
-      'tryAdjustingYourSearchOrFilters': 'Try adjusting your search or filters',
-      'noNoticesHaveBeenPostedYet': 'No notices have been posted yet',
-      'editNotice': 'Edit Notice',
-      'updateNoticeInfo': 'Update notice information',
-      'updateNotice': 'Update Notice',
-      'error': 'Error',
-      'success': 'Success',
-      'fillInRequiredFields': 'Please fill in all required fields',
-      'noticeCreatedSuccessfully': 'Notice created successfully',
-      'noticeUpdatedSuccessfully': 'Notice updated successfully',
-      'noticeDeletedSuccessfully': 'Notice deleted successfully',
-      'general': 'General',
-      'events': 'Events',
-      'academic': 'Academic',
-      'sports': 'Sports',
-      'administrative': 'Administrative',
-      'other': 'Other',
-      'low': 'Low',
-      'medium': 'Medium',
-      'high': 'High',
-      'urgent': 'Urgent',
-      'abs-admin': 'Abs. Admin',
-      'teacher': 'Teacher',
-      'parent': 'Parent',
-      'institute': 'Institute'
-    };
-    return translations[key] || key;
-  }
-});
-
 import { toast } from '@/hooks/use-toast';
 
 // Utility to convert snake_case or lowercase to Title Case
@@ -142,7 +76,7 @@ export const Notices: React.FC = () => {
   });
 
   // Constants
-  const categories = ['General', 'Events', 'Academic', 'Sports', 'Administrative', 'Other'];
+  const categories = ['General', 'Academic', 'Sports', 'Administrative', 'Other'];
   const priorities = ['low', 'medium', 'high', 'urgent'];
   const roles = ['abs-admin', 'teacher', 'parent', 'institute'];
   const canCreateNotices = user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute';
@@ -209,9 +143,6 @@ export const Notices: React.FC = () => {
     };
     await addNoticeFs(payload, user?.institutionId || '');
     await loadNotices();
-
-    const updatedNotices = [newNotice, ...notices];
-    setNotices(updatedNotices);
     
     setIsCreateOpen(false);
     setNoticeData({ title: '', content: '', category: '', priority: 'medium', tags: '', targetRoles: [] });
@@ -248,11 +179,11 @@ export const Notices: React.FC = () => {
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'urgent': return 'bg-red-500 text-white hover:bg-red-600';
-      case 'high': return 'bg-orange-500 text-white hover:bg-orange-600';
-      case 'medium': return 'bg-blue-500 text-white hover:bg-blue-600';
-      case 'low': return 'bg-gray-500 text-white hover:bg-gray-600';
-      default: return 'bg-gray-500 text-white hover:bg-gray-600';
+      case 'urgent': return 'bg-destructive text-destructive-foreground hover:bg-destructive/90';
+      case 'high': return 'bg-warning text-warning-foreground hover:bg-warning/90';
+      case 'medium': return 'bg-secondary text-secondary-foreground hover:bg-secondary/80';
+      case 'low': return 'bg-muted text-muted-foreground hover:bg-muted/80';
+      default: return 'bg-muted text-muted-foreground hover:bg-muted/80';
     }
   };
 
@@ -449,85 +380,28 @@ export const Notices: React.FC = () => {
       {/* Notices List */}
       <div className="space-y-4">
         {filteredNotices.map((notice) => (
-          <Card key={notice.id} className="hover:shadow-md transition-shadow">
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <Badge className={getPriorityColor(notice.priority)}>
-                      {getPriorityIcon(notice.priority)}
-                      <span className="ml-1 capitalize">{formatLabel(notice.priority)}</span>
-                    </Badge>
-                    <Badge variant="secondary">{formatLabel(notice.category)}</Badge>
-                    <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <Calendar className="w-4 h-4" />
-                      {new Date(notice.createdAt).toLocaleDateString()}
-                    </span>
-                    <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <User className="w-4 h-4" />
-                      {notice.author}
-                    </span>
-                  </div>
-                  <CardTitle className="text-xl break-words">{notice.title}</CardTitle>
-                </div>
-                <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="icon" 
-                    onClick={() => { 
-                      setSelectedNotice(notice); 
-                      setIsViewOpen(true); 
-                    }}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  {canCreateNotices && (
-                    <>
-                      <Button 
-                        variant="outline" 
-                        size="icon" 
-                        onClick={() => {
-                          setSelectedNotice(notice);
-                          setNoticeData({
-                            title: notice.title,
-                            content: notice.content,
-                            category: notice.category,
-                            priority: notice.priority,
-                            tags: notice.tags.join(', '),
-                            targetRoles: notice.targetRoles
-                          });
-                          setIsEditOpen(true);
-                        }}
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button 
-                        variant="outline" 
-                        size="icon" 
-                        onClick={() => handleDelete(notice.id)}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-base text-gray-700 mb-4 whitespace-pre-line break-words">
-                {notice.content}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {notice.tags.map((tag, index) => (
-                  <Badge key={index} variant="outline" className="text-xs">
-                    <Tag className="w-3 h-3 mr-1" />
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          <NoticeCard
+            key={notice.id}
+            notice={notice}
+            canModify={canCreateNotices}
+            onView={() => {
+              setSelectedNotice(notice);
+              setIsViewOpen(true);
+            }}
+            onEdit={canCreateNotices ? () => {
+              setSelectedNotice(notice);
+              setNoticeData({
+                title: notice.title,
+                content: notice.content,
+                category: notice.category,
+                priority: notice.priority,
+                tags: (notice.tags || []).join(', '),
+                targetRoles: notice.targetRoles || [],
+              });
+              setIsEditOpen(true);
+            } : undefined}
+            onDelete={canCreateNotices ? () => handleDelete(notice.id) : undefined}
+          />
         ))}
 
         {filteredNotices.length === 0 && (

@@ -42,6 +42,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useMediaQuery } from '@/hooks/use-mobile';
+import ThemeToggle from '@/components/ThemeToggle';
+import MobileNavBar from '@/components/MobileNavBar';
 
 interface NavItem {
   label: string;
@@ -86,22 +88,15 @@ const navItems: NavItem[] = [
     label: 'notices',
     icon: Megaphone,
     routeKey: 'notices',
-    roles: ['teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
     description: 'announcements'
-  },
-  {
-    label: 'events',
-    icon: Calendar,
-    routeKey: 'events',
-    roles: ['teacher', 'parent', 'institute'],
-    description: 'eventsSchedule'
   },
   {
     label: 'settings',
     icon: Settings,
     routeKey: 'settings',
     roles: ['abs-admin', 'teacher', 'parent', 'institute'],
-    description: 'systemPreferences'
+    description: 'profileAndSettings'
   },
   {
     label: 'institutions',
@@ -210,9 +205,16 @@ export const DashboardLayout = () => {
   };
 
   const currentItem = filteredNavItems.find(item => item.fullPath === location.pathname);
+  const roleForBreadcrumb = (user?.role || 'teacher') as Role;
+  const noticesItem = filteredNavItems.find(i => i.label === 'notices');
+  const settingsItem = filteredNavItems.find(i => i.label === 'settings');
+  const pth = location.pathname;
+  const isNoticesPath = pth.startsWith((routes[roleForBreadcrumb].notices || '') as string) || pth.startsWith((routes[roleForBreadcrumb].events || '') as string);
+  const isSettingsPath = pth.startsWith((routes[roleForBreadcrumb].settings || '') as string) || (routes[roleForBreadcrumb].profile ? pth.startsWith((routes[roleForBreadcrumb].profile as string)) : false);
+  const displayItem = isNoticesPath && noticesItem ? noticesItem : isSettingsPath && settingsItem ? settingsItem : currentItem;
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-[100svh] bg-background flex">
       {/* Desktop Sidebar */}
       {!isMobile && (
         <div className={`hidden lg:flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-300 ${
@@ -251,7 +253,14 @@ export const DashboardLayout = () => {
             <ul className="space-y-2">
               {filteredNavItems.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.fullPath;
+                const p = location.pathname;
+                const role = (user?.role || 'teacher') as Role;
+                let isActive = p === item.fullPath;
+                if (item.label === 'settings') {
+                  const settingsPath = (routes[role].settings) as string;
+                  const profilePath = (routes[role].profile) as string;
+                  isActive = p.startsWith(settingsPath) || (profilePath ? p.startsWith(profilePath) : false);
+                }
 
                 return (
                   <li key={item.fullPath || item.routeKey}>
@@ -287,7 +296,7 @@ export const DashboardLayout = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navigation Bar */}
-        <header className="bg-card border-b border-border px-4 py-3">
+        <header className="bg-card border-b border-border px-4 py-3 sticky top-0 z-30">
           <div className="flex items-center justify-between">
             {/* Left Section */}
             <div className="flex items-center gap-4">
@@ -312,37 +321,14 @@ export const DashboardLayout = () => {
                 <span className="text-sm text-muted-foreground">Edubloom</span>
                 <span className="text-muted-foreground">/</span>
                 <span className="text-sm font-medium">
-                  {currentItem ? t(currentItem.label) : t('dashboard')}
+                  {displayItem ? t(displayItem.label) : t('dashboard')}
                 </span>
               </div>
             </div>
 
             {/* Right Section */}
             <div className="flex items-center gap-3">
-              {/* TTS Toggle */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleTTSToggle}
-                className={`h-9 w-9 ${isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}`}
-                aria-label={t('toggleTextToSpeech')}
-              >
-                {isTTSEnabled ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
-              </Button>
-
-              {/* Language Selector */}
-              <div className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-muted-foreground" />
-                <Select value={language} onValueChange={handleLanguageChange}>
-                  <SelectTrigger className="w-20 h-9">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="en">EN</SelectItem>
-                    <SelectItem value="ta">தமிழ்</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              {/* All preferences moved to Settings page */}
 
               {/* User Menu */}
               <DropdownMenu>
@@ -395,7 +381,19 @@ export const DashboardLayout = () => {
               <ul className="space-y-2">
                 {filteredNavItems.map((item) => {
                   const Icon = item.icon;
-                  const isActive = location.pathname === item.fullPath;
+                  const p = location.pathname;
+                const role = (user?.role || 'teacher') as Role;
+                let isActive = p === item.fullPath;
+                if (item.label === 'notices') {
+                  const noticesPath = (routes[role].notices) as string;
+                  const eventsPath = (routes[role].events) as string;
+                  isActive = p.startsWith(noticesPath) || p.startsWith(eventsPath);
+                }
+                if (item.label === 'settings') {
+                  const settingsPath = (routes[role].settings) as string;
+                  const profilePath = (routes[role].profile) as string;
+                  isActive = p.startsWith(settingsPath) || (profilePath ? p.startsWith(profilePath) : false);
+                }
 
                   return (
                     <li key={item.fullPath || item.routeKey}>
@@ -448,9 +446,11 @@ export const DashboardLayout = () => {
         )}
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 overflow-auto pb-20 lg:pb-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
           <Outlet />
         </main>
+        {/* Mobile Bottom Nav */}
+        <MobileNavBar />
       </div>
     </div>
   );

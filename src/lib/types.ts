@@ -115,3 +115,19 @@ export interface Institution {
   teachers: string[];
   status?: 'active' | 'pending';
 }
+
+// Shared Notice type for notices feature
+export interface Notice {
+  id: string;
+  title: string;
+  content: string;
+  category: string;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  author: string;
+  createdAt: string;
+  updatedAt: string;
+  isPublished: boolean;
+  tags: string[];
+  targetRoles: string[];
+  institutionId?: string;
+}

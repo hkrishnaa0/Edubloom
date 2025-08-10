@@ -7,122 +7,124 @@
 
 /* Custom CSS Variables */
   :root {
-  /* HSL Color Palette */
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+  /* Pupilpath Suite – Phase 1 Color Tokens */
+  /* Neutrals */
+  --background: 240 21% 15%; /* Neutral Dark */
+  --foreground: 0 0% 96%;   /* Neutral Light */
 
-  /* Card Colors */
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+  /* Surfaces */
+  --card: 240 21% 17%;
+  --card-foreground: 0 0% 96%;
+  --popover: 240 21% 17%;
+  --popover-foreground: 0 0% 96%;
 
-  /* Popover Colors */
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+  /* Brand */
+  --primary: 47 100% 62%;         /* #FFD43B */
+  --primary-foreground: 240 21% 15%;
+  --primary-hover: 47 100% 55%;    /* slightly darker for hover */
 
-  /* Primary Colors - Purple/Blue Theme */
-  --primary: 262.1 83.3% 57.8%;
-  --primary-foreground: 210 40% 98%;
+  --secondary: 275 86% 36%;        /* #6A0DAD */
+  --secondary-foreground: 0 0% 96%;
 
-  /* Secondary Colors */
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+  /* Semantic */
+  --muted: 240 15% 22%;
+  --muted-foreground: 0 0% 75%;
 
-  /* Muted Colors */
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+  --accent: 48 100% 82%;           /* #FFECA1 */
+  --accent-foreground: 240 21% 15%;
 
-  /* Accent Colors */
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+  --destructive: 0 62% 40%;
+  --destructive-foreground: 0 0% 100%;
 
-  /* Destructive Colors */
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+  --success: 142 76% 36%;
+  --success-foreground: 0 0% 100%;
 
-  /* Success Colors */
-  --success: 142.1 76.2% 36.3%;
-  --success-foreground: 355.7 100% 97.3%;
-  
-  /* Warning Colors */
   --warning: 38 92% 50%;
-  --warning-foreground: 48 96% 89%;
-  
-  /* Border Colors */
-  --border: 217.2 32.6% 17.5%;
-  --input: 217.2 32.6% 17.5%;
-  --ring: 262.1 83.3% 57.8%;
-  
-  /* Sidebar Colors */
-  --sidebar: 222.2 84% 4.9%;
-  --sidebar-foreground: 210 40% 98%;
-  --sidebar-border: 217.2 32.6% 17.5%;
-  --sidebar-accent: 217.2 32.6% 17.5%;
-  --sidebar-accent-foreground: 210 40% 98%;
-  --sidebar-primary: 262.1 83.3% 57.8%;
-  --sidebar-primary-foreground: 210 40% 98%;
-  
+  --warning-foreground: 48 96% 12%;
+
+  /* Controls */
+  --border: 240 15% 22%;
+  --input: 240 15% 22%;
+  --ring: 275 86% 36%; /* focus ring = secondary */
+
+  /* Sidebar */
+  --sidebar-background: 240 21% 14%;
+  --sidebar-foreground: 0 0% 96%;
+  --sidebar-border: 240 15% 22%;
+  --sidebar-accent: 48 100% 82%;
+  --sidebar-accent-foreground: 240 21% 15%;
+  --sidebar-primary: 47 100% 62%;
+  --sidebar-primary-foreground: 240 21% 15%;
+
   /* Radius */
   --radius: 0.5rem;
+  
+  /* Gradient helpers */
+  --gradient-primary-end: 262.1 83.3% 67.8%;
 }
 
 /* Dark Theme (Default) */
 .dark {
-  --background: 222.2 84% 4.9%;
-  --foreground: 210 40% 98%;
-  --card: 222.2 84% 4.9%;
-  --card-foreground: 210 40% 98%;
-  --popover: 222.2 84% 4.9%;
-  --popover-foreground: 210 40% 98%;
-  --primary: 262.1 83.3% 57.8%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 217.2 32.6% 17.5%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217.2 32.6% 17.5%;
-  --muted-foreground: 215 20.2% 65.1%;
-  --accent: 217.2 32.6% 17.5%;
-  --accent-foreground: 210 40% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-  --ring: 262.1 83.3% 57.8%;
-  --sidebar: 222.2 84% 4.9%;
-  --sidebar-foreground: 210 40% 98%;
-  --sidebar-border: 217.2 32.6% 17.5%;
-  --sidebar-accent: 217.2 32.6% 17.5%;
-  --sidebar-accent-foreground: 210 40% 98%;
-  --sidebar-primary: 262.1 83.3% 57.8%;
-  --sidebar-primary-foreground: 210 40% 98%;
+  --background: 240 21% 15%;
+  --foreground: 0 0% 96%;
+  --card: 240 21% 17%;
+  --card-foreground: 0 0% 96%;
+  --popover: 240 21% 17%;
+  --popover-foreground: 0 0% 96%;
+  --primary: 47 100% 62%;
+  --primary-foreground: 240 21% 15%;
+  --secondary: 275 86% 36%;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 240 15% 22%;
+  --muted-foreground: 0 0% 75%;
+  --accent: 48 100% 82%;
+  --accent-foreground: 240 21% 15%;
+  --destructive: 0 62% 40%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 15% 22%;
+  --input: 240 15% 22%;
+  --ring: 275 86% 36%;
+  --sidebar-background: 240 21% 14%;
+  --sidebar-foreground: 0 0% 96%;
+  --sidebar-border: 240 15% 22%;
+  --sidebar-accent: 48 100% 82%;
+  --sidebar-accent-foreground: 240 21% 15%;
+  --sidebar-primary: 47 100% 62%;
+  --sidebar-primary-foreground: 240 21% 15%;
 }
 
 /* Light Theme */
 .light {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
+  --background: 0 0% 96%;      /* Neutral Light */
+  --foreground: 240 21% 15%;   /* Neutral Dark */
   --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
+  --card-foreground: 240 21% 15%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 262.1 83.3% 57.8%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222.2 84% 4.9%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222.2 84% 4.9%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 262.1 83.3% 57.8%;
-  --sidebar: 0 0% 100%;
-  --sidebar-foreground: 222.2 84% 4.9%;
-  --sidebar-border: 214.3 31.8% 91.4%;
-  --sidebar-accent: 210 40% 96.1%;
-  --sidebar-accent-foreground: 222.2 84% 4.9%;
-  --sidebar-primary: 262.1 83.3% 57.8%;
-  --sidebar-primary-foreground: 210 40% 98%;
+  --popover-foreground: 240 21% 15%;
+  --primary: 47 100% 62%;
+  --primary-foreground: 240 21% 15%;
+  /* Replace purple secondary in light mode */
+  --secondary: 47 100% 62%;
+  --secondary-foreground: 240 21% 15%;
+  --muted: 0 0% 90%;
+  --muted-foreground: 240 5% 35%;
+  --accent: 48 100% 82%;
+  --accent-foreground: 240 21% 15%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 0 0% 85%;
+  --input: 0 0% 85%;
+  /* Use primary for focus/tap ring to avoid purple in light mode */
+  --ring: 47 100% 62%;
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 240 21% 15%;
+  --sidebar-border: 0 0% 85%;
+  --sidebar-accent: 48 100% 82%;
+  --sidebar-accent-foreground: 240 21% 15%;
+  --sidebar-primary: 47 100% 62%;
+  --sidebar-primary-foreground: 240 21% 15%;
+  /* Avoid purple in primary gradient end color for light */
+  --gradient-primary-end: 217.2 32.6% 27.5%;
 }
 
 /* Base Styles */
@@ -236,7 +238,7 @@ body {
 
 /* Custom Gradients */
 .gradient-primary {
-  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(262.1 83.3% 67.8%) 100%);
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--gradient-primary-end)) 100%);
 }
 
 .gradient-secondary {

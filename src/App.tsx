@@ -8,6 +8,7 @@ import { Notices } from '@/pages/Notices';
 import MyAttendance from '@/pages/MyAttendance';
 import NotFound from './pages/NotFound';
 import { routes } from '@/routes';
+import SplashScreen from '@/components/SplashScreen';
 import { useAuth } from '@/contexts/AuthContext';
 import { Dashboard as AdminDashboard } from '@/pages/admin/Dashboard';
 import { Students as AdminStudents } from '@/pages/admin/Students';
@@ -29,6 +30,7 @@ import InstituteSettings from '@/pages/institute/Settings';
 import { Events as SharedEvents } from '@/pages/shared/Events';
 import PendingApproval from '@/pages/PendingApproval';
 import DevRoleSwitcher from '@/components/DevRoleSwitcher';
+import Settings from '@/pages/Settings';
 
 const ProfilePlaceholder = () => (
   <div className="space-y-6">
@@ -64,7 +66,7 @@ const AppRoutes = () => {
   const { user, loading } = useAuth();
   const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
 
-  if (loading) return null;
+  if (loading) return <SplashScreen />;
   if (!user && !BYPASS_AUTH) {
     return <LoginForm />;
   }
@@ -93,7 +95,10 @@ const AppRoutes = () => {
           <Route path=":id/edit" element={<InstitutionsEdit />} />
         </Route>
         <Route path="gallery" element={<Gallery />} />
-        <Route path="settings" element={<SettingsPlaceholder />} />
+        <Route path="notices" element={<Notices />} />
+        <Route path="events" element={<Notices />} />
+        <Route path="profile" element={<Settings />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
 
       <Route
@@ -104,11 +109,11 @@ const AppRoutes = () => {
         <Route path="dashboard" element={<TeacherDashboard />} />
         <Route path="students" element={<TeacherStudents />} />
         <Route path="lesson-plans" element={<TeacherLessonPlans />} />
-        <Route path="events" element={<TeacherEvents />} />
+        <Route path="events" element={<Notices />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<ProfilePlaceholder />} />
-        <Route path="settings" element={<SettingsPlaceholder />} />
+        <Route path="profile" element={<Settings />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
 
       <Route
@@ -124,12 +129,12 @@ const AppRoutes = () => {
       >
         <Route index element={<Navigate to={routes.parent.dashboard} replace />} />
         <Route path="dashboard" element={<ParentDashboard />} />
-        <Route path="events" element={<ParentEvents />} />
+        <Route path="events" element={<Notices />} />
         <Route path="my-attendance" element={<MyAttendance />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<ProfilePlaceholder />} />
-        <Route path="settings" element={<SettingsPlaceholder />} />
+        <Route path="profile" element={<Settings />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
 
       <Route
@@ -141,11 +146,11 @@ const AppRoutes = () => {
         <Route path="students" element={<TeacherStudents />} />
         <Route path="teachers" element={<InstituteTeachers />} />
         <Route path="lesson-plans" element={<TeacherLessonPlans />} />
-        <Route path="events" element={<SharedEvents />} />
+        <Route path="events" element={<Notices />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<ProfilePlaceholder />} />
-        <Route path="settings" element={<InstituteSettings />} />
+        <Route path="profile" element={<Settings />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
 
       <Route path="/pending-approval" element={<PendingApproval />} />

@@ -31,10 +31,13 @@ const translations = {
     'reports': 'Reports',
     'gallery': 'Gallery',
     'notices': 'Notices',
+    'updates': 'Updates',
     'institutions': 'Institutions',
     'events': 'Events',
     'settings': 'Settings',
     'profile': 'Profile',
+    'account': 'Account',
+    'child': 'Child',
     
     // Common actions
     'add': 'Add',
@@ -84,9 +87,11 @@ const translations = {
     'createLessons': 'Create and manage lessons',
     'viewAnalytics': 'Analytics and reports',
     'photoGallery': 'Photo gallery',
-    'announcements': 'Announcements and notices',
+    'announcements': 'Notices',
     'eventsSchedule': 'Events and schedules',
     'systemPreferences': 'System preferences',
+    'announcementsAndEvents': 'Announcements and events',
+    'profileAndSettings': 'Profile and settings',
     'manageInstitutions': 'Manage institutions',
     
     // Actions
@@ -121,6 +126,32 @@ const translations = {
     // User menu
     'myAccount': 'My Account',
     'signOut': 'Sign Out',
+    'pageNotFoundMessage': 'Oops! Page not found',
+    'returnHome': 'Return to Home',
+    'filters': 'Filters',
+    'targetRoles': 'Target Roles',
+
+    // Notices page specific
+    'noticesAndAnnouncements': 'Notices & Announcements',
+    'stayUpdatedWithSchoolAnnouncements': 'Stay updated with school announcements',
+    'createNewNotice': 'Create New Notice',
+    'postANewAnnouncementForTheSchoolCommunity': 'Post a new announcement for the school community',
+    'enterNoticeTitle': 'Enter notice title',
+    'enterNoticeContent': 'Enter notice content',
+    'selectCategory': 'Select category',
+    'enterTagsComma': 'Enter tags separated by commas',
+    'searchNotices': 'Search Notices',
+    'searchNoticesPlaceholder': 'Search by title, content, or tags...',
+    'noNoticesFound': 'No notices found',
+    'tryAdjustingYourSearchOrFilters': 'Try adjusting your search or filters',
+    'noNoticesHaveBeenPostedYet': 'No notices have been posted yet',
+    'editNotice': 'Edit Notice',
+    'updateNoticeInfo': 'Update notice information',
+    'updateNotice': 'Update Notice',
+    'fillInRequiredFields': 'Please fill in all required fields',
+    'noticeCreatedSuccessfully': 'Notice created successfully',
+    'noticeUpdatedSuccessfully': 'Notice updated successfully',
+    'noticeDeletedSuccessfully': 'Notice deleted successfully',
     
     // Statistics
     'enrolledStudents': 'Enrolled students',
@@ -170,10 +201,13 @@ const translations = {
     'reports': 'அறிக்கைகள்',
     'gallery': 'படக்காட்சி',
     'notices': 'அறிவிப்புகள்',
+    'updates': 'புதுப்பிப்புகள்',
     'institutions': 'நிறுவனங்கள்',
     'events': 'நிகழ்வுகள்',
     'settings': 'அமைப்புகள்',
     'profile': 'சுயவிவரம்',
+    'account': 'கணக்கு',
+    'child': 'குழந்தை',
     
     // Common actions
     'add': 'சேர்',
@@ -224,9 +258,11 @@ const translations = {
     'createLessons': 'பாடங்களை உருவாக்கி நிர்வகிக்கவும்',
     'viewAnalytics': 'பகுப்பாய்வு மற்றும் அறிக்கைகள்',
     'photoGallery': 'புகைப்பட காட்சி',
-    'announcements': 'அறிவிப்புகள் மற்றும் அறிக்கைகள்',
+    'announcements': 'அறிவிப்புகள்',
     'eventsSchedule': 'நிகழ்வுகள் மற்றும் அட்டவணைகள்',
-    'systemPreferences': 'சிஸ்டம் விருப்பங்கள்',
+    'systemPreferences': 'அமைப்பு விருப்பங்கள்',
+    'announcementsAndEvents': 'அறிவிப்புகள் மற்றும் நிகழ்வுகள்',
+    'profileAndSettings': 'சுயவிவரமும் அமைப்புகளும்',
     
     // Actions
     'addStudent': 'மாணவரை சேர்',
@@ -260,6 +296,32 @@ const translations = {
     // User menu
     'myAccount': 'என் கணக்கு',
     'signOut': 'வெளியேறு',
+    'pageNotFoundMessage': 'அச்ச்! பக்கம் கிடைக்கவில்லை',
+    'returnHome': 'முகப்புக்குச் செல்லவும்',
+    'filters': 'வடிப்பான்கள்',
+    'targetRoles': 'இலக்கு பங்குகள்',
+
+    // Notices page specific (fallbacks in Tamil for now)
+    'noticesAndAnnouncements': 'அறிவிப்புகள்',
+    'stayUpdatedWithSchoolAnnouncements': 'பள்ளி அறிவிப்புகளைத் தொடர்ந்து பின்பற்றவும்',
+    'createNewNotice': 'புதிய அறிவிப்பை உருவாக்கு',
+    'postANewAnnouncementForTheSchoolCommunity': 'பள்ளி சமூகத்திற்கான புதிய அறிவிப்பை இடுகையிடுங்கள்',
+    'enterNoticeTitle': 'அறிவிப்பு தலைப்பை உள்ளிடு',
+    'enterNoticeContent': 'அறிவிப்பு உள்ளடக்கத்தை உள்ளிடு',
+    'selectCategory': 'வகையைத் தேர்ந்தெடு',
+    'enterTagsComma': 'கமாவால் பிரித்து குறிச்சொற்களை உள்ளிடு',
+    'searchNotices': 'அறிவிப்புகளைத் தேடுங்கள்',
+    'searchNoticesPlaceholder': 'தலைப்பு, உள்ளடக்கம் அல்லது குறிச்சொற்கள் மூலம் தேடு...',
+    'noNoticesFound': 'அறிவிப்புகள் எதுவும் கிடைக்கவில்லை',
+    'tryAdjustingYourSearchOrFilters': 'தேடல்/வடிப்பான்களை மாற்றிப் பாருங்கள்',
+    'noNoticesHaveBeenPostedYet': 'இன்னும் அறிவிப்புகள் இடப்படவில்லை',
+    'editNotice': 'அறிவிப்பை திருத்து',
+    'updateNoticeInfo': 'அறிவிப்பு தகவலை புதுப்பிக்கவும்',
+    'updateNotice': 'அறிவிப்பை புதுப்பிக்கவும்',
+    'fillInRequiredFields': 'தேவையான புலங்களை நிரப்பவும்',
+    'noticeCreatedSuccessfully': 'அறிவிப்பு வெற்றிகரமாக உருவாக்கப்பட்டது',
+    'noticeUpdatedSuccessfully': 'அறிவிப்பு வெற்றிகரமாக புதுப்பிக்கப்பட்டது',
+    'noticeDeletedSuccessfully': 'அறிவிப்பு வெற்றிகரமாக நீக்கப்பட்டது',
     
     // Statistics
     'enrolledStudents': 'பதிவு செய்யப்பட்ட மாணவர்கள்',
