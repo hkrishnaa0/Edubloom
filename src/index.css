@@ -19,28 +19,31 @@
   --popover-foreground: 0 0% 96%;
 
   /* Brand */
-  --primary: 47 100% 62%;         /* #FFD43B */
+  --primary: 47 100% 50%;         /* darkened #F5C400 */
   --primary-foreground: 240 21% 15%;
-  --primary-hover: 47 100% 55%;    /* slightly darker for hover */
+  --primary-hover: 47 100% 45%;
 
-  --secondary: 275 86% 36%;        /* #6A0DAD */
+  --secondary: 275 86% 36%;
   --secondary-foreground: 0 0% 96%;
 
   /* Semantic */
   --muted: 240 15% 22%;
   --muted-foreground: 0 0% 75%;
 
-  --accent: 48 100% 82%;           /* #FFECA1 */
+  --accent: 48 100% 82%;
   --accent-foreground: 240 21% 15%;
 
-  --destructive: 0 62% 40%;
+  --destructive: 354 70% 54%;      /* #DC3545 */
   --destructive-foreground: 0 0% 100%;
 
-  --success: 142 76% 36%;
+  --success: 134 61% 41%;          /* #28A745 */
   --success-foreground: 0 0% 100%;
 
-  --warning: 38 92% 50%;
+  --warning: 45 100% 51%;          /* #FFC107 */
   --warning-foreground: 48 96% 12%;
+
+  --info: 211 100% 50%;            /* #007BFF */
+  --info-foreground: 0 0% 100%;
 
   /* Controls */
   --border: 240 15% 22%;
@@ -58,40 +61,34 @@
 
   /* Radius */
   --radius: 0.5rem;
-  
+
   /* Gradient helpers */
   --gradient-primary-end: 262.1 83.3% 67.8%;
 
-  /* Font sizes */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 1.875rem;
-  --text-4xl: 2.25rem;
-}
+  /* Spacing scale */
+  --space-xs: 0.25rem; /* 4px */
+  --space-sm: 0.5rem;  /* 8px */
+  --space-md: 1rem;    /* 16px */
+  --space-lg: 1.5rem;  /* 24px */
+  --space-xl: 2rem;    /* 32px */
 
-@media (min-width: 768px) {
-  :root {
-    --text-base: 1.125rem;
-    --text-lg: 1.25rem;
-    --text-xl: 1.5rem;
-    --text-2xl: 1.875rem;
-    --text-3xl: 2.25rem;
-    --text-4xl: 2.5rem;
-  }
+  /* Typography scale */
+  --font-display: 2rem;    /* 32px */
+  --font-h1: 1.5rem;       /* 24px */
+  --font-h2: 1.25rem;      /* 20px */
+  --font-body-lg: 1rem;    /* 16px */
+  --font-body-sm: 0.875rem;/* 14px */
+  --font-caption: 0.75rem; /* 12px */
 }
 
 @media (min-width: 1024px) {
   :root {
-    --text-base: 1.25rem;
-    --text-lg: 1.5rem;
-    --text-xl: 1.875rem;
-    --text-2xl: 2.25rem;
-    --text-3xl: 3rem;
-    --text-4xl: 3.75rem;
+    --font-display: 2.5rem;   /* 40px */
+    --font-h1: 2rem;          /* 32px */
+    --font-h2: 1.5rem;        /* 24px */
+    --font-body-lg: 1.125rem; /* 18px */
+    --font-body-sm: 0.9375rem;/* 15px */
+    --font-caption: 0.75rem;  /* 12px */
   }
 }
 
@@ -103,7 +100,7 @@
   --card-foreground: 0 0% 96%;
   --popover: 240 21% 17%;
   --popover-foreground: 0 0% 96%;
-  --primary: 47 100% 62%;
+  --primary: 47 100% 50%;
   --primary-foreground: 240 21% 15%;
   --secondary: 275 86% 36%;
   --secondary-foreground: 0 0% 96%;
@@ -111,8 +108,14 @@
   --muted-foreground: 0 0% 75%;
   --accent: 48 100% 82%;
   --accent-foreground: 240 21% 15%;
-  --destructive: 0 62% 40%;
+  --destructive: 354 70% 54%;
   --destructive-foreground: 0 0% 100%;
+  --success: 134 61% 41%;
+  --success-foreground: 0 0% 100%;
+  --warning: 45 100% 51%;
+  --warning-foreground: 48 96% 12%;
+  --info: 211 100% 50%;
+  --info-foreground: 0 0% 100%;
   --border: 240 15% 22%;
   --input: 240 15% 22%;
   --ring: 275 86% 36%;
@@ -121,7 +124,7 @@
   --sidebar-border: 240 15% 22%;
   --sidebar-accent: 48 100% 82%;
   --sidebar-accent-foreground: 240 21% 15%;
-  --sidebar-primary: 47 100% 62%;
+  --sidebar-primary: 47 100% 50%;
   --sidebar-primary-foreground: 240 21% 15%;
 }
 
@@ -133,27 +136,33 @@
   --card-foreground: 240 21% 15%;
   --popover: 0 0% 100%;
   --popover-foreground: 240 21% 15%;
-  --primary: 47 100% 62%;
+  --primary: 47 100% 50%;
   --primary-foreground: 240 21% 15%;
   /* Replace purple secondary in light mode */
-  --secondary: 47 100% 62%;
+  --secondary: 47 100% 50%;
   --secondary-foreground: 240 21% 15%;
   --muted: 0 0% 90%;
   --muted-foreground: 240 5% 35%;
   --accent: 48 100% 82%;
   --accent-foreground: 240 21% 15%;
-  --destructive: 0 84% 60%;
+  --destructive: 354 70% 54%;
   --destructive-foreground: 0 0% 100%;
+  --success: 134 61% 41%;
+  --success-foreground: 0 0% 100%;
+  --warning: 45 100% 51%;
+  --warning-foreground: 48 96% 12%;
+  --info: 211 100% 50%;
+  --info-foreground: 0 0% 100%;
   --border: 0 0% 85%;
   --input: 0 0% 85%;
   /* Use primary for focus/tap ring to avoid purple in light mode */
-  --ring: 47 100% 62%;
+  --ring: 47 100% 50%;
   --sidebar-background: 0 0% 100%;
   --sidebar-foreground: 240 21% 15%;
   --sidebar-border: 0 0% 85%;
   --sidebar-accent: 48 100% 82%;
   --sidebar-accent-foreground: 240 21% 15%;
-  --sidebar-primary: 47 100% 62%;
+  --sidebar-primary: 47 100% 50%;
   --sidebar-primary-foreground: 240 21% 15%;
   /* Avoid purple in primary gradient end color for light */
   --gradient-primary-end: 217.2 32.6% 27.5%;
@@ -168,6 +177,12 @@ body {
   color: hsl(var(--foreground));
   background: hsl(var(--background));
   font-family: 'Exo 2', sans-serif;
+}
+
+button,
+[role="button"] {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 /* Mobile-First Responsive Utilities */
