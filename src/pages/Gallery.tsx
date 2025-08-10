@@ -16,9 +16,10 @@ import {
   Users,
   GraduationCap,
   Loader2,
-  Volume2
+  Volume2,
+  ChevronDown
 } from 'lucide-react';
-import { 
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -43,6 +44,7 @@ import {
   SheetTitle,
   SheetTrigger
 } from '@/components/ui/sheet';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -52,6 +54,7 @@ import {
 } from '@/lib/firestoreService';
 import { uploadMedia, deleteMedia } from '@/lib/galleryApi';
 import { getSignedUrl } from '@/lib/galleryApi';
+import TimelineMedia from '@/components/TimelineMedia';
 
   interface GalleryItem {
     id: string;
@@ -101,7 +104,9 @@ export const Gallery: React.FC = () => {
 
   const loadGalleryItems = async () => {
     const list = await getGalleryFs(user?.institutionId);
-    const items = list as unknown as GalleryItem[];
+    const items = (list as unknown as GalleryItem[]).sort(
+      (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
+    );
     setGalleryItems(items);
     resolveSignedUrls(items).catch(() => {});
   };
@@ -149,6 +154,10 @@ export const Gallery: React.FC = () => {
     if (selectedCategory !== 'all') {
       filtered = filtered.filter(item => item.category === selectedCategory);
     }
+
+    filtered = filtered.slice().sort((a, b) =>
+      new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
+    );
 
     setFilteredItems(filtered);
   };
@@ -310,7 +319,8 @@ export const Gallery: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="p-4 sm:p-6 md:grid md:grid-cols-[1fr_250px] md:gap-6">
+      <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div className="space-y-1">
@@ -608,73 +618,7 @@ export const Gallery: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Total Media' : 'மொத்த ஊடகம்'}</CardTitle>
-            <ImageIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-[var(--text-2xl)] font-bold">{galleryItems.length}</div>
-            <p className="text-[var(--text-xs)] text-muted-foreground">
-              {language === 'en' ? 'Uploaded media' : 'பதிவேற்றப்பட்ட ஊடகம்'}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Events' : 'நிகழ்வுகள்'}</CardTitle>
-            <Calendar className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-[var(--text-2xl)] font-bold text-primary">
-              {galleryItems.filter(item => item.category === 'events').length}
-            </div>
-            <p className="text-[var(--text-xs)] text-muted-foreground">
-              {language === 'en' ? 'Event media' : 'நிகழ்வு ஊடகம்'}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</CardTitle>
-            <Users className="h-4 w-4 text-success" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-[var(--text-2xl)] font-bold text-success">
-              {galleryItems.filter(item => item.category === 'activities').length}
-            </div>
-            <p className="text-[var(--text-xs)] text-muted-foreground">
-              {language === 'en' ? 'Activity media' : 'செயல்பாட்டு ஊடகம்'}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'This Month' : 'இந்த மாதம்'}</CardTitle>
-            <GraduationCap className="h-4 w-4 text-warning" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-[var(--text-2xl)] font-bold text-warning">
-              {galleryItems.filter(item => {
-                const uploadDate = new Date(item.uploadedAt);
-                const thisMonth = new Date();
-                return uploadDate.getMonth() === thisMonth.getMonth() &&
-                       uploadDate.getFullYear() === thisMonth.getFullYear();
-              }).length}
-            </div>
-            <p className="text-[var(--text-xs)] text-muted-foreground">
-              {language === 'en' ? 'New uploads' : 'புதிய பதிவேற்றங்கள்'}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Gallery Grid */}
+      {/* Gallery List */}
       <Card>
         <CardHeader>
           <CardTitle className="text-[var(--text-xl)]">{language === 'en' ? 'Media Gallery' : 'ஊடக காட்சி'}</CardTitle>
@@ -690,69 +634,26 @@ export const Gallery: React.FC = () => {
           ) : (
             <div className="space-y-4">
               {filteredItems.map((item) => (
-                <Card key={item.id} className="overflow-hidden">
-                  <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                    <div className="space-y-1">
-                      <h3 className="font-medium text-[var(--text-base)]">{item.title}</h3>
-                      <p className="text-[var(--text-sm)] text-muted-foreground">{item.description}</p>
-                    </div>
-                    <Badge className={getCategoryColor(item.category)}>
-                      {getCategoryLabel(item.category)}
-                    </Badge>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    {item.mediaType === 'video' ? (
-                      <video
-                        src={displayUrls[item.id] || item.mediaUrl}
-                        className="w-full rounded-lg"
-                        controls
-                      />
-                    ) : (
-                      <img
-                        src={displayUrls[item.id] || item.mediaUrl}
-                        alt={item.title}
-                        className="w-full rounded-lg object-cover"
-                        onError={(e) => {
-                          e.currentTarget.src = 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop';
-                        }}
-                      />
-                    )}
-                    <div className="flex items-center justify-between text-[var(--text-xs)] text-muted-foreground">
-                      <span>{item.uploadedBy}</span>
-                      <span>{new Date(item.uploadedAt).toLocaleDateString()}</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          setSelectedItem(item);
-                          if (item.storageKey) {
-                            getSignedUrl(item.storageKey).then((url) => {
-                              setDisplayUrls((prev) => ({ ...prev, [item.id]: url }));
-                              setIsViewDialogOpen(true);
-                            }).catch(() => setIsViewDialogOpen(true));
-                          } else {
-                            setIsViewDialogOpen(true);
-                          }
-                          speakText(language === 'en' ? `Viewing ${item.title}` : `${item.title} பார்க்கிறது`);
-                        }}
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      {canDelete && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-destructive"
-                          onClick={() => handleDelete(item)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
+                <TimelineMedia
+                  key={item.id}
+                  item={{ ...item, mediaUrl: displayUrls[item.id] || item.mediaUrl }}
+                  onView={() => {
+                    setSelectedItem(item);
+                    if (item.storageKey) {
+                      getSignedUrl(item.storageKey)
+                        .then((url) => {
+                          setDisplayUrls((prev) => ({ ...prev, [item.id]: url }));
+                          setIsViewDialogOpen(true);
+                        })
+                        .catch(() => setIsViewDialogOpen(true));
+                    } else {
+                      setIsViewDialogOpen(true);
+                    }
+                    speakText(language === 'en' ? `Viewing ${item.title}` : `${item.title} பார்க்கிறது`);
+                  }}
+                  onDelete={canDelete ? () => handleDelete(item) : undefined}
+                  canDelete={canDelete}
+                />
               ))}
             </div>
           )}
@@ -837,7 +738,6 @@ export const Gallery: React.FC = () => {
               {language === 'en' ? 'Close' : 'மூடு'}
             </Button>
             <Button onClick={() => {
-              // Download functionality would go here
               speakText(language === 'en' ? 'Download started' : 'பதிவிறக்கம் தொடங்கியது');
             }}>
               <Download className="w-4 h-4 mr-2" />
@@ -846,6 +746,84 @@ export const Gallery: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </div>
+
+      <aside className="hidden md:block">
+        <Collapsible defaultOpen>
+          <CollapsibleTrigger asChild>
+            <Button variant="outline" className="w-full justify-between">
+              {language === 'en' ? 'Statistics' : 'புள்ளிவிபரங்கள்'}
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="mt-4 space-y-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Total Media' : 'மொத்த ஊடகம்'}</CardTitle>
+                <ImageIcon className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-[var(--text-2xl)] font-bold">{galleryItems.length}</div>
+                <p className="text-[var(--text-xs)] text-muted-foreground">
+                  {language === 'en' ? 'Uploaded media' : 'பதிவேற்றப்பட்ட ஊடகம்'}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Events' : 'நிகழ்வுகள்'}</CardTitle>
+                <Calendar className="h-4 w-4 text-primary" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-[var(--text-2xl)] font-bold text-primary">
+                  {galleryItems.filter(item => item.category === 'events').length}
+                </div>
+                <p className="text-[var(--text-xs)] text-muted-foreground">
+                  {language === 'en' ? 'Event media' : 'நிகழ்வு ஊடகம்'}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</CardTitle>
+                <Users className="h-4 w-4 text-success" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-[var(--text-2xl)] font-bold text-success">
+                  {galleryItems.filter(item => item.category === 'activities').length}
+                </div>
+                <p className="text-[var(--text-xs)] text-muted-foreground">
+                  {language === 'en' ? 'Activity media' : 'செயல்பாட்டு ஊடகம்'}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'This Month' : 'இந்த மாதம்'}</CardTitle>
+                <GraduationCap className="h-4 w-4 text-warning" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-[var(--text-2xl)] font-bold text-warning">
+                  {galleryItems.filter(item => {
+                    const uploadDate = new Date(item.uploadedAt);
+                    const thisMonth = new Date();
+                    return (
+                      uploadDate.getMonth() === thisMonth.getMonth() &&
+                      uploadDate.getFullYear() === thisMonth.getFullYear()
+                    );
+                  }).length}
+                </div>
+                <p className="text-[var(--text-xs)] text-muted-foreground">
+                  {language === 'en' ? 'New uploads' : 'புதிய பதிவேற்றங்கள்'}
+                </p>
+              </CardContent>
+            </Card>
+          </CollapsibleContent>
+        </Collapsible>
+      </aside>
     </div>
   );
-}; 
+};
