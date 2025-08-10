@@ -65,7 +65,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         variant={variant}
         size="icon"
         className={cn(
-          "h-10 w-10 sm:w-10 lg:h-10 lg:w-10 [&_svg]:size-5",
+          "[&_svg]:size-4 sm:[&_svg]:size-5",
           className
         )}
         asChild={asChild}

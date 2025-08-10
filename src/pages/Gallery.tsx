@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button, IconButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+// Tags removed: Badge no longer used here
 import {
   Image as ImageIcon,
   Plus,
@@ -78,8 +78,7 @@ export const Gallery: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
+  // Removed view dialog / selected item state
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState('en');
   const [isTTSEnabled, setIsTTSEnabled] = useState(false);
@@ -87,7 +86,6 @@ export const Gallery: React.FC = () => {
     title: '',
     description: '',
     category: 'events' as GalleryItem['category'],
-    tags: '',
     file: null as File | null,
     mediaType: 'photo' as 'photo' | 'video',
     isGlobal: false,
@@ -145,8 +143,7 @@ export const Gallery: React.FC = () => {
     if (searchTerm) {
       filtered = filtered.filter(item =>
         item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
+        item.description.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -189,7 +186,6 @@ export const Gallery: React.FC = () => {
         category: uploadData.category,
         uploadedBy: user?.name || 'Unknown',
         uploadedAt: new Date().toISOString(),
-        tags: uploadData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
         isGlobal: user?.role === 'abs-admin' ? uploadData.isGlobal : false,
       };
       await addGalleryFs(
@@ -210,7 +206,6 @@ export const Gallery: React.FC = () => {
         title: '',
         description: '',
         category: 'events',
-        tags: '',
         file: null,
         mediaType: 'photo',
         isGlobal: false,
@@ -327,7 +322,7 @@ export const Gallery: React.FC = () => {
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
                 <Filter className="w-4 h-4 mr-2" />
-                {language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}
+                <span className="hidden sm:inline">{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
@@ -394,7 +389,7 @@ export const Gallery: React.FC = () => {
             className={isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}
             aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முத்தல் பேச்சை மாற்று'}
           >
-            <Volume2 className="h-5 w-5" />
+            <Volume2 />
           </IconButton>
           {user?.role !== 'parent' && (
             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
@@ -580,7 +575,7 @@ export const Gallery: React.FC = () => {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="search"
-                  placeholder={language === 'en' ? 'Search by title, description, or tags...' : 'தலைப்பு, விளக்கம் அல்லது குறிச்சொற்களால் தேடுங்கள்...'}
+                  placeholder={language === 'en' ? 'Search by title or description...' : 'தலைப்பு அல்லது விளக்கத்தால் தேடுங்கள்...'}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
@@ -642,20 +637,6 @@ export const Gallery: React.FC = () => {
                 <TimelineMedia
                   key={item.id}
                   item={{ ...item, mediaUrl: displayUrls[item.id] || item.mediaUrl }}
-                  onView={() => {
-                    setSelectedItem(item);
-                    if (item.storageKey) {
-                      getSignedUrl(item.storageKey)
-                        .then((url) => {
-                          setDisplayUrls((prev) => ({ ...prev, [item.id]: url }));
-                          setIsViewDialogOpen(true);
-                        })
-                        .catch(() => setIsViewDialogOpen(true));
-                    } else {
-                      setIsViewDialogOpen(true);
-                    }
-                    speakText(language === 'en' ? `Viewing ${item.title}` : `${item.title} பார்க்கிறது`);
-                  }}
                   onDelete={canDelete ? () => handleDelete(item) : undefined}
                   canDelete={canDelete}
                 />
@@ -685,71 +666,7 @@ export const Gallery: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* View Media Dialog */}
-      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-        <DialogContent className="max-w-full w-full sm:max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>{selectedItem?.title}</DialogTitle>
-            <DialogDescription>{selectedItem?.description}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="relative">
-              {selectedItem?.mediaType === 'video' ? (
-                <video
-                  src={(selectedItem && (displayUrls[selectedItem.id] || selectedItem.mediaUrl)) || ''}
-                  className="w-full max-h-96 object-contain rounded-lg"
-                  controls
-                />
-              ) : (
-                <img
-                  src={(selectedItem && (displayUrls[selectedItem.id] || selectedItem.mediaUrl)) || ''}
-                  alt={selectedItem?.title}
-                  className="w-full max-h-96 object-contain rounded-lg"
-                  onError={(e) => {
-                    e.currentTarget.src = 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=300&fit=crop';
-                  }}
-                />
-              )}
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[var(--text-sm)]">
-              <div>
-                <span className="font-medium">{language === 'en' ? 'Category:' : 'வகை:'}</span>
-                <Badge className={`ml-2 ${getCategoryColor(selectedItem?.category || '')}`}>
-                  {getCategoryLabel(selectedItem?.category || '')}
-                </Badge>
-              </div>
-              <div>
-                <span className="font-medium">{language === 'en' ? 'Upload date:' : 'பதிவேற்ற தேதி:'}</span>
-                <span className="ml-2">{selectedItem?.uploadedAt ? formatDate(selectedItem.uploadedAt) : ''}</span>
-              </div>
-              <div>
-                <span className="font-medium">{language === 'en' ? 'Tags:' : 'குறிச்சொற்கள்:'}</span>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {selectedItem?.tags.map((tag, index) => (
-                    <Badge key={index} variant="outline" className="text-[var(--text-xs)]">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="secondary" onClick={() => setIsViewDialogOpen(false)}>
-              {language === 'en' ? 'Close' : 'மூடு'}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                speakText(language === 'en' ? 'Download started' : 'பதிவிறக்கம் தொடங்கியது');
-              }}
-            >
-              <Download className="w-4 h-4 mr-2" />
-              {language === 'en' ? 'Download' : 'பதிவிறக்கவும்'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* View Media Dialog removed */}
       </div>
 
       <aside className="hidden md:block">

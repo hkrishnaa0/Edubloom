@@ -380,7 +380,7 @@ export const LessonPlans: React.FC = () => {
                 onClick={() => removeArrayItem('objectives', index)}
                 disabled={isLoading}
               >
-                <Trash2 className="h-5 w-5" />
+                <Trash2 />
               </IconButton>
           </div>
         ))}
@@ -411,7 +411,7 @@ export const LessonPlans: React.FC = () => {
                 onClick={() => removeArrayItem('materials', index)}
                 disabled={isLoading}
               >
-                <Trash2 className="h-5 w-5" />
+                <Trash2 />
               </IconButton>
           </div>
         ))}
@@ -442,7 +442,7 @@ export const LessonPlans: React.FC = () => {
                 onClick={() => removeArrayItem('activities', index)}
                 disabled={isLoading}
               >
-                <Trash2 className="h-5 w-5" />
+                <Trash2 />
               </IconButton>
           </div>
         ))}

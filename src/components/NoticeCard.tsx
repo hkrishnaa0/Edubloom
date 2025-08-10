@@ -7,14 +7,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Calendar, Eye, Edit, Trash2, MoreVertical, AlertTriangle, Bell, Info, CheckCircle, Tag } from 'lucide-react';
+import { Calendar, Edit, Trash2, MoreVertical, AlertTriangle, Bell, Info, CheckCircle } from 'lucide-react';
 import type { Notice } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 
 export interface TimelineNoticeProps {
   notice: Notice;
   canModify?: boolean;
-  onView?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
   variant?: 'full' | 'mini';
@@ -56,14 +55,13 @@ function getPriorityIcon(priority: Notice['priority']): React.ReactNode {
 export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
   notice,
   canModify = false,
-  onView,
   onEdit,
   onDelete,
   variant = 'full',
 }) => {
   if (variant === 'mini') {
     return (
-      <div className="min-w-[260px] w-[260px] md:min-w-[300px] md:w-[300px] p-4 border rounded-md hover:shadow-sm transition-shadow bg-background">
+      <div className="min-w-[200px] w-[200px] sm:min-w-[240px] sm:w-[240px] md:min-w-[280px] md:w-[280px] p-3 sm:p-4 border rounded-md hover:shadow-sm transition-shadow bg-background">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
@@ -77,18 +75,13 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
             </div>
             <h3 className="text-base font-semibold truncate">{notice.title}</h3>
           </div>
-          {(onView || (canModify && (onEdit || onDelete))) && (
+          {(canModify && (onEdit || onDelete)) && (
             <div className="flex items-center gap-2">
-              {onView && (
-                <IconButton variant="outline" onClick={onView} aria-label="View notice">
-                  <Eye className="w-4 h-4" />
-                </IconButton>
-              )}
               {canModify && (onEdit || onDelete) && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <IconButton variant="outline" aria-label="More options">
-                      <MoreVertical className="w-4 h-4" />
+                      <MoreVertical />
                     </IconButton>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -150,28 +143,13 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
             />
           )
         )}
-        {Array.isArray(notice.tags) && notice.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-3">
-            {notice.tags.map((tag, idx) => (
-              <Badge key={`${tag}-${idx}`} variant="outline" className="text-[var(--text-xs)]">
-                <Tag className="w-3 h-3 mr-1" />
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        )}
-        {(onView || (canModify && (onEdit || onDelete))) && (
+        {(canModify && (onEdit || onDelete)) && (
           <div className="flex gap-2 mt-3 items-center">
-            {onView && (
-              <IconButton variant="outline" onClick={onView} aria-label="View notice">
-                <Eye className="w-4 h-4" />
-              </IconButton>
-            )}
             {canModify && (onEdit || onDelete) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <IconButton variant="outline" aria-label="More options">
-                    <MoreVertical className="w-4 h-4" />
+                    <MoreVertical />
                   </IconButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

@@ -217,8 +217,7 @@ export const Dashboard: React.FC = () => {
   }
 
   const visibleNotices = noticeList
-    .filter(n => !dismissedNotices.includes(n.id))
-    .filter(n => (n.targetRoles || []).includes(user?.role || '') || (n.targetRoles || []).includes('all'));
+    .filter(n => !dismissedNotices.includes(n.id));
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -240,14 +239,13 @@ export const Dashboard: React.FC = () => {
                 <NoticeCard
                   notice={notice}
                   variant="mini"
-                  onView={() => handleCardClick(`/${user?.role}/notices`, 'notices')}
                 />
                   <IconButton
                     className="absolute -top-2 -right-2 rounded-full"
                     onClick={() => handleDismissNotice(notice.id)}
                     aria-label={t('close')}
                   >
-                    <X className="h-5 w-5" />
+                    <X />
                   </IconButton>
               </div>
             ))}

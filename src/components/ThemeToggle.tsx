@@ -20,7 +20,7 @@ export default function ThemeToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <IconButton aria-label="Toggle theme">
-          <Icon className="h-5 w-5" />
+          <Icon />
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">

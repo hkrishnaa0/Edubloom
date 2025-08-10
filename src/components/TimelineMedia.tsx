@@ -6,7 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Eye, Trash2, Calendar, MoreVertical, Image as ImageIcon, Video } from 'lucide-react';
+import { Trash2, Calendar, MoreVertical, Image as ImageIcon, Video } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 
 export interface TimelineMediaItem {
@@ -21,12 +21,11 @@ export interface TimelineMediaItem {
 
 export interface TimelineMediaProps {
   item: TimelineMediaItem;
-  onView?: () => void;
   onDelete?: () => void;
   canDelete?: boolean;
 }
 
-const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onView, onDelete, canDelete }) => {
+const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete }) => {
   return (
     <div className="flex gap-4">
       <div className="flex flex-col items-center">
@@ -62,18 +61,13 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onView, onDelete, c
             className="mt-3 w-full h-auto rounded-md object-cover max-h-96"
           />
         )}
-        {(onView || (canDelete && onDelete)) && (
+        {(canDelete && onDelete) && (
           <div className="flex gap-2 mt-3 items-center">
-            {onView && (
-              <IconButton variant="outline" onClick={onView} aria-label="View media">
-                <Eye className="w-4 h-4" />
-              </IconButton>
-            )}
             {canDelete && onDelete && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <IconButton variant="outline" aria-label="More options">
-                    <MoreVertical className="w-4 h-4" />
+                    <MoreVertical />
                   </IconButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

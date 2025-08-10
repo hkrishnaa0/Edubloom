@@ -9,8 +9,7 @@ import {
   Plus,
   Search,
   Calendar,
-  Tag,
-  Eye,
+  
   Edit,
   Trash2,
   Bell,
@@ -70,7 +69,7 @@ export const Notices: React.FC = () => {
   const [selectedNotice, setSelectedNotice] = useState<Notice | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isViewOpen, setIsViewOpen] = useState(false);
+  // Removed view dialog state
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -80,14 +79,13 @@ export const Notices: React.FC = () => {
     content: '',
     category: '',
     priority: 'medium' as Notice['priority'],
-    tags: '',
-    targetRoles: [] as string[]
+    // tags/targeting removed
   });
 
   // Constants
   const categories = ['General', 'Academic', 'Sports', 'Administrative', 'Other'];
   const priorities = ['low', 'medium', 'high', 'urgent'];
-  const roles = ['abs-admin', 'teacher', 'parent', 'institute'];
+  // targeting removed
   const canCreateNotices = user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute';
 
   // Effects
@@ -107,15 +105,12 @@ export const Notices: React.FC = () => {
   };
 
   const filterNotices = () => {
-    let filtered = notices.filter(notice => 
-      notice.targetRoles.includes(user?.role || '') || notice.targetRoles.includes('all')
-    );
+    let filtered = notices;
 
     if (searchTerm) {
       filtered = filtered.filter(notice =>
         notice.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        notice.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        notice.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
+        notice.content.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -147,14 +142,13 @@ export const Notices: React.FC = () => {
       priority: noticeData.priority,
       author: user?.name || 'Unknown',
       isPublished: true,
-      tags: noticeData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
-      targetRoles: noticeData.targetRoles.length > 0 ? noticeData.targetRoles : ['all']
+      // tags/targeting removed
     };
     await addNoticeFs(payload, user?.institutionId || '');
     await loadNotices();
     
     setIsCreateOpen(false);
-    setNoticeData({ title: '', content: '', category: '', priority: 'medium', tags: '', targetRoles: [] });
+    setNoticeData({ title: '', content: '', category: '', priority: 'medium' });
     
     toast({
       title: t('success'),
@@ -169,14 +163,13 @@ export const Notices: React.FC = () => {
       content: noticeData.content,
       category: noticeData.category,
       priority: noticeData.priority,
-      tags: noticeData.tags.split(',').map(tag => tag.trim()).filter(tag => tag),
-      targetRoles: noticeData.targetRoles.length > 0 ? noticeData.targetRoles : ['all'],
+      // tags/targeting removed
     });
     await loadNotices();
 
     setIsEditOpen(false);
     setSelectedNotice(null);
-    setNoticeData({ title: '', content: '', category: '', priority: 'medium', tags: '', targetRoles: [] });
+    setNoticeData({ title: '', content: '', category: '', priority: 'medium' });
     toast({ title: t('success'), description: t('noticeUpdatedSuccessfully') });
   };
 
@@ -215,7 +208,7 @@ export const Notices: React.FC = () => {
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
                 <Filter className="w-4 h-4 mr-2" />
-                {t('filters')}
+                <span className="hidden sm:inline">{t('filters')}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
@@ -359,35 +352,7 @@ export const Notices: React.FC = () => {
                       </Select>
                     </div>
                   </div>
-                  <div>
-                    <Label htmlFor="tags">{t('tags')}</Label>
-                    <Input
-                      id="tags"
-                      value={noticeData.tags}
-                      onChange={(e) => setNoticeData(prev => ({ ...prev, tags: e.target.value }))}
-                      placeholder={t('enterTagsComma')}
-                    />
-                  </div>
-                  <div>
-                    <Label>{t('targetRoles')}</Label>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {roles.map(role => (
-                        <Button
-                          key={role}
-                          variant={noticeData.targetRoles.includes(role) ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => {
-                            const updatedRoles = noticeData.targetRoles.includes(role)
-                              ? noticeData.targetRoles.filter(r => r !== role)
-                              : [...noticeData.targetRoles, role];
-                            setNoticeData(prev => ({ ...prev, targetRoles: updatedRoles }));
-                          }}
-                        >
-                          {formatLabel(role)}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                  {/* Tags and targeting removed */}
                 </div>
                 <DialogFooter>
                   <Button variant="secondary" onClick={() => setIsCreateOpen(false)}>
@@ -410,10 +375,6 @@ export const Notices: React.FC = () => {
             key={notice.id}
             notice={notice}
             canModify={canCreateNotices}
-            onView={() => {
-              setSelectedNotice(notice);
-              setIsViewOpen(true);
-            }}
             onEdit={canCreateNotices ? () => {
               setSelectedNotice(notice);
               setNoticeData({
@@ -421,8 +382,7 @@ export const Notices: React.FC = () => {
                 content: notice.content,
                 category: notice.category,
                 priority: notice.priority,
-                tags: (notice.tags || []).join(', '),
-                targetRoles: notice.targetRoles || [],
+                
               });
               setIsEditOpen(true);
             } : undefined}
@@ -448,40 +408,7 @@ export const Notices: React.FC = () => {
         )}
       </div>
 
-      {/* Notice Viewer Dialog */}
-      <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-          {selectedNotice && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 mb-4 flex-wrap">
-                <Badge className={getPriorityColor(selectedNotice.priority)}>
-                  {getPriorityIcon(selectedNotice.priority)}
-                  <span className="ml-1 capitalize">{formatLabel(selectedNotice.priority)}</span>
-                </Badge>
-                <Badge variant="secondary">{formatLabel(selectedNotice.category)}</Badge>
-              </div>
-              <h3 className="text-xl font-bold break-words">{selectedNotice.title}</h3>
-              <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4 flex-wrap">
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4" />
-                  {formatDate(selectedNotice.createdAt)}
-                </span>
-              </div>
-              <div className="prose max-w-none">
-                <p className="whitespace-pre-wrap break-words">{selectedNotice.content}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {selectedNotice.tags.map((tag, index) => (
-                  <Badge key={index} variant="outline">
-                    <Tag className="w-3 h-3 mr-1" />
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Notice viewer removed */}
 
       {/* Edit Notice Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
@@ -538,35 +465,7 @@ export const Notices: React.FC = () => {
                 </Select>
               </div>
             </div>
-            <div>
-              <Label htmlFor="edit-tags">{t('tags')}</Label>
-              <Input
-                id="edit-tags"
-                value={noticeData.tags}
-                onChange={(e) => setNoticeData(prev => ({ ...prev, tags: e.target.value }))}
-                placeholder={t('enterTagsComma')}
-              />
-            </div>
-            <div>
-              <Label>{t('targetRoles')}</Label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {roles.map(role => (
-                  <Button
-                    key={role}
-                    variant={noticeData.targetRoles.includes(role) ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      const updatedRoles = noticeData.targetRoles.includes(role)
-                        ? noticeData.targetRoles.filter(r => r !== role)
-                        : [...noticeData.targetRoles, role];
-                      setNoticeData(prev => ({ ...prev, targetRoles: updatedRoles }));
-                    }}
-                  >
-                    {formatLabel(role)}
-                  </Button>
-                ))}
-              </div>
-            </div>
+            {/* Tags and targeting removed in edit dialog */}
           </div>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setIsEditOpen(false)}>

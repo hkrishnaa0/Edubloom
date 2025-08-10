@@ -454,7 +454,7 @@ export const Students: React.FC = () => {
               className={isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}
               aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
             >
-              <Volume2 className="h-5 w-5" />
+              <Volume2 />
             </IconButton>
           <Button variant="outline" onClick={handleExport} disabled={isLoading} className="text-sm w-full sm:w-auto">
             {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}

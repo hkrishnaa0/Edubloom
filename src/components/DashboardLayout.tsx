@@ -279,9 +279,9 @@ export const DashboardLayout = () => {
                 aria-label={t('toggleMobileMenu')}
               >
                 {isMobileMenuOpen ? (
-                  <X className="h-5 w-5" />
+                  <X />
                 ) : (
-                  <Menu className="h-5 w-5" />
+                  <Menu />
                 )}
               </IconButton>
             )}
@@ -304,10 +304,10 @@ export const DashboardLayout = () => {
                   className="h-9 flex-1"
                 />
                 <IconButton>
-                  <Plus className="h-5 w-5" />
+                  <Plus />
                 </IconButton>
                 <IconButton>
-                  <Bell className="h-5 w-5" />
+                  <Bell />
                 </IconButton>
               </div>
             )}
@@ -333,7 +333,7 @@ export const DashboardLayout = () => {
                 onClick={handleLogout}
                 aria-label={t('signOut')}
               >
-                <LogOut className="h-5 w-5" />
+                <LogOut />
               </IconButton>
             </div>
           </div>
