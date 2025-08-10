@@ -16,7 +16,7 @@ import {
   Bell,
   Plus
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
@@ -271,10 +271,7 @@ export const DashboardLayout = () => {
         <header className="bg-card border-b border-border px-4 py-3 sticky top-0 z-30">
           <div className="flex items-center gap-4">
             {isMobile && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9"
+              <IconButton
                 onClick={() => {
                   setIsMobileMenuOpen(!isMobileMenuOpen);
                   speakText(t('mobileMenuToggled'));
@@ -286,7 +283,7 @@ export const DashboardLayout = () => {
                 ) : (
                   <Menu className="h-5 w-5" />
                 )}
-              </Button>
+              </IconButton>
             )}
 
             {/* Breadcrumb */}
@@ -306,12 +303,12 @@ export const DashboardLayout = () => {
                   placeholder={t('search')}
                   className="h-9 flex-1"
                 />
-                <Button variant="ghost" size="icon" className="h-9 w-9">
+                <IconButton>
                   <Plus className="h-5 w-5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-9 w-9">
+                </IconButton>
+                <IconButton>
                   <Bell className="h-5 w-5" />
-                </Button>
+                </IconButton>
               </div>
             )}
 
@@ -332,15 +329,12 @@ export const DashboardLayout = () => {
                   <div className="text-xs text-muted-foreground capitalize">{t(user?.role || '')}</div>
                 </div>
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9"
+              <IconButton
                 onClick={handleLogout}
                 aria-label={t('signOut')}
               >
                 <LogOut className="h-5 w-5" />
-              </Button>
+              </IconButton>
             </div>
           </div>
         </header>

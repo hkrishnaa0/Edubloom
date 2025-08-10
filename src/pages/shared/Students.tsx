@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -443,21 +443,19 @@ export const Students: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              setIsTTSEnabled(!isTTSEnabled);
-              speakText(language === 'en' ? 
-                (isTTSEnabled ? 'Text to speech disabled' : 'Text to speech enabled') :
-                (isTTSEnabled ? 'உரை முதல் பேச்சு முடக்கப்பட்டது' : 'உரை முதல் பேச்சு இயக்கப்பட்டது')
-              );
-            }}
-            className={`h-8 w-8 md:h-9 md:w-9 ${isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}`}
-            aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
-          >
-            <Volume2 className="h-4 w-4 md:h-5 md:w-5" />
-          </Button>
+            <IconButton
+              onClick={() => {
+                setIsTTSEnabled(!isTTSEnabled);
+                speakText(language === 'en' ?
+                  (isTTSEnabled ? 'Text to speech disabled' : 'Text to speech enabled') :
+                  (isTTSEnabled ? 'உரை முதல் பேச்சு முடக்கப்பட்டது' : 'உரை முதல் பேச்சு இயக்கப்பட்டது')
+                );
+              }}
+              className={isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}
+              aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
+            >
+              <Volume2 className="h-5 w-5" />
+            </IconButton>
           <Button variant="outline" onClick={handleExport} disabled={isLoading} className="text-sm w-full sm:w-auto">
             {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
             Export

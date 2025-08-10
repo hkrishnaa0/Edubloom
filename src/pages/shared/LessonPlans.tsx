@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -374,15 +374,14 @@ export const LessonPlans: React.FC = () => {
               placeholder={language === 'en' ? 'Enter learning objective' : 'கற்றல் நோக்கத்தை உள்ளிடவும்'}
               disabled={isLoading}
             />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => removeArrayItem('objectives', index)}
-              disabled={isLoading}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+              <IconButton
+                type="button"
+                variant="outline"
+                onClick={() => removeArrayItem('objectives', index)}
+                disabled={isLoading}
+              >
+                <Trash2 className="h-5 w-5" />
+              </IconButton>
           </div>
         ))}
         <Button
@@ -406,15 +405,14 @@ export const LessonPlans: React.FC = () => {
               placeholder={language === 'en' ? 'Enter material' : 'பொருளை உள்ளிடவும்'}
               disabled={isLoading}
             />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => removeArrayItem('materials', index)}
-              disabled={isLoading}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+              <IconButton
+                type="button"
+                variant="outline"
+                onClick={() => removeArrayItem('materials', index)}
+                disabled={isLoading}
+              >
+                <Trash2 className="h-5 w-5" />
+              </IconButton>
           </div>
         ))}
         <Button
@@ -438,15 +436,14 @@ export const LessonPlans: React.FC = () => {
               placeholder={language === 'en' ? 'Enter activity' : 'செயல்பாட்டை உள்ளிடவும்'}
               disabled={isLoading}
             />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => removeArrayItem('activities', index)}
-              disabled={isLoading}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+              <IconButton
+                type="button"
+                variant="outline"
+                onClick={() => removeArrayItem('activities', index)}
+                disabled={isLoading}
+              >
+                <Trash2 className="h-5 w-5" />
+              </IconButton>
           </div>
         ))}
         <Button
@@ -470,15 +467,14 @@ export const LessonPlans: React.FC = () => {
               placeholder={language === 'en' ? 'Enter accommodation' : 'செருகலை உள்ளிடவும்'}
               disabled={isLoading}
             />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => removeArrayItem('accommodations', index)}
-              disabled={isLoading}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+              <IconButton
+                type="button"
+                variant="outline"
+                onClick={() => removeArrayItem('accommodations', index)}
+                disabled={isLoading}
+              >
+                <Trash2 className="h-5 w-5" />
+              </IconButton>
           </div>
         ))}
         <Button

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Button, IconButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   Users,
@@ -16,7 +16,6 @@ import {
   Loader2,
   Plus,
   FileText,
-  Image,
   X
 } from 'lucide-react';
 import { getStudents, getEvents, getNotices } from '@/lib/firestoreService';
@@ -242,15 +241,13 @@ export const Dashboard: React.FC = () => {
                   variant="mini"
                   onView={() => handleCardClick(`/${user?.role}/notices`, 'notices')}
                 />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                  onClick={() => handleDismissNotice(notice.id)}
-                  aria-label={t('close')}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
+                  <IconButton
+                    className="absolute -top-2 -right-2 rounded-full"
+                    onClick={() => handleDismissNotice(notice.id)}
+                    aria-label={t('close')}
+                  >
+                    <X className="h-5 w-5" />
+                  </IconButton>
               </div>
             ))}
           </CardContent>

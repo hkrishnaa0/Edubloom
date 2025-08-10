@@ -55,4 +55,25 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 )
 Button.displayName = "Button"
 
-export { Button, buttonVariants }
+export interface IconButtonProps extends Omit<ButtonProps, "size"> {}
+
+const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
+  ({ className, variant = "ghost", asChild, ...props }, ref) => {
+    return (
+      <Button
+        ref={ref}
+        variant={variant}
+        size="icon"
+        className={cn(
+          "h-10 w-10 sm:w-10 lg:h-10 lg:w-10 [&_svg]:size-5",
+          className
+        )}
+        asChild={asChild}
+        {...props}
+      />
+    )
+  }
+)
+IconButton.displayName = "IconButton"
+
+export { Button, IconButton, buttonVariants }
