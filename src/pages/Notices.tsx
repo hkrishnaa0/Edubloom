@@ -9,7 +9,6 @@ import {
   Plus,
   Search,
   Calendar,
-  User,
   Tag,
   Eye,
   Edit,
@@ -48,6 +47,7 @@ import {
 
 import type { Notice } from '@/lib/types';
 import TimelineNotice from '@/components/NoticeCard';
+import { formatDate } from '@/lib/utils';
 
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -463,12 +463,8 @@ export const Notices: React.FC = () => {
               <h3 className="text-xl font-bold break-words">{selectedNotice.title}</h3>
               <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4 flex-wrap">
                 <span className="flex items-center gap-1">
-                  <User className="w-4 h-4" />
-                  {selectedNotice.author}
-                </span>
-                <span className="flex items-center gap-1">
                   <Calendar className="w-4 h-4" />
-                  {new Date(selectedNotice.createdAt).toLocaleDateString()}
+                  {formatDate(selectedNotice.createdAt)}
                 </span>
               </div>
               <div className="prose max-w-none">

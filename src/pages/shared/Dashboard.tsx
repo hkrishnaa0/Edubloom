@@ -24,6 +24,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import NoticeCard from '@/components/NoticeCard';
 import type { Notice } from '@/lib/types';
+import { formatDate } from '@/lib/utils';
 
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
@@ -277,7 +278,7 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -397,7 +398,7 @@ export const Dashboard: React.FC = () => {
                       <div className="flex-1">
                         <p className="font-medium text-sm">{event.title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(event.date).toLocaleDateString()}
+                          {formatDate(event.date)}
                         </p>
                       </div>
                       <Badge variant="outline" className="text-xs">
