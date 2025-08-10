@@ -1,12 +1,12 @@
 import React from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Home, Users, Megaphone, Settings, User } from 'lucide-react'
+import { Home, Users, Megaphone, User, Image } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { routes, Role } from '@/routes'
 import { useLanguage } from '@/contexts/LanguageContext'
 
 type Item = {
-  key: 'dashboard' | 'students' | 'updates' | 'settings'
+  key: 'dashboard' | 'students' | 'updates' | 'gallery'
   label: string
   icon: React.ElementType
   to: string
@@ -39,7 +39,7 @@ export default function MobileNavBar() {
       to: studentPath,
     },
     { key: 'updates', label: t('notices'), icon: Megaphone, to: noticesPath },
-    { key: 'settings', label: t('settings'), icon: Settings, to: routes[role].settings },
+    { key: 'gallery', label: t('gallery'), icon: Image, to: routes[role].gallery },
   ]
 
   const isActive = (item: Item) => {
@@ -47,9 +47,8 @@ export default function MobileNavBar() {
     if (item.key === 'updates') {
       return p.startsWith(noticesPath) || p.startsWith(eventsPath)
     }
-    if (item.key === 'settings') {
-      const profilePath = routes[role].profile
-      return p.startsWith(routes[role].settings) || (profilePath && p.startsWith(profilePath))
+    if (item.key === 'gallery') {
+      return p.startsWith(routes[role].gallery)
     }
     if (item.key === 'students') {
       return p.startsWith(studentPath)
