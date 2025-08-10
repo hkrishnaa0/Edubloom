@@ -58,6 +58,7 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
           <img
             src={item.mediaUrl}
             alt={item.title}
+            loading="lazy"
             className="mt-3 w-full h-auto rounded-md object-cover max-h-96"
           />
         )}

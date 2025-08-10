@@ -277,6 +277,8 @@ export const DashboardLayout = () => {
                   speakText(t('mobileMenuToggled'));
                 }}
                 aria-label={t('toggleMobileMenu')}
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="mobile-menu"
               >
                 {isMobileMenuOpen ? (
                   <X />
@@ -287,13 +289,13 @@ export const DashboardLayout = () => {
             )}
 
             {/* Breadcrumb */}
-            <div className="hidden sm:flex items-center gap-2">
+            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Edubloom</span>
               <span className="text-muted-foreground">/</span>
               <span className="text-sm font-medium">
                 {displayItem ? t(displayItem.label) : t('dashboard')}
               </span>
-            </div>
+            </nav>
 
             {/* Search and Quick Actions for tablet/mobile */}
             {!isLg && (
@@ -318,6 +320,8 @@ export const DashboardLayout = () => {
                 variant="ghost"
                 className="flex items-center gap-2 h-9"
                 onClick={() => handleNavigation(routes[user?.role as Role].settings, 'settings')}
+                aria-label={t('settings')}
+                title={t('settings')}
               >
                 <Avatar className="h-7 w-7">
                   <AvatarFallback className={getRoleColor(user?.role || '')}>
@@ -341,7 +345,7 @@ export const DashboardLayout = () => {
 
         {/* Mobile Navigation Menu */}
         {isMobile && isMobileMenuOpen && (
-          <div className="lg:hidden bg-card border-b border-border">
+          <div id="mobile-menu" className="lg:hidden bg-card border-b border-border">
             <nav className="p-4">
               <ul className="space-y-2">
                 {filteredNavItems.map((item) => {
@@ -411,7 +415,7 @@ export const DashboardLayout = () => {
         )}
 
         {/* Page Content */}
-        <main className="flex-1 overflow-auto pb-20 lg:pb-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
+        <main role="main" className="flex-1 overflow-auto pb-20 lg:pb-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
           <Outlet />
         </main>
         {/* Mobile Bottom Nav */}

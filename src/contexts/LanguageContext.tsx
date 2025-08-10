@@ -53,6 +53,12 @@ const translations = {
     'download': 'Download',
     'upload': 'Upload',
     'viewAll': 'View All',
+    'areYouSure': 'Are you sure?',
+    'loginAs': 'Login As',
+    'studentId': 'Student ID',
+    'mobileNumber': 'Mobile Number',
+    'selectRole': 'Select role',
+    'forgotPassword': 'Forgot password?',
     
     // Status
     'active': 'Active',
@@ -223,6 +229,12 @@ const translations = {
     'download': 'பதிவிறக்கு',
     'upload': 'பதிவேற்று',
     'viewAll': 'அனைத்தையும் காண்க',
+    'areYouSure': 'உறுதியா?',
+    'loginAs': 'உள்நுழைக',
+    'studentId': 'மாணவர் ஐடி',
+    'mobileNumber': 'கைபேசி எண்',
+    'selectRole': 'பங்கைத் தேர்ந்தெடு',
+    'forgotPassword': 'கடவுச்சொல்லை மறந்துவிட்டீர்களா?',
     
     // Status
     'active': 'செயலில்',

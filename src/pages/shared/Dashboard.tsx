@@ -44,6 +44,23 @@ export const Dashboard: React.FC = () => {
   const [noticeList, setNoticeList] = useState<Notice[]>([]);
   const [dismissedNotices, setDismissedNotices] = useState<string[]>([]);
 
+  // Persist dismissed notices per-user
+  useEffect(() => {
+    if (!user?.uid) return;
+    const key = `dismissedNotices:${user.uid}`;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) setDismissedNotices(JSON.parse(raw));
+    } catch {}
+  }, [user?.uid]);
+  useEffect(() => {
+    if (!user?.uid) return;
+    const key = `dismissedNotices:${user.uid}`;
+    try {
+      localStorage.setItem(key, JSON.stringify(dismissedNotices));
+    } catch {}
+  }, [user?.uid, dismissedNotices]);
+
   useEffect(() => {
     loadDashboardData();
   }, [user]);
@@ -98,7 +115,7 @@ export const Dashboard: React.FC = () => {
   };
 
   const handleDismissNotice = (id: string) => {
-    setDismissedNotices([...dismissedNotices, id]);
+    setDismissedNotices((prev) => Array.from(new Set([...prev, id])));
   };
 
   const handleCardClick = (path: string, label: string) => {

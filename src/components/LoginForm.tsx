@@ -17,6 +17,7 @@ export const LoginForm = () => {
   const [mode, setMode] = useState<FormMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [role, setRole] = useState<'abs-admin' | 'institute' | 'teacher' | 'parent'>('parent');
   const [institution, setInstitution] = useState('');
@@ -171,6 +172,8 @@ export const LoginForm = () => {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="pl-10"
+                      autoComplete="name"
+                      required
                     />
                   </div>
                 </div>
@@ -178,10 +181,10 @@ export const LoginForm = () => {
 
                 {mode === 'login' && (
                   <div className="space-y-2">
-                    <Label htmlFor="loginRole">Login As</Label>
+                    <Label htmlFor="loginRole">{t('loginAs') || 'Login As'}</Label>
                     <Select value={loginRole} onValueChange={(value: 'staff' | 'parent') => setLoginRole(value)}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select role" />
+                        <SelectValue placeholder={t('selectRole') || 'Select role'} />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="staff">Staff</SelectItem>
@@ -194,30 +197,34 @@ export const LoginForm = () => {
                 {mode === 'login' && loginRole === 'parent' ? (
                   <>
                     <div className="space-y-2">
-                      <Label htmlFor="studentId">Student ID</Label>
+                      <Label htmlFor="studentId">{t('studentId') || 'Student ID'}</Label>
                       <div className="relative">
                         <GraduationCap className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="studentId"
                           type="text"
-                          placeholder="Enter student ID"
+                          placeholder={t('studentId') || 'Enter student ID'}
                           value={studentId}
                           onChange={(e) => setStudentId(e.target.value)}
                           className="pl-10"
+                          autoComplete="off"
+                          required
                         />
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="phone">Mobile Number</Label>
+                      <Label htmlFor="phone">{t('mobileNumber') || 'Mobile Number'}</Label>
                       <div className="relative">
                         <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="phone"
                           type="tel"
-                          placeholder="Enter mobile number"
+                          placeholder={t('mobileNumber') || 'Enter mobile number'}
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           className="pl-10"
+                          autoComplete="tel"
+                          required
                         />
                       </div>
                     </div>
@@ -235,6 +242,8 @@ export const LoginForm = () => {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className="pl-10"
+                          autoComplete="email"
+                          required
                         />
                       </div>
                     </div>
@@ -245,13 +254,33 @@ export const LoginForm = () => {
                         <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="password"
-                          type="password"
+                          type={showPassword ? 'text' : 'password'}
                           placeholder={language === 'en' ? "Enter your password" : "உங்கள் கடவுச்சொல்லை உள்ளிடவும்"}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           className="pl-10"
+                          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                          required
                         />
+                        <button
+                          type="button"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                          onClick={() => setShowPassword(!showPassword)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showPassword ? 'Hide' : 'Show'}
+                        </button>
                       </div>
+                      {mode === 'login' && (
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="px-0 h-auto text-xs"
+                          onClick={() => toast({ title: 'Edubloom', description: 'Password reset coming soon.' })}
+                        >
+                          {t('forgotPassword') || 'Forgot password?'}
+                        </Button>
+                      )}
                     </div>
                   </>
                 )}
@@ -284,6 +313,8 @@ export const LoginForm = () => {
                           value={institution}
                           onChange={(e) => setInstitution(e.target.value)}
                           className="pl-10"
+                          autoComplete="organization"
+                          required
                         />
                       </div>
                     </div>
@@ -291,7 +322,15 @@ export const LoginForm = () => {
                 </>
               )}
 
-              <Button type="submit" className="w-full">
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={
+                  mode === 'login'
+                    ? (loginRole === 'parent' ? !studentId || !phone : !email || !password)
+                    : !name || !password || (role === 'parent' && !institution)
+                }
+              >
                 {mode === 'login' 
                   ? (language === 'en' ? 'Sign In' : 'உள்நுழைக')
                   : (language === 'en' ? 'Create Account' : 'கணக்கை உருவாக்கு')

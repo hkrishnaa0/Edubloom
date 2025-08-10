@@ -138,7 +138,8 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
           ) : (
             <img
               src={notice.mediaUrl}
-              alt=""
+              alt={notice.title || 'Notice media'}
+              loading="lazy"
               className="mt-3 w-full rounded-md object-cover max-h-64"
             />
           )

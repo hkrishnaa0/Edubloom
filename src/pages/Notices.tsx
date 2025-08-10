@@ -74,6 +74,8 @@ export const Notices: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedPriority, setSelectedPriority] = useState('all');
+  const [isLoading, setIsLoading] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [noticeData, setNoticeData] = useState({
     title: '',
     content: '',
@@ -100,8 +102,13 @@ export const Notices: React.FC = () => {
   // Data Functions
   const loadNotices = async () => {
     if (!user?.institutionId) { setNotices([]); return; }
-    const list = await getNoticesFs(user.institutionId);
-    setNotices(list as unknown as Notice[]);
+    setIsLoading(true);
+    try {
+      const list = await getNoticesFs(user.institutionId);
+      setNotices(list as unknown as Notice[]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const filterNotices = () => {
@@ -370,7 +377,12 @@ export const Notices: React.FC = () => {
 
       {/* Notices List */}
       <div className="space-y-6">
-        {filteredNotices.map((notice) => (
+        {isLoading && (
+          <div className="flex items-center justify-center py-12 text-muted-foreground">
+            {t('loading')}
+          </div>
+        )}
+        {!isLoading && filteredNotices.map((notice) => (
           <TimelineNotice
             key={notice.id}
             notice={notice}
@@ -386,11 +398,11 @@ export const Notices: React.FC = () => {
               });
               setIsEditOpen(true);
             } : undefined}
-            onDelete={canCreateNotices ? () => handleDelete(notice.id) : undefined}
+            onDelete={canCreateNotices ? () => setDeleteId(notice.id) : undefined}
           />
         ))}
 
-        {filteredNotices.length === 0 && (
+        {!isLoading && filteredNotices.length === 0 && (
           <Card>
             <CardContent className="text-center py-12">
               <div className="text-muted-foreground">
@@ -409,6 +421,20 @@ export const Notices: React.FC = () => {
       </div>
 
       {/* Notice viewer removed */}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
+        <DialogContent className="max-w-full w-full sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('delete')}</DialogTitle>
+            <DialogDescription>{t('areYouSure') || 'Are you sure you want to delete this notice?'}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex flex-col sm:flex-row gap-2">
+            <Button variant="secondary" onClick={() => setDeleteId(null)}>{t('cancel')}</Button>
+            <Button variant="destructive" onClick={async () => { if (deleteId) { await handleDelete(deleteId); setDeleteId(null); } }}>{t('delete')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Notice Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>

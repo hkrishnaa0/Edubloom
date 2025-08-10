@@ -71,6 +71,9 @@ export default function MobileNavBar() {
                 active ? 'text-primary' : 'text-muted-foreground'
               }`}
               aria-label={label}
+              aria-current={active ? 'page' : undefined}
+              role="link"
+              title={label}
             >
               <Icon className={`h-5 w-5 ${active ? '' : ''}`} />
               <span>{label}</span>

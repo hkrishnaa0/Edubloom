@@ -44,21 +44,30 @@ export const JoinInstitution: React.FC = () => {
           {submitted ? (
             <p>Your request has been sent and is pending approval.</p>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <Select value={institutionId} onValueChange={setInstitutionId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select institution" />
-                </SelectTrigger>
-                <SelectContent>
-                  {institutions.map(inst => (
-                    <SelectItem key={inst.id} value={inst.id}>{inst.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button type="submit" disabled={pending || !institutionId}>
-                {pending ? 'Requesting...' : 'Request Join'}
-              </Button>
-            </form>
+            <>
+              <p className="text-sm text-muted-foreground mb-2">
+                Pick your institution to submit a join request. An admin will approve it before you can access all features.
+              </p>
+              {institutions.length === 0 ? (
+                <div className="text-sm text-muted-foreground">No institutions available yet. Please contact support.</div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <Select value={institutionId} onValueChange={setInstitutionId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select institution" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {institutions.map(inst => (
+                        <SelectItem key={inst.id} value={inst.id}>{inst.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button type="submit" disabled={pending || !institutionId}>
+                    {pending ? 'Requesting...' : 'Request Join'}
+                  </Button>
+                </form>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
@@ -67,4 +76,3 @@ export const JoinInstitution: React.FC = () => {
 };
 
 export default JoinInstitution;
-
