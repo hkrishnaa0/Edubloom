@@ -109,7 +109,15 @@ const translations = {
     'recordDailyAttendance': 'Record daily attendance',
     'postAnnouncements': 'Post announcements',
     'analyticsAndInsights': 'Analytics and insights',
-    
+
+    // Student management
+    'searchStudents': 'Search Students',
+    'searchStudentsPlaceholder': 'Search by name, ID, or email...',
+    'gradeLevel': 'Grade Level',
+    'allGrades': 'All Grades',
+    'status': 'Status',
+    'allStatus': 'All Status',
+
     // Messages
     'loggedOut': 'Logged Out',
     'logoutSuccess': 'You have been successfully logged out.',
@@ -286,7 +294,15 @@ const translations = {
     'recordDailyAttendance': 'தினசரி வருகையை பதிவு செய்',
     'postAnnouncements': 'அறிவிப்புகளை வெளியிடு',
     'analyticsAndInsights': 'பகுப்பாய்வு மற்றும் நுண்ணறிவுகள்',
-    
+
+    // Student management
+    'searchStudents': 'மாணவர்களைத் தேடுங்கள்',
+    'searchStudentsPlaceholder': 'பெயர், அடையாள எண் அல்லது மின்னஞ்சல் மூலம் தேடுங்கள்...',
+    'gradeLevel': 'தர நிலை',
+    'allGrades': 'அனைத்து தரங்களும்',
+    'status': 'நிலை',
+    'allStatus': 'அனைத்து நிலைகள்',
+
     // Messages
     'loggedOut': 'வெளியேறியது',
     'logoutSuccess': 'நீங்கள் வெற்றிகரமாக வெளியேறியுள்ளீர்கள்.',
