@@ -118,7 +118,33 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
         </div>
         <div className="flex-1 w-px bg-border mt-2"></div>
       </div>
-      <div className="flex-1 pb-8 min-w-0">
+      <div className="flex-1 pb-8 min-w-0 relative">
+        {(canModify && (onEdit || onDelete)) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <IconButton
+                variant="ghost"
+                size="icon"
+                aria-label="More options"
+                className="absolute top-0 right-0"
+              >
+                <MoreVertical className="h-4 w-4" />
+              </IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {onEdit && (
+                <DropdownMenuItem onClick={onEdit}>
+                  <Edit className="w-4 h-4 mr-2" /> Edit
+                </DropdownMenuItem>
+              )}
+              {onDelete && (
+                <DropdownMenuItem onClick={onDelete}>
+                  <Trash2 className="w-4 h-4 mr-2" /> Delete
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="flex items-center gap-1">
             <Calendar className="w-4 h-4" /> {formatDate(notice.createdAt)}
@@ -143,31 +169,6 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
               className="mt-3 w-full rounded-md object-cover max-h-64"
             />
           )
-        )}
-        {(canModify && (onEdit || onDelete)) && (
-          <div className="flex gap-2 mt-3 items-center">
-            {canModify && (onEdit || onDelete) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <IconButton variant="outline" aria-label="More options">
-                    <MoreVertical />
-                  </IconButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {onEdit && (
-                    <DropdownMenuItem onClick={onEdit}>
-                      <Edit className="w-4 h-4 mr-2" /> Edit
-                    </DropdownMenuItem>
-                  )}
-                  {onDelete && (
-                    <DropdownMenuItem onClick={onDelete}>
-                      <Trash2 className="w-4 h-4 mr-2" /> Delete
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
         )}
       </div>
     </div>

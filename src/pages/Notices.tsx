@@ -9,14 +9,15 @@ import {
   Plus,
   Search,
   Calendar,
-  
+
   Edit,
   Trash2,
   Bell,
   AlertTriangle,
   Info,
   CheckCircle,
-  Filter
+  Filter,
+  Loader2,
 } from 'lucide-react';
 import {
   Sheet,
@@ -66,6 +67,7 @@ export const Notices: React.FC = () => {
   const { user } = useAuth();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [filteredNotices, setFilteredNotices] = useState<Notice[]>([]);
+  const [visibleCount, setVisibleCount] = useState(10);
   const [selectedNotice, setSelectedNotice] = useState<Notice | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -97,6 +99,7 @@ export const Notices: React.FC = () => {
 
   useEffect(() => {
     filterNotices();
+    setVisibleCount(10);
   }, [notices, searchTerm, selectedCategory, selectedPriority]);
 
   // Data Functions
@@ -210,6 +213,10 @@ export const Notices: React.FC = () => {
     <div className="space-y-4 p-3 md:space-y-6 md:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">{t('notices')}</h1>
+          <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
+        </div>
         <div className="flex items-center gap-2">
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
@@ -283,12 +290,6 @@ export const Notices: React.FC = () => {
               </div>
             </SheetContent>
           </Sheet>
-          <div>
-            <h1 className="text-2xl font-bold">{t('noticesAndAnnouncements')}</h1>
-            <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
           {canCreateNotices && (
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
               <DialogTrigger asChild>
@@ -347,7 +348,7 @@ export const Notices: React.FC = () => {
                     </div>
                     <div>
                       <Label htmlFor="priority">{t('priority')}</Label>
-                      <Select value={noticeData.priority} onValueChange={(value: any) => setNoticeData(prev => ({ ...prev, priority: value }))}>
+                      <Select value={noticeData.priority} onValueChange={(value: Notice['priority']) => setNoticeData(prev => ({ ...prev, priority: value }))}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
@@ -379,10 +380,10 @@ export const Notices: React.FC = () => {
       <div className="space-y-6">
         {isLoading && (
           <div className="flex items-center justify-center py-12 text-muted-foreground">
-            {t('loading')}
+            <Loader2 className="h-6 w-6 animate-spin mr-2" /> {t('loading')}
           </div>
         )}
-        {!isLoading && filteredNotices.map((notice) => (
+        {!isLoading && filteredNotices.slice(0, visibleCount).map((notice) => (
           <TimelineNotice
             key={notice.id}
             notice={notice}
@@ -394,14 +395,20 @@ export const Notices: React.FC = () => {
                 content: notice.content,
                 category: notice.category,
                 priority: notice.priority,
-                
+
               });
               setIsEditOpen(true);
             } : undefined}
             onDelete={canCreateNotices ? () => setDeleteId(notice.id) : undefined}
           />
         ))}
-
+        {!isLoading && visibleCount < filteredNotices.length && (
+          <div className="flex justify-center">
+            <Button variant="secondary" onClick={() => setVisibleCount(v => v + 10)}>
+              {t('loadMore')}
+            </Button>
+          </div>
+        )}
         {!isLoading && filteredNotices.length === 0 && (
           <Card>
             <CardContent className="text-center py-12">
@@ -479,7 +486,7 @@ export const Notices: React.FC = () => {
               </div>
               <div>
                 <Label htmlFor="edit-priority">{t('priority')}</Label>
-                <Select value={noticeData.priority} onValueChange={(value: any) => setNoticeData(prev => ({ ...prev, priority: value }))}>
+                      <Select value={noticeData.priority} onValueChange={(value: Notice['priority']) => setNoticeData(prev => ({ ...prev, priority: value }))}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
