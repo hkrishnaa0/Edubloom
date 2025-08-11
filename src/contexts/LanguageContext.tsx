@@ -411,6 +411,10 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   const setLanguage = (lang: string) => {
     setLanguageState(lang);
     localStorage.setItem('language', lang);
