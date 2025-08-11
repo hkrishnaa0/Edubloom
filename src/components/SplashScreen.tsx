@@ -11,7 +11,7 @@ export default function SplashScreen() {
             src={src}
             alt="App logo"
             onError={() => setSrc('/logo.jpg')}
-            className="h-20 w-20 md:h-24 md:w-24 rounded-md shadow-sm"
+            className="h-20 md:h-24 w-auto object-contain rounded-md shadow-sm"
           />
           <span className="absolute -inset-2 rounded-xl bg-primary/20 blur-lg" aria-hidden />
         </div>
