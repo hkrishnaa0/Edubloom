@@ -17,6 +17,7 @@ import {
   Plus
 } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
@@ -174,11 +175,12 @@ export const DashboardLayout = () => {
         {/* Header */}
         <div className="p-4 border-b border-sidebar-border">
           <div className="flex items-center gap-3 flex-1">
-            <div className="bg-sidebar-primary p-2 rounded-lg flex-shrink-0">
-              <GraduationCap className="h-6 w-6 text-sidebar-primary-foreground" />
-            </div>
+            <img src="/logo.png" alt="Edubloom" className="h-7 w-auto object-contain flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <h1 className="text-xl font-bold">Edubloom</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold">Edubloom</h1>
+                <Badge variant="secondary" className="h-5 px-2 py-0 text-[10px] leading-5">Beta</Badge>
+              </div>
               <p className="text-sm text-sidebar-foreground/70">by GRD College</p>
             </div>
           </div>
@@ -230,9 +232,7 @@ export const DashboardLayout = () => {
       {/* Tablet Icon Rail */}
       <div className="hidden md:flex lg:hidden flex-col w-16 bg-sidebar text-sidebar-foreground">
         <div className="p-4 border-b border-sidebar-border flex items-center justify-center">
-          <div className="bg-sidebar-primary p-2 rounded-lg">
-            <GraduationCap className="h-6 w-6 text-sidebar-primary-foreground" />
-          </div>
+          <img src="/logo.png" alt="Edubloom" className="h-6 w-auto object-contain" />
         </div>
         <nav className="flex-1 p-2">
           <ul className="space-y-2">
@@ -292,11 +292,15 @@ export const DashboardLayout = () => {
               </IconButton>
             )}
 
-            {/* Breadcrumb */}
-            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Edubloom</span>
+            {/* Brand + Breadcrumb */}
+            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2 mr-2">
+                <img src="/logo.png" alt="Edubloom" className="h-6 w-auto object-contain" />
+                <span className="text-sm font-semibold">Edubloom</span>
+                <Badge variant="secondary" className="h-5 px-2 py-0 text-[10px] leading-5">Beta</Badge>
+              </div>
               <span className="text-muted-foreground">/</span>
-              <span className="text-sm font-medium">
+              <span className="text-sm font-medium truncate">
                 {displayItem ? t(displayItem.label) : t('dashboard')}
               </span>
             </nav>
