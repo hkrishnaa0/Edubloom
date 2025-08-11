@@ -172,6 +172,7 @@ const translations = {
     
     // Loading states
     'loading': 'Loading...',
+    'loadMore': 'Load More',
     'noData': 'No data available',
     'error': 'Error occurred',
     
@@ -348,6 +349,7 @@ const translations = {
     
     // Loading states
     'loading': 'ஏற்றுகிறது...',
+    'loadMore': 'மேலும் ஏற்றவும்',
     'noData': 'தரவு எதுவும் இல்லை',
     'error': 'பிழை ஏற்பட்டது',
     

@@ -74,6 +74,7 @@ export const Gallery: React.FC = () => {
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [displayUrls, setDisplayUrls] = useState<Record<string, string>>({});
   const [filteredItems, setFilteredItems] = useState<GalleryItem[]>([]);
+  const [visibleCount, setVisibleCount] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -97,6 +98,7 @@ export const Gallery: React.FC = () => {
 
   useEffect(() => {
     filterItems();
+    setVisibleCount(10);
   }, [galleryItems, searchTerm, selectedCategory]);
 
   const loadGalleryItems = async () => {
@@ -127,8 +129,8 @@ export const Gallery: React.FC = () => {
   }
 
   // Periodically refresh signed URLs for currently loaded items (TTL/2)
-  useEffect(() => {
-    const ttlSec = Number((import.meta as any).env?.VITE_SUPABASE_SIGNED_TTL || 3600);
+    useEffect(() => {
+      const ttlSec = Number((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_SIGNED_TTL || 3600);
     const intervalMs = Math.max(30000, Math.floor((ttlSec * 1000) / 2));
     if (!galleryItems.length) return;
     const id = setInterval(() => {
@@ -215,8 +217,8 @@ export const Gallery: React.FC = () => {
           ? 'Media uploaded successfully'
           : 'ஊடகம் வெற்றிகரமாக பதிவேற்றப்பட்டது',
       );
-    } catch (error: any) {
-      const code: string | undefined = error?.code;
+      } catch (error: unknown) {
+        const code: string | undefined = (error as { code?: string })?.code;
       let detail = '';
       switch (code) {
         case 'storage/unauthenticated':
@@ -628,12 +630,13 @@ export const Gallery: React.FC = () => {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            <div className="flex items-center justify-center py-12 text-muted-foreground">
+              <Loader2 className="w-8 h-8 animate-spin mr-2" />
+              {language === 'en' ? 'Loading...' : 'ஏற்றுகிறது...'}
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredItems.map((item) => (
+              {filteredItems.slice(0, visibleCount).map((item) => (
                 <TimelineMedia
                   key={item.id}
                   item={{ ...item, mediaUrl: displayUrls[item.id] || item.mediaUrl }}
@@ -641,6 +644,13 @@ export const Gallery: React.FC = () => {
                   canDelete={canDelete}
                 />
               ))}
+              {visibleCount < filteredItems.length && (
+                <div className="flex justify-center">
+                  <Button variant="secondary" onClick={() => setVisibleCount(v => v + 10)}>
+                    {language === 'en' ? 'Load More' : 'மேலும் ஏற்றவும்'}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 
