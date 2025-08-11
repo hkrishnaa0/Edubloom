@@ -17,7 +17,10 @@ export interface User {
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (
+    email: string,
+    password: string,
+  ) => Promise<{ success: boolean; error?: string; role?: User['role'] }>;
   parentLogin: (
     studentId: string,
     phone: string,
@@ -96,10 +99,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (
     email: string,
     password: string,
-  ): Promise<{ success: boolean; error?: string }> => {
+  ): Promise<{ success: boolean; error?: string; role?: User['role'] }> => {
     if (BYPASS_AUTH) {
       // Dev bypass: pretend login succeeded and keep mock user
-      return { success: true };
+      return { success: true, role: user?.role };
     }
     try {
       const cred = await signInWithEmailAndPassword(auth, email, password);
@@ -116,6 +119,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           childIds: data.childIds || [],
           phone: data.phone,
         });
+        return { success: true, role: data.role };
       }
       return { success: true };
     } catch (error: any) {
@@ -129,7 +133,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const parentLogin = async (
     studentId: string,
-    phone: string,
+    parentPhone: string,
   ): Promise<{ success: boolean; error?: string }> => {
     if (BYPASS_AUTH) {
       setUser({
@@ -139,7 +143,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: 'parent',
         institutionId: 'grd',
         childIds: ['dev-student'],
-        phone,
+        phone: parentPhone,
         status: 'active',
       });
       return { success: true };
@@ -151,30 +155,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (studentSnap.empty) {
         return { success: false, error: 'Invalid student ID or phone number' };
       }
-      const studentDoc = studentSnap.docs[0];
-      const parentSnap = await getDocs(
-        query(collection(db, 'users'), where('phone', '==', phone)),
-      );
-      if (parentSnap.empty) {
+      const studentDocRef = studentSnap.docs[0];
+      const s = studentDocRef.data() as any;
+
+      // Normalize phones for a lenient match (digits only)
+      const norm = (v?: string) => (v || '').replace(/\D/g, '');
+      const provided = norm(parentPhone);
+      const candidatePhones = [
+        norm(s?.parentPhone),
+        norm(s?.parent_phone),
+        norm(s?.parentMobile),
+        norm(s?.contactInfo?.emergencyContact?.phone),
+        norm(s?.contactInfo?.phone),
+      ].filter(Boolean);
+
+      if (!provided || candidatePhones.length === 0 || !candidatePhones.includes(provided)) {
         return { success: false, error: 'Invalid student ID or phone number' };
       }
-      const parentDoc = parentSnap.docs.find((d) => {
-        const data = d.data();
-        return data.role === 'parent' && (data.childIds || []).includes(studentDoc.id);
-      });
-      if (!parentDoc) {
-        return { success: false, error: 'Invalid student ID or phone number' };
-      }
-      const data = parentDoc.data();
+
+      const displayName = s?.firstName || s?.lastName ? `Parent of ${s?.firstName || ''} ${s?.lastName || ''}`.trim() : 'Parent';
+
       setUser({
-        uid: parentDoc.id,
-        email: data.email || null,
-        name: data.name,
+        uid: `local-parent-${studentDocRef.id}-${provided}`,
+        email: null,
+        name: displayName,
         role: 'parent',
-        institutionId: data.institutionId,
-        childIds: data.childIds || [],
-        phone: data.phone,
-        status: data.status || 'active',
+        institutionId: s?.institutionId || '',
+        childIds: [studentDocRef.id],
+        phone: parentPhone,
+        status: 'active',
       });
       return { success: true };
     } catch (error) {

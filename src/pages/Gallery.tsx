@@ -53,6 +53,7 @@ import {
 import { uploadMedia, deleteMedia } from '@/lib/galleryApi';
 import { getSignedUrl } from '@/lib/galleryApi';
 import TimelineMedia from '@/components/TimelineMedia';
+import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { formatDate } from '@/lib/utils';
 
   interface GalleryItem {
@@ -86,9 +87,9 @@ export const Gallery: React.FC = () => {
     title: '',
     description: '',
     category: 'events' as GalleryItem['category'],
-    file: null as File | null,
-    mediaType: 'photo' as 'photo' | 'video',
+    files: [] as File[],
     isGlobal: false,
+    tags: '' as string,
   });
 
   useEffect(() => {
@@ -110,26 +111,34 @@ export const Gallery: React.FC = () => {
   };
 
   async function resolveSignedUrls(items: GalleryItem[]) {
-    const withKeys = items.filter((it) => it.storageKey);
-    if (withKeys.length === 0) return;
-    const entries = await Promise.all(withKeys.map(async (it) => {
-      try {
-        const url = await getSignedUrl(it.storageKey!);
-        return [it.id, url] as const;
-      } catch {
-        return [it.id, it.mediaUrl] as const;
+    const tasks: Promise<[string, string]>[] = [];
+    for (const it of items) {
+      if (Array.isArray(it.media) && it.media.length) {
+        it.media.forEach((m, idx) => {
+          if (m.storageKey) {
+            tasks.push(
+              getSignedUrl(m.storageKey).then((url) => [`${it.id}:${idx}`, url]).catch(() => [`${it.id}:${idx}`, m.url])
+            );
+          }
+        });
+      } else if (it.storageKey) {
+        tasks.push(
+          getSignedUrl(it.storageKey).then((url) => [it.id, url]).catch(() => [it.id, it.mediaUrl || ''])
+        );
       }
-    }));
+    }
+    if (tasks.length === 0) return;
+    const entries = await Promise.all(tasks);
     setDisplayUrls((prev) => {
-      const next = { ...prev };
-      for (const [id, url] of entries) next[id] = url;
+      const next = { ...prev } as Record<string, string>;
+      for (const [k, v] of entries) next[k] = v;
       return next;
     });
   }
 
   // Periodically refresh signed URLs for currently loaded items (TTL/2)
     useEffect(() => {
-      const ttlSec = Number((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_SIGNED_TTL || 3600);
+    const ttlSec = Number((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_SIGNED_TTL || 3600);
     const intervalMs = Math.max(30000, Math.floor((ttlSec * 1000) / 2));
     if (!galleryItems.length) return;
     const id = setInterval(() => {
@@ -166,18 +175,22 @@ export const Gallery: React.FC = () => {
     setIsLoading(true);
     
     try {
-      if (!uploadData.file) {
+      if (!uploadData.files || uploadData.files.length === 0) {
         throw new Error('No file selected');
       }
-      const upload = await uploadMedia(uploadData.file, { institutionId: user?.institutionId });
-      const mediaUrl = upload.url;
-      const storageKey = upload.key || upload.id;
+      const uploadedAssets = await Promise.all(uploadData.files.map(async (file) => {
+        const result = await uploadMedia(file, { institutionId: user?.institutionId });
+        const type = file.type.startsWith('video') ? 'video' : 'photo';
+        return { url: result.url, storageKey: result.key || result.id, type } as any;
+      }));
+      const first = uploadedAssets[0];
       const newItem: GalleryItem = {
         title: uploadData.title,
         description: uploadData.description,
-        mediaUrl,
-        storageKey,
-        mediaType: uploadData.mediaType,
+        mediaUrl: first?.url,
+        storageKey: first?.storageKey,
+        mediaType: first?.type,
+        media: uploadedAssets,
         category: uploadData.category,
         uploadedBy: user?.name || 'Unknown',
         uploadedAt: new Date().toISOString(),
@@ -201,9 +214,9 @@ export const Gallery: React.FC = () => {
         title: '',
         description: '',
         category: 'events',
-        file: null,
-        mediaType: 'photo',
+        files: [],
         isGlobal: false,
+        tags: '',
       });
       speakText(
         language === 'en'
@@ -258,9 +271,16 @@ export const Gallery: React.FC = () => {
     }
     if (!window.confirm(language === 'en' ? "Are you sure you want to delete this media?" : "இந்த ஊடகத்தை நீக்க விரும்புகிறீர்களா?")) return;
     try {
-      // Delete binary first to avoid orphans
-      if (item.storageKey) {
-        const ok = await deleteMedia(item.storageKey);
+      // Delete binaries first to avoid orphans
+      const keys: (string | undefined)[] = [];
+      if (Array.isArray(item.media) && item.media.length) {
+        keys.push(...item.media.map((m) => m.storageKey));
+      } else if (item.storageKey) {
+        keys.push(item.storageKey);
+      }
+      for (const key of keys) {
+        if (!key) continue;
+        const ok = await deleteMedia(key);
         if (!ok) {
           toast({
             title: language === 'en' ? 'Error' : 'பிழை',
@@ -306,6 +326,13 @@ export const Gallery: React.FC = () => {
       default: return 'bg-muted text-muted-foreground';
     }
   };
+
+  // Virtualizer for the feed (window-based)
+  const virtualizer = useWindowVirtualizer({
+    count: filteredItems.length,
+    estimateSize: () => 420,
+    overscan: 8,
+  });
 
   return (
     <div className="p-4 sm:p-6 md:grid md:grid-cols-[1fr_250px] md:gap-6">
@@ -454,12 +481,12 @@ export const Gallery: React.FC = () => {
                       id="file"
                       type="file"
                       accept="image/*,video/*"
+                      multiple
                       onChange={(e) => {
-                        const file = e.target.files?.[0] || null;
+                        const files = Array.from(e.target.files || []);
                         setUploadData((prev) => ({
                           ...prev,
-                          file,
-                          mediaType: file && file.type.startsWith('video') ? 'video' : 'photo',
+                          files,
                         }));
                       }}
                       required
@@ -550,27 +577,44 @@ export const Gallery: React.FC = () => {
         </div>
       </div>
 
-      {/* Gallery List */}
+      {/* Gallery List (virtualized) */}
       <section>
           {isLoading ? (
             <Spinner label={language === 'en' ? 'Loading...' : 'ஏற்றுகிறது...'} size="lg" className="py-12" />
           ) : (
-            <div className="space-y-4">
-              {filteredItems.slice(0, visibleCount).map((item) => (
-                <TimelineMedia
-                  key={item.id}
-                  item={{ ...item, mediaUrl: displayUrls[item.id] || item.mediaUrl }}
-                  onDelete={canDelete ? () => handleDelete(item) : undefined}
-                  canDelete={canDelete}
-                />
-              ))}
-              {visibleCount < filteredItems.length && (
-                <div className="flex justify-center">
-                  <Button variant="secondary" onClick={() => setVisibleCount(v => v + 10)}>
-                    {language === 'en' ? 'Load More' : 'மேலும் ஏற்றவும்'}
-                  </Button>
-                </div>
-              )}
+            <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+              {virtualizer.getVirtualItems().map((row) => {
+                const item = filteredItems[row.index];
+                if (!item) return null;
+                const mediaArray = (item as any).media && Array.isArray((item as any).media)
+                  ? ((item as any).media as any[]).map((m: any, idx: number) => ({
+                      ...m,
+                      url: m.storageKey ? (displayUrls[`${item.id}:${idx}`] || m.url) : m.url,
+                    }))
+                  : [{ url: displayUrls[item.id] || item.mediaUrl, type: item.mediaType, alt: item.title }];
+                return (
+                  <div
+                    key={item.id}
+                    data-index={row.index}
+                    className="absolute top-0 left-0 w-full"
+                    style={{ transform: `translateY(${row.start}px)` }}
+                    ref={virtualizer.measureElement}
+                  >
+                    <TimelineMedia
+                      item={{
+                        id: item.id,
+                        title: item.title,
+                        description: item.description,
+                        uploadedBy: item.uploadedBy,
+                        uploadedAt: item.uploadedAt,
+                        media: mediaArray,
+                      } as any}
+                      onDelete={canDelete ? () => handleDelete(item) : undefined}
+                      canDelete={canDelete}
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
 

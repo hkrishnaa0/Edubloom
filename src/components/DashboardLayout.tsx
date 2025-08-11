@@ -209,6 +209,8 @@ export const DashboardLayout = () => {
                     } px-4 py-3`}
                     onClick={() => handleNavigation(item.fullPath as string, item.label)}
                     aria-label={t(item.label)}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={t(item.label)}
                   >
                     <Icon className="h-5 w-5 flex-shrink-0" />
                     <div className="flex-1 text-left">
@@ -255,6 +257,8 @@ export const DashboardLayout = () => {
                     } h-10`}
                     onClick={() => handleNavigation(item.fullPath as string, item.label)}
                     aria-label={t(item.label)}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={t(item.label)}
                   >
                     <Icon className="h-5 w-5" />
                   </Button>
@@ -305,12 +309,6 @@ export const DashboardLayout = () => {
                   placeholder={t('search')}
                   className="h-9 flex-1"
                 />
-                <IconButton>
-                  <Plus />
-                </IconButton>
-                <IconButton>
-                  <Bell />
-                </IconButton>
               </div>
             )}
 
@@ -374,6 +372,9 @@ export const DashboardLayout = () => {
                             : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                         }`}
                         onClick={() => handleNavigation(item.fullPath as string, item.label)}
+                        aria-label={t(item.label)}
+                        aria-current={isActive ? 'page' : undefined}
+                        title={t(item.label)}
                       >
                         <Icon className="h-5 w-5" />
                         <div className="flex-1 text-left">

@@ -254,7 +254,7 @@ export const Dashboard: React.FC = () => {
               </Button>
             </div>
             <div className="mt-3 space-y-4">
-              {visibleNotices.slice(0, 3).map((notice) => (
+              {visibleNotices.slice(0, 1).map((notice) => (
                 <div key={notice.id} className="relative">
                   <NoticeCard notice={notice} canModify={false} />
                   <IconButton
@@ -281,7 +281,7 @@ export const Dashboard: React.FC = () => {
               </Button>
             </CardHeader>
             <CardContent className="space-y-4">
-              {visibleNotices.slice(0, 5).map((notice) => (
+              {visibleNotices.slice(0, 1).map((notice) => (
                 <div key={notice.id} className="relative">
                   <NoticeCard notice={notice} canModify={false} />
                     <IconButton

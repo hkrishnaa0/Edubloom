@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/DashboardLayout';
-import { LoginForm } from '@/components/LoginForm';
+import AuthPortal from '@/components/AuthPortal';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { Gallery } from '@/pages/Gallery';
 import { Notices } from '@/pages/Notices';
@@ -68,7 +68,7 @@ const AppRoutes = () => {
 
   if (loading) return <SplashScreen />;
   if (!user && !BYPASS_AUTH) {
-    return <LoginForm />;
+    return <AuthPortal />;
   }
 
   if (user.role === 'teacher' && !user.institutionId) {
