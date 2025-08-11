@@ -649,33 +649,46 @@ const getGradeFromScore = (score: number): string => {
 };
 
 // Data Export/Import
-export const exportData = (type: 'students' | 'attendance' | 'grades' | 'all') => {
+export const exportData = (
+  type: 'students' | 'attendance' | 'grades' | 'all'
+) => {
   try {
-    let data: any = {};
-    
+    const exportCSV = (rows: any[], filename: string) => {
+      if (!rows || rows.length === 0) return;
+      const headers = Object.keys(rows[0]);
+      const csvRows = [
+        headers.join(','),
+        ...rows.map((row) =>
+          headers.map((h) => JSON.stringify(row[h] ?? '')).join(',')
+        ),
+      ];
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    const date = new Date().toISOString().split('T')[0];
+
     if (type === 'students' || type === 'all') {
-      data.students = getStudents();
+      exportCSV(getStudents(), `students-${date}.csv`);
     }
-    
+
     if (type === 'attendance' || type === 'all') {
-      const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
-      data.attendance = attendance ? JSON.parse(attendance) : [];
+      const attendanceRaw = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
+      const attendance = attendanceRaw ? JSON.parse(attendanceRaw) : [];
+      exportCSV(attendance, `attendance-${date}.csv`);
     }
-    
+
     if (type === 'grades' || type === 'all') {
-      data.grades = getGrades();
+      exportCSV(getGrades(), `grades-${date}.csv`);
     }
-    
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `erp-data-${type}-${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
+
     return true;
   } catch (error) {
     console.error('Error exporting data:', error);

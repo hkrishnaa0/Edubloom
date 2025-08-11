@@ -361,26 +361,38 @@ export const Students: React.FC = () => {
   const handleExport = async () => {
     setIsLoading(true);
     try {
-      const data = JSON.stringify(students, null, 2);
-      const blob = new Blob([data], { type: 'application/json' });
+      if (students.length === 0) throw new Error('No students to export');
+
+      const headers = Object.keys(students[0]);
+      const csvRows = [
+        headers.join(','),
+        ...students.map((student) =>
+          headers.map((h) => JSON.stringify((student as any)[h] ?? '')).join(',')
+        ),
+      ];
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'students.json';
+      a.download = 'students.csv';
       a.click();
       URL.revokeObjectURL(url);
-      
-        toast({
-          title: "Success",
+
+      toast({
+        title: "Success",
         description: "Students exported successfully",
-        });
-      speakText(language === 'en' ? 'Students exported successfully' : 'மாணவர்கள் வெற்றிகரமாக ஏற்றுமதி செய்யப்பட்டனர்');
+      });
+      speakText(
+        language === 'en'
+          ? 'Students exported successfully'
+          : 'மாணவர்கள் வெற்றிகரமாக ஏற்றுமதி செய்யப்பட்டனர்'
+      );
     } catch (error) {
-        toast({
-          title: "Error",
+      toast({
+        title: "Error",
         description: "Failed to export students",
-          variant: "destructive",
-        });
+        variant: "destructive",
+      });
     } finally {
       setIsLoading(false);
     }
