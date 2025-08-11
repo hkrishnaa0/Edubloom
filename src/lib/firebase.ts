@@ -1,7 +1,8 @@
 import { initializeApp } from 'firebase/app';
-import { browserLocalPersistence, getAuth, setPersistence } from 'firebase/auth';
+import { browserLocalPersistence, getAuth, indexedDBLocalPersistence, setPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getFirebaseEnvVars, validateFirebaseEnvVars } from './env';
+import { Capacitor } from '@capacitor/core';
 
 // Validate environment variables
 validateFirebaseEnvVars();
@@ -14,7 +15,8 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export default app;
 
-// Configure persistence for web app sessions
-setPersistence(auth, browserLocalPersistence).catch(() => {
+// Configure persistence for web and native app sessions
+const persistence = Capacitor.isNativePlatform() ? indexedDBLocalPersistence : browserLocalPersistence;
+setPersistence(auth, persistence).catch(() => {
   // ignore persistence failures, fallback to default
 });
