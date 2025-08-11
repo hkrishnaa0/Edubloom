@@ -248,9 +248,6 @@ export const markAttendance = async (
     // Update student attendance rate
     await updateStudentAttendanceRate(studentId);
     
-    // Update JSON file
-    await updateJsonFile();
-    
     return true;
   } catch (error) {
     console.error('Error marking attendance:', error);

@@ -1,5 +1,7 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import AuthPortal from '@/components/AuthPortal';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -65,6 +67,21 @@ const SettingsPlaceholder = () => (
 const AppRoutes = () => {
   const { user, loading } = useAuth();
   const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handler = CapApp.addListener('backButton', ({ canGoBack }) => {
+      if (canGoBack) {
+        navigate(-1);
+      } else {
+        CapApp.exitApp();
+      }
+    });
+    return () => {
+      handler.remove();
+    };
+  }, [navigate]);
 
   if (loading) return <SplashScreen />;
   if (!user && !BYPASS_AUTH) {
