@@ -3,7 +3,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useTheme } from 'next-themes'
@@ -12,7 +11,7 @@ import { updateUserProfile } from '@/lib/firestoreService'
 
 export default function Settings() {
   const { user, reloadUser } = useAuth()
-  const { t, language, setLanguage, isTTSEnabled, setIsTTSEnabled } = useLanguage()
+  const { t, language, setLanguage } = useLanguage()
   const { theme, setTheme } = useTheme()
   const [displayName, setDisplayName] = useState(user?.name || '')
   const [saving, setSaving] = useState(false)
@@ -79,13 +78,6 @@ export default function Settings() {
               <button onClick={() => setTheme('dark')} className={`px-3 py-1 rounded border ${theme==='dark'?'bg-primary text-primary-foreground':''}`}>Dark</button>
               <button onClick={() => setTheme('system')} className={`px-3 py-1 rounded border ${theme==='system'?'bg-primary text-primary-foreground':''}`}>System</button>
             </div>
-          </div>
-          <div className="p-4 border rounded-md bg-card flex items-center justify-between">
-            <div>
-              <Label>{t('toggleTextToSpeech')}</Label>
-              <p className="text-sm text-muted-foreground">TTS</p>
-            </div>
-            <Switch checked={isTTSEnabled} onCheckedChange={setIsTTSEnabled} />
           </div>
         </div>
       </section>
