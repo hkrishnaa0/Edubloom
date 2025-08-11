@@ -174,15 +174,19 @@ export const DashboardLayout = () => {
       <div className="hidden lg:flex flex-col w-64 bg-sidebar text-sidebar-foreground">
         {/* Header */}
         <div className="p-4 border-b border-sidebar-border">
-          <div className="flex items-center gap-3 flex-1">
-            <img src="/logo.png" alt="Edubloom" className="h-7 w-auto object-contain flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold">Edubloom</h1>
-                <Badge variant="secondary" className="h-5 px-2 py-0 text-[10px] leading-5">Beta</Badge>
-              </div>
-              <p className="text-sm text-sidebar-foreground/70">by GRD College</p>
-            </div>
+          <div className="flex flex-col items-center gap-1">
+            <img
+              src="/logo.png"
+              alt="Edubloom"
+              className="h-10 w-auto object-contain"
+            />
+            <Badge
+              variant="secondary"
+              className="mt-1 h-5 px-2 py-0 text-[10px] leading-5"
+            >
+              Beta
+            </Badge>
+            <p className="text-sm text-sidebar-foreground/70">by GRD SCIB</p>
           </div>
         </div>
 
@@ -294,10 +298,20 @@ export const DashboardLayout = () => {
 
             {/* Brand + Breadcrumb */}
             <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 min-w-0">
-              <div className="flex items-center gap-2 mr-2">
-                <img src="/logo.png" alt="Edubloom" className="h-6 w-auto object-contain" />
-                <span className="text-sm font-semibold">Edubloom</span>
-                <Badge variant="secondary" className="h-5 px-2 py-0 text-[10px] leading-5">Beta</Badge>
+              <div className="flex items-center mr-2">
+                <div className="flex flex-col items-center">
+                  <img
+                    src="/logo.png"
+                    alt="Edubloom"
+                    className="h-6 w-auto object-contain"
+                  />
+                  <Badge
+                    variant="secondary"
+                    className="mt-1 h-5 px-2 py-0 text-[10px] leading-5"
+                  >
+                    Beta
+                  </Badge>
+                </div>
               </div>
               <span className="text-muted-foreground">/</span>
               <span className="text-sm font-medium truncate">

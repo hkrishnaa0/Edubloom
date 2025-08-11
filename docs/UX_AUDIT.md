@@ -123,7 +123,7 @@ Scope: src/pages/*, global layout/components, auth flows, role-based navigation.
 
 ## Content & Naming
 
-- Product name: “Edubloom by GRD College” shown; confirm brand consistency across login, header, emails.
+- Product name: “Edubloom by GRD SCIB” shown; confirm brand consistency across login, header, emails.
 - Terminology: “Notices vs Updates vs Announcements” — consolidate terms in i18n to reduce cognitive load.
 
 ---
