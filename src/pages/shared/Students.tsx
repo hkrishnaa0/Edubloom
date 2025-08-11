@@ -713,59 +713,59 @@ export const Students: React.FC = () => {
 
       {/* Statistics */}
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
-        <Card className="p-3 md:p-4">
+        <Card className="p-3 md:p-4 lg:p-6">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
+            <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Total Students</CardTitle>
             <Users className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold">{stats.totalStudents}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-lg md:text-2xl lg:text-3xl font-bold">{stats.totalStudents}</div>
+            <p className="text-xs md:text-sm text-muted-foreground">
               Enrolled students
             </p>
           </CardContent>
         </Card>
 
-        <Card className="p-3 md:p-4">
+        <Card className="p-3 md:p-4 lg:p-6">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Active Students</CardTitle>
+            <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Active Students</CardTitle>
             <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-success" />
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-success">
+            <div className="text-lg md:text-2xl lg:text-3xl font-bold text-success">
               {stats.activeStudents}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs md:text-sm text-muted-foreground">
               Currently active
             </p>
           </CardContent>
         </Card>
 
-        <Card className="p-3 md:p-4">
+        <Card className="p-3 md:p-4 lg:p-6">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Avg Attendance</CardTitle>
+            <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Avg Attendance</CardTitle>
             <Clock className="h-3 w-3 md:h-4 md:w-4 text-warning" />
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-warning">
+            <div className="text-lg md:text-2xl lg:text-3xl font-bold text-warning">
               {stats.averageAttendance}%
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs md:text-sm text-muted-foreground">
               Average rate
             </p>
           </CardContent>
         </Card>
 
-        <Card className="p-3 md:p-4">
+        <Card className="p-3 md:p-4 lg:p-6">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Recent Additions</CardTitle>
+            <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Recent Additions</CardTitle>
             <GraduationCap className="h-3 w-3 md:h-4 md:w-4 text-primary" />
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-primary">
+            <div className="text-lg md:text-2xl lg:text-3xl font-bold text-primary">
               {stats.recentAdditions}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs md:text-sm text-muted-foreground">
               Last 30 days
             </p>
           </CardContent>

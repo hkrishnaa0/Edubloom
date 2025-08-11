@@ -294,67 +294,67 @@ export const Attendance: React.FC = () => {
 
         {/* Statistics Cards */}
         <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 lg:gap-4">
-          <Card className="p-2 md:p-3 lg:p-4">
+          <Card className="p-2 md:p-4 lg:p-6">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Total Students</CardTitle>
               <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-base md:text-lg lg:text-2xl font-bold">{stats.totalStudents}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-base md:text-lg lg:text-2xl xl:text-3xl font-bold">{stats.totalStudents}</div>
+              <p className="text-xs md:text-sm text-muted-foreground">
                 Enrolled students
               </p>
             </CardContent>
           </Card>
 
-          <Card className="p-2 md:p-3 lg:p-4">
+          <Card className="p-2 md:p-4 lg:p-6">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Present Today</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Present Today</CardTitle>
               <CheckCircle className="h-3 w-3 md:h-4 md:w-4 text-success" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-base md:text-lg lg:text-2xl font-bold text-success">
+              <div className="text-base md:text-lg lg:text-2xl xl:text-3xl font-bold text-success">
                 {stats.presentCount}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs md:text-sm text-muted-foreground">
                 Students present
               </p>
             </CardContent>
           </Card>
 
-          <Card className="p-2 md:p-3 lg:p-4">
+          <Card className="p-2 md:p-4 lg:p-6">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Absent Today</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Absent Today</CardTitle>
               <X className="h-3 w-3 md:h-4 md:w-4 text-destructive" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-base md:text-lg lg:text-2xl font-bold text-destructive">
+              <div className="text-base md:text-lg lg:text-2xl xl:text-3xl font-bold text-destructive">
                 {stats.absentCount}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs md:text-sm text-muted-foreground">
                 Students absent
               </p>
             </CardContent>
           </Card>
 
-          <Card className="p-2 md:p-3 lg:p-4">
+          <Card className="p-2 md:p-4 lg:p-6">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Late Today</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Late Today</CardTitle>
               <Clock className="h-3 w-3 md:h-4 md:w-4 text-warning" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-base md:text-lg lg:text-2xl font-bold text-warning">
+              <div className="text-base md:text-lg lg:text-2xl xl:text-3xl font-bold text-warning">
                 {stats.lateCount}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs md:text-sm text-muted-foreground">
                 Students late
               </p>
             </CardContent>
           </Card>
 
-          <Card className="p-2 md:p-3 lg:p-4 col-span-2 md:col-span-4">
+          <Card className="p-2 md:p-4 lg:p-6 col-span-2 md:col-span-4">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Attendance Rate</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Attendance Rate</CardTitle>
               <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-primary" />
             </CardHeader>
             <CardContent className="p-0">

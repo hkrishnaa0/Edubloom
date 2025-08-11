@@ -321,18 +321,18 @@ export const Dashboard: React.FC = () => {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 md:gap-4">
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
-            <Card key={stat.title} className="p-4">
+            <Card key={stat.title} className="p-3 md:p-4 lg:p-6">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-                <CardTitle className="text-sm font-medium">{t(stat.title)}</CardTitle>
+                <CardTitle className="text-sm lg:text-base font-medium">{t(stat.title)}</CardTitle>
                 <Icon className={`h-4 w-4 ${stat.color}`} />
               </CardHeader>
               <CardContent className="p-0">
-                <div className="text-2xl font-bold">{stat.value}</div>
-                <p className="text-xs text-muted-foreground">
+                <div className="text-xl md:text-2xl lg:text-3xl font-bold">{stat.value}</div>
+                <p className="text-xs md:text-sm text-muted-foreground">
                   {t(stat.description)}
                 </p>
               </CardContent>
@@ -354,14 +354,14 @@ export const Dashboard: React.FC = () => {
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
                 {quickActions.map((action) => {
                   const Icon = action.icon;
                   return (
                     <Button
                       key={action.path}
                       variant="outline"
-                      className="h-auto p-6 flex flex-col items-center gap-3 text-left"
+                      className="h-auto p-3 md:p-6 flex flex-row md:flex-col items-center md:items-center gap-3 text-left md:text-center"
                       onClick={() => handleCardClick(action.path, action.title)}
                     >
                       <div className={`p-2 rounded-lg ${action.color}`}>
