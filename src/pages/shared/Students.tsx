@@ -2,17 +2,24 @@ import React, { useState, useEffect } from 'react';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle
 } from '@/components/ui/card';
-import { Button, IconButton } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
+import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
@@ -72,6 +79,7 @@ export const Students: React.FC = () => {
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState('en');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -426,7 +434,7 @@ export const Students: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 p-3 md:space-y-6 md:p-6">
+    <div className="space-y-4 p-3 md:space-y-6 md:p-6 max-w-7xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
@@ -436,9 +444,76 @@ export const Students: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <Button variant="outline" onClick={handleExport} disabled={isLoading} className="text-sm w-full sm:w-auto">
-            {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-            Export
+          <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+            <SheetTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto"
+                aria-label="Filter"
+              >
+                <Filter className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Filter</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 sm:w-80">
+              <SheetHeader>
+                <SheetTitle>Filters</SheetTitle>
+              </SheetHeader>
+              <div className="mt-4 space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="search" className="text-sm">Search Students</Label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="search"
+                      placeholder="Search by name, ID, or email..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 text-sm"
+                      disabled={isLoading}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="grade-filter" className="text-sm">Grade Level</Label>
+                  <Select value={selectedGrade} onValueChange={setSelectedGrade} disabled={isLoading}>
+                    <SelectTrigger className="text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Grades</SelectItem>
+                      <SelectItem value="9">Grade 9</SelectItem>
+                      <SelectItem value="10">Grade 10</SelectItem>
+                      <SelectItem value="11">Grade 11</SelectItem>
+                      <SelectItem value="12">Grade 12</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="status-filter" className="text-sm">Status</Label>
+                  <Select value={selectedStatus} onValueChange={setSelectedStatus} disabled={isLoading}>
+                    <SelectTrigger className="text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Status</SelectItem>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
+          <Button
+            variant="outline"
+            onClick={handleExport}
+            disabled={isLoading}
+            className="w-full sm:w-auto"
+            aria-label="Export"
+          >
+            {isLoading ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Download className="w-4 h-4 sm:mr-2" />}
+            <span className="hidden sm:inline">Export</span>
           </Button>
           <label className="relative w-full sm:w-auto">
             <input
@@ -448,16 +523,25 @@ export const Students: React.FC = () => {
               className="hidden"
               disabled={isLoading}
             />
-            <Button variant="outline" className="text-sm w-full sm:w-auto" disabled={isLoading}>
-              {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
-              Import
+            <Button
+              variant="outline"
+              className="w-full sm:w-auto"
+              disabled={isLoading}
+              aria-label="Import"
+            >
+              {isLoading ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Upload className="w-4 h-4 sm:mr-2" />}
+              <span className="hidden sm:inline">Import</span>
             </Button>
           </label>
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button disabled={isLoading} className="text-sm w-full sm:w-auto">
-                {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
-                Add Student
+              <Button
+                disabled={isLoading}
+                className="w-full sm:w-auto"
+                aria-label="Add Student"
+              >
+                {isLoading ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Plus className="w-4 h-4 sm:mr-2" />}
+                <span className="hidden sm:inline">Add Student</span>
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-hidden">
@@ -628,7 +712,7 @@ export const Students: React.FC = () => {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
         <Card className="p-3 md:p-4">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
@@ -687,60 +771,6 @@ export const Students: React.FC = () => {
           </CardContent>
         </Card>
       </div>
-
-      {/* Filters */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Filters</CardTitle>
-          <CardDescription>Filter and search students</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="search" className="text-sm">Search Students</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-                  id="search"
-                  placeholder="Search by name, ID, or email..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 text-sm"
-                  disabled={isLoading}
-        />
-      </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="grade-filter" className="text-sm">Grade Level</Label>
-              <Select value={selectedGrade} onValueChange={setSelectedGrade} disabled={isLoading}>
-                <SelectTrigger className="text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Grades</SelectItem>
-                  <SelectItem value="9">Grade 9</SelectItem>
-                  <SelectItem value="10">Grade 10</SelectItem>
-                  <SelectItem value="11">Grade 11</SelectItem>
-                  <SelectItem value="12">Grade 12</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="status-filter" className="text-sm">Status</Label>
-              <Select value={selectedStatus} onValueChange={setSelectedStatus} disabled={isLoading}>
-                <SelectTrigger className="text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="inactive">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Students Table */}
       <Card>
