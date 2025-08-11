@@ -28,9 +28,9 @@ import {
   UserCheck,
   Clock,
   GraduationCap,
-  Loader2,
-  Volume2
+  Loader2
 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import { dataService } from '@/lib/dataService';
 import { getStudents as getStudentsFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs, addStudentWithParents } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
@@ -72,7 +72,6 @@ export const Students: React.FC = () => {
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState('en');
-  const [isTTSEnabled, setIsTTSEnabled] = useState(false);
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -116,13 +115,7 @@ export const Students: React.FC = () => {
     }
   };
 
-  const speakText = (text: string) => {
-    if (isTTSEnabled && 'speechSynthesis' in window) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'en' ? 'en-US' : 'ta-IN';
-      speechSynthesis.speak(utterance);
-    }
-  };
+  const speakText = (_text: string) => {};
 
   const filterStudents = () => {
     let filtered = students;
@@ -443,19 +436,6 @@ export const Students: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-            <IconButton
-              onClick={() => {
-                setIsTTSEnabled(!isTTSEnabled);
-                speakText(language === 'en' ?
-                  (isTTSEnabled ? 'Text to speech disabled' : 'Text to speech enabled') :
-                  (isTTSEnabled ? 'உரை முதல் பேச்சு முடக்கப்பட்டது' : 'உரை முதல் பேச்சு இயக்கப்பட்டது')
-                );
-              }}
-              className={isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}
-              aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
-            >
-              <Volume2 />
-            </IconButton>
           <Button variant="outline" onClick={handleExport} disabled={isLoading} className="text-sm w-full sm:w-auto">
             {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
             Export
@@ -480,7 +460,7 @@ export const Students: React.FC = () => {
                 Add Student
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-hidden">
+            <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-hidden">
               <DialogHeader>
                 <DialogTitle>Add New Student</DialogTitle>
                 <DialogDescription>
@@ -772,9 +752,7 @@ export const Students: React.FC = () => {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            </div>
+            <Spinner size="lg" className="py-12" />
           ) : (
             <div className="overflow-x-auto">
         <Table>
@@ -871,7 +849,7 @@ export const Students: React.FC = () => {
 
       {/* Edit Student Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-hidden">
+        <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-hidden">
           <DialogHeader>
             <DialogTitle>Edit Student</DialogTitle>
             <DialogDescription>

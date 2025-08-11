@@ -23,9 +23,9 @@ import {
   X,
   Search,
   Filter,
-  Loader2,
   Plus
 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import { dataService } from '@/lib/dataService';
 import { getStudents as getStudentsFs } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
@@ -379,9 +379,7 @@ export const Attendance: React.FC = () => {
         </CardHeader>
         <CardContent className="p-0 md:p-0">
           {isLoading ? (
-            <div className="flex items-center justify-center py-8 md:py-12">
-              <Loader2 className="w-6 h-6 md:w-8 md:h-8 animate-spin text-muted-foreground" />
-            </div>
+            <Spinner size="lg" className="py-8 md:py-12" />
           ) : (
             <div className="overflow-x-auto">
               <Table>

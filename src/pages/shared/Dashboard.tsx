@@ -23,6 +23,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import NoticeCard from '@/components/NoticeCard';
+import { useMobile } from '@/hooks/use-mobile';
 import type { Notice } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 
@@ -235,28 +236,27 @@ export const Dashboard: React.FC = () => {
 
   const visibleNotices = noticeList
     .filter(n => !dismissedNotices.includes(n.id));
+  const { isDesktop } = useMobile();
 
   return (
     <div className="space-y-6 p-4 md:p-6">
       {visibleNotices.length > 0 && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between py-2">
-            <CardTitle className="text-lg">{t('notices')}</CardTitle>
-            <Button
-              variant="link"
-              className="h-auto px-0 text-sm"
-              onClick={() => handleCardClick(`/${user?.role}/notices`, 'notices')}
-            >
-              {t('viewAll')}
-            </Button>
-          </CardHeader>
-          <CardContent className="flex gap-3 overflow-x-auto p-3">
-            {visibleNotices.slice(0, 8).map(notice => (
-              <div key={notice.id} className="relative">
-                <NoticeCard
-                  notice={notice}
-                  variant="mini"
-                />
+        isDesktop ? (
+          <section>
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">{t('recentNotices') || 'Recent Notices'}</h2>
+              <Button
+                variant="link"
+                className="h-auto px-0 text-sm"
+                onClick={() => handleCardClick(`/${user?.role}/notices`, 'notices')}
+              >
+                {t('viewAll')}
+              </Button>
+            </div>
+            <div className="mt-3 space-y-4">
+              {visibleNotices.slice(0, 3).map((notice) => (
+                <div key={notice.id} className="relative">
+                  <NoticeCard notice={notice} canModify={false} />
                   <IconButton
                     className="absolute -top-2 -right-2 rounded-full"
                     onClick={() => handleDismissNotice(notice.id)}
@@ -264,10 +264,38 @@ export const Dashboard: React.FC = () => {
                   >
                     <X />
                   </IconButton>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between py-2">
+              <CardTitle className="text-lg">{t('notices')}</CardTitle>
+              <Button
+                variant="link"
+                className="h-auto px-0 text-sm"
+                onClick={() => handleCardClick(`/${user?.role}/notices`, 'notices')}
+              >
+                {t('viewAll')}
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {visibleNotices.slice(0, 5).map((notice) => (
+                <div key={notice.id} className="relative">
+                  <NoticeCard notice={notice} canModify={false} />
+                    <IconButton
+                      className="absolute -top-2 -right-2 rounded-full"
+                      onClick={() => handleDismissNotice(notice.id)}
+                      aria-label={t('close')}
+                    >
+                      <X />
+                    </IconButton>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )
       )}
 
       {/* Header */}

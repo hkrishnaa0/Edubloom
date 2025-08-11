@@ -415,8 +415,10 @@ export const DashboardLayout = () => {
         )}
 
         {/* Page Content */}
-        <main role="main" className="flex-1 overflow-auto pb-20 lg:pb-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
-          <Outlet />
+        <main role="main" className="flex-1 overflow-auto pb-20 lg:pb-0">
+          <div className="container px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
+            <Outlet />
+          </div>
         </main>
         {/* Mobile Bottom Nav */}
         <MobileNavBar />

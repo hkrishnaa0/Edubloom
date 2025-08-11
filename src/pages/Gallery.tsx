@@ -14,9 +14,9 @@ import {
   Users,
   GraduationCap,
   Loader2,
-  Volume2,
   ChevronDown
 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import {
   Dialog,
   DialogContent,
@@ -82,7 +82,6 @@ export const Gallery: React.FC = () => {
   // Removed view dialog / selected item state
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState('en');
-  const [isTTSEnabled, setIsTTSEnabled] = useState(false);
   const [uploadData, setUploadData] = useState({
     title: '',
     description: '',
@@ -160,13 +159,7 @@ export const Gallery: React.FC = () => {
     setFilteredItems(filtered);
   };
 
-  const speakText = (text: string) => {
-    if (isTTSEnabled && 'speechSynthesis' in window) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'en' ? 'en-US' : 'ta-IN';
-      speechSynthesis.speak(utterance);
-    }
-  };
+  const speakText = (_text: string) => {};
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -318,8 +311,14 @@ export const Gallery: React.FC = () => {
     <div className="p-4 sm:p-6 md:grid md:grid-cols-[1fr_250px] md:gap-6">
       <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 md:gap-4">
+        <div className="flex-1">
+          <h1 className="text-2xl font-bold">{language === 'en' ? 'Media Library' : 'ஊடக காட்சி'}</h1>
+          <p className="text-muted-foreground">
+            {filteredItems.length} {language === 'en' ? 'items' : 'உருப்படிகள்'}
+          </p>
+        </div>
+        <div className="ml-auto flex items-center gap-2">
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
@@ -380,19 +379,6 @@ export const Gallery: React.FC = () => {
               </div>
             </SheetContent>
           </Sheet>
-          <IconButton
-            onClick={() => {
-              setIsTTSEnabled(!isTTSEnabled);
-              speakText(language === 'en' ?
-                (isTTSEnabled ? 'Text to speech disabled' : 'Text to speech enabled') :
-                (isTTSEnabled ? 'உரை முத்தல் பேச்சு முடக்கப்பட்டது' : 'உரை முத்தல் பேச்சு இயக்கப்பட்டது')
-              );
-            }}
-            className={isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}
-            aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முத்தல் பேச்சை மாற்று'}
-          >
-            <Volume2 />
-          </IconButton>
           {user?.role !== 'parent' && (
             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
               <DialogTrigger asChild>
@@ -419,7 +405,7 @@ export const Gallery: React.FC = () => {
                   )}
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-full w-full sm:max-w-md">
+              <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl">
                 <DialogHeader>
                   <DialogTitle>
                     {language === 'en' ? 'Upload New Media' : 'புதிய ஊடகத்தை பதிவேற்றவும்'}
@@ -564,76 +550,10 @@ export const Gallery: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-[var(--text-xl)]">{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="search">{language === 'en' ? 'Search Media' : 'ஊடகத்தைத் தேடுங்கள்'}</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="search"
-                  placeholder={language === 'en' ? 'Search by title or description...' : 'தலைப்பு அல்லது விளக்கத்தால் தேடுங்கள்...'}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                  disabled={isLoading}
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="category-filter">{language === 'en' ? 'Category' : 'வகை'}</Label>
-              <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={isLoading}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{language === 'en' ? 'All Categories' : 'அனைத்து வகைகளும்'}</SelectItem>
-                  <SelectItem value="events">{language === 'en' ? 'Events' : 'நிகழ்வுகள்'}</SelectItem>
-                  <SelectItem value="students">{language === 'en' ? 'Students' : 'மாணவர்கள்'}</SelectItem>
-                  <SelectItem value="campus">{language === 'en' ? 'Campus' : 'வளாகம்'}</SelectItem>
-                  <SelectItem value="activities">{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>{language === 'en' ? 'Quick Actions' : 'விரைவு செயல்கள்'}</Label>
-              <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setSearchTerm('');
-                    setSelectedCategory('all');
-                  }}
-                  disabled={isLoading}
-                >
-                  {language === 'en' ? 'Clear Filters' : 'வடிப்பான்களை அழிக்கவும்'}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Gallery List */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-[var(--text-xl)]">{language === 'en' ? 'Media Gallery' : 'ஊடக காட்சி'}</CardTitle>
-          <CardDescription>
-            {filteredItems.length} {language === 'en' ? 'media found' : 'ஊடகங்கள் கண்டுபிடிக்கப்பட்டன'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <section>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12 text-muted-foreground">
-              <Loader2 className="w-8 h-8 animate-spin mr-2" />
-              {language === 'en' ? 'Loading...' : 'ஏற்றுகிறது...'}
-            </div>
+            <Spinner label={language === 'en' ? 'Loading...' : 'ஏற்றுகிறது...'} size="lg" className="py-12" />
           ) : (
             <div className="space-y-4">
               {filteredItems.slice(0, visibleCount).map((item) => (
@@ -673,8 +593,7 @@ export const Gallery: React.FC = () => {
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </section>
 
       {/* View Media Dialog removed */}
       </div>

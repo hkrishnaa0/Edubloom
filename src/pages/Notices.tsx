@@ -9,7 +9,6 @@ import {
   Plus,
   Search,
   Calendar,
-
   Edit,
   Trash2,
   Bell,
@@ -17,8 +16,8 @@ import {
   Info,
   CheckCircle,
   Filter,
-  Loader2,
 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import {
   Sheet,
   SheetContent,
@@ -217,7 +216,7 @@ export const Notices: React.FC = () => {
           <h1 className="text-2xl font-bold">{t('notices')}</h1>
           <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
@@ -307,7 +306,7 @@ export const Notices: React.FC = () => {
                   <Plus className="h-6 w-6" />
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{t('createNewNotice')}</DialogTitle>
                   <DialogDescription>{t('postANewAnnouncementForTheSchoolCommunity')}</DialogDescription>
@@ -379,9 +378,7 @@ export const Notices: React.FC = () => {
       {/* Notices List */}
       <div className="space-y-6">
         {isLoading && (
-          <div className="flex items-center justify-center py-12 text-muted-foreground">
-            <Loader2 className="h-6 w-6 animate-spin mr-2" /> {t('loading')}
-          </div>
+          <Spinner label={t('loading')} size="md" className="py-12" />
         )}
         {!isLoading && filteredNotices.slice(0, visibleCount).map((notice) => (
           <TimelineNotice
@@ -431,7 +428,7 @@ export const Notices: React.FC = () => {
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
-        <DialogContent className="max-w-full w-full sm:max-w-md">
+        <DialogContent className="max-w-full w-full sm:max-w-sm md:max-w-md">
           <DialogHeader>
             <DialogTitle>{t('delete')}</DialogTitle>
             <DialogDescription>{t('areYouSure') || 'Are you sure you want to delete this notice?'}</DialogDescription>
@@ -445,7 +442,7 @@ export const Notices: React.FC = () => {
 
       {/* Edit Notice Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('editNotice')}</DialogTitle>
             <DialogDescription>{t('updateNoticeInfo')}</DialogDescription>

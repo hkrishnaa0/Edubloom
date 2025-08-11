@@ -23,24 +23,24 @@ export const StudentManagement: React.FC = () => {
     <Tabs
       value={currentTab}
       onValueChange={handleTabChange}
-      className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6"
+      className="space-y-4 sm:space-y-6"
     >
-      <TabsList className="flex w-full overflow-x-auto">
+      <TabsList className="flex w-full overflow-x-auto rounded-none bg-transparent border-b p-0 sticky top-0 z-10">
         <TabsTrigger
           value="students"
-          className="px-3 py-1 text-sm sm:px-4 sm:py-2 sm:text-base whitespace-nowrap"
+          className="px-4 py-2 text-sm sm:text-base whitespace-nowrap rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
         >
           {t('students')}
         </TabsTrigger>
         <TabsTrigger
           value="attendance"
-          className="px-3 py-1 text-sm sm:px-4 sm:py-2 sm:text-base whitespace-nowrap"
+          className="px-4 py-2 text-sm sm:text-base whitespace-nowrap rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
         >
           {t('attendance')}
         </TabsTrigger>
         <TabsTrigger
           value="reports"
-          className="px-3 py-1 text-sm sm:px-4 sm:py-2 sm:text-base whitespace-nowrap"
+          className="px-4 py-2 text-sm sm:text-base whitespace-nowrap rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
         >
           {t('reports')}
         </TabsTrigger>
