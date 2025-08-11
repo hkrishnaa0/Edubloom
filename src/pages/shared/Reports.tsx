@@ -233,10 +233,10 @@ export const Reports: React.FC = () => {
         </Dialog>
       </div>
 
-      {/* Filters */}
+      {/* Sort */}
       <Card>
         <CardHeader>
-          <CardTitle>Report Filters</CardTitle>
+          <CardTitle>Report Sort</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">
@@ -276,8 +276,8 @@ export const Reports: React.FC = () => {
             <div className="space-y-2">
               <Label>Quick Actions</Label>
               <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   size="sm"
                   onClick={() => {
                     setDateRange({
@@ -287,7 +287,7 @@ export const Reports: React.FC = () => {
                     setSelectedGrade('all');
                   }}
                 >
-                  Reset Filters
+                  Reset Sort
                 </Button>
               </div>
             </div>
