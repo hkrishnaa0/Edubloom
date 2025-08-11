@@ -230,12 +230,12 @@ export const Attendance: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters and Statistics */}
+      {/* Sort and Statistics */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 md:gap-4">
         <Card className="lg:col-span-1">
           <CardHeader className="pb-2 md:pb-3">
-            <CardTitle className="text-sm md:text-base">Filters</CardTitle>
-            <CardDescription className="text-xs md:text-sm">Filter attendance records</CardDescription>
+            <CardTitle className="text-sm md:text-base">Sort</CardTitle>
+            <CardDescription className="text-xs md:text-sm">Sort attendance records</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 md:space-y-4">
             <div className="space-y-1 md:space-y-2">
@@ -288,7 +288,7 @@ export const Attendance: React.FC = () => {
               disabled={isLoading}
               className="w-full text-xs h-8 md:h-9"
             >
-              Clear Filters
+              Clear Sort
             </Button>
           </CardContent>
         </Card>

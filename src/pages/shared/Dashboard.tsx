@@ -325,7 +325,7 @@ export const Dashboard: React.FC = () => {
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
-            <Card key={stat.title} className="p-3 md:p-4 lg:p-6">
+            <Card key={stat.title} className="p-3 md:p-4 lg:p-4">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
                 <CardTitle className="text-sm lg:text-base font-medium">{t(stat.title)}</CardTitle>
                 <Icon className={`h-4 w-4 ${stat.color}`} />
@@ -361,15 +361,15 @@ export const Dashboard: React.FC = () => {
                     <Button
                       key={action.path}
                       variant="outline"
-                      className="h-auto p-3 md:p-6 flex flex-row md:flex-col items-center md:items-center gap-3 text-left md:text-center"
+                      className="h-auto p-3 md:p-4 flex flex-col items-center gap-3 text-center"
                       onClick={() => handleCardClick(action.path, action.title)}
                     >
                       <div className={`p-2 rounded-lg ${action.color}`}>
                         <Icon className="h-5 w-5" />
                       </div>
                       <div className="flex-1">
-                        <h3 className="font-medium text-base">{t(action.title)}</h3>
-                        <p className="text-sm text-muted-foreground mt-1">
+                        <h3 className="font-medium text-sm md:text-base">{t(action.title)}</h3>
+                        <p className="hidden md:block text-sm text-muted-foreground mt-1">
                           {t(action.description)}
                         </p>
                       </div>
@@ -404,10 +404,10 @@ export const Dashboard: React.FC = () => {
                         <GraduationCap className="h-4 w-4 text-primary" />
                       </div>
                       <div className="flex-1">
-                        <p className="font-medium text-sm">{`${student.firstName} ${student.lastName}`}</p>
-                        <p className="text-xs text-muted-foreground">{t('grade')} {student.grade}</p>
+                        <p className="font-medium text-base">{`${student.firstName} ${student.lastName}`}</p>
+                        <p className="text-sm text-muted-foreground">{t('grade')} {student.grade}</p>
                       </div>
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge variant="secondary" className="text-sm">
                         {student.isActive ? t('active') : t('inactive')}
                       </Badge>
                     </div>
