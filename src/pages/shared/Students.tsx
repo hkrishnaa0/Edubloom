@@ -41,6 +41,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { dataService } from '@/lib/dataService';
 import { getStudents as getStudentsFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs, addStudentWithParents } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
 
 interface Student {
@@ -69,6 +70,7 @@ interface Student {
 
 export const Students: React.FC = () => {
   const { user } = useAuth();
+  const { t, language, speakText } = useLanguage();
   const [students, setStudents] = useState<Student[]>([]);
   const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -78,7 +80,6 @@ export const Students: React.FC = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [language, setLanguage] = useState('en');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -123,7 +124,6 @@ export const Students: React.FC = () => {
     }
   };
 
-  const speakText = (_text: string) => {};
 
   const filterStudents = () => {
     let filtered = students;
@@ -450,35 +450,35 @@ export const Students: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold">Students</h1>
+          <h1 className="text-xl md:text-2xl font-bold">{t('students')}</h1>
           <p className="text-sm md:text-base text-muted-foreground">
-            Manage student records and information
+            {t('manageStudents')}
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <div className="flex flex-row flex-wrap gap-2 w-full sm:w-auto">
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
               <Button
                 variant="outline"
                 className="w-full sm:w-auto"
-                aria-label="Filter"
+                aria-label={t('filter')}
               >
                 <Filter className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">Filter</span>
+                <span className="hidden sm:inline">{t('filter')}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
               <SheetHeader>
-                <SheetTitle>Filters</SheetTitle>
+                <SheetTitle>{t('filters')}</SheetTitle>
               </SheetHeader>
               <div className="mt-4 space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="search" className="text-sm">Search Students</Label>
+                  <Label htmlFor="search" className="text-sm">{t('searchStudents')}</Label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="search"
-                      placeholder="Search by name, ID, or email..."
+                      placeholder={t('searchStudentsPlaceholder')}
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="pl-10 text-sm"
@@ -487,13 +487,13 @@ export const Students: React.FC = () => {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="grade-filter" className="text-sm">Grade Level</Label>
+                  <Label htmlFor="grade-filter" className="text-sm">{t('gradeLevel')}</Label>
                   <Select value={selectedGrade} onValueChange={setSelectedGrade} disabled={isLoading}>
                     <SelectTrigger className="text-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Grades</SelectItem>
+                      <SelectItem value="all">{t('allGrades')}</SelectItem>
                       <SelectItem value="9">Grade 9</SelectItem>
                       <SelectItem value="10">Grade 10</SelectItem>
                       <SelectItem value="11">Grade 11</SelectItem>
@@ -502,15 +502,15 @@ export const Students: React.FC = () => {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="status-filter" className="text-sm">Status</Label>
+                  <Label htmlFor="status-filter" className="text-sm">{t('status')}</Label>
                   <Select value={selectedStatus} onValueChange={setSelectedStatus} disabled={isLoading}>
                     <SelectTrigger className="text-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Status</SelectItem>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="all">{t('allStatus')}</SelectItem>
+                      <SelectItem value="active">{t('active')}</SelectItem>
+                      <SelectItem value="inactive">{t('inactive')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -522,10 +522,10 @@ export const Students: React.FC = () => {
             onClick={handleExport}
             disabled={isLoading}
             className="w-full sm:w-auto"
-            aria-label="Export"
+            aria-label={t('export')}
           >
             {isLoading ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Download className="w-4 h-4 sm:mr-2" />}
-            <span className="hidden sm:inline">Export</span>
+            <span className="hidden sm:inline">{t('export')}</span>
           </Button>
           <label className="relative w-full sm:w-auto">
             <input
@@ -539,10 +539,10 @@ export const Students: React.FC = () => {
               variant="outline"
               className="w-full sm:w-auto"
               disabled={isLoading}
-              aria-label="Import"
+              aria-label={t('import')}
             >
               {isLoading ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Upload className="w-4 h-4 sm:mr-2" />}
-              <span className="hidden sm:inline">Import</span>
+              <span className="hidden sm:inline">{t('import')}</span>
             </Button>
           </label>
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
@@ -550,17 +550,17 @@ export const Students: React.FC = () => {
               <Button
                 disabled={isLoading}
                 className="w-full sm:w-auto"
-                aria-label="Add Student"
+                aria-label={t('addStudent')}
               >
                 {isLoading ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Plus className="w-4 h-4 sm:mr-2" />}
-                <span className="hidden sm:inline">Add Student</span>
+                <span className="hidden sm:inline">{t('addStudent')}</span>
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-hidden">
               <DialogHeader>
-                <DialogTitle>Add New Student</DialogTitle>
+                <DialogTitle>{t('addStudent')}</DialogTitle>
                 <DialogDescription>
-                  Enter the student's information below.
+                  {t('registerNewStudent')}
                 </DialogDescription>
               </DialogHeader>
               <div className="max-h-[70vh] overflow-y-auto">
