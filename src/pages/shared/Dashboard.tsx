@@ -253,17 +253,10 @@ export const Dashboard: React.FC = () => {
                 {t('viewAll')}
               </Button>
             </div>
-            <div className="mt-3 space-y-4">
+            <div className="mt-3">
               {visibleNotices.slice(0, 1).map((notice) => (
                 <div key={notice.id} className="relative">
                   <NoticeCard notice={notice} canModify={false} />
-                  <IconButton
-                    className="absolute -top-4 -right-4 rounded-full z-10"
-                    onClick={() => handleDismissNotice(notice.id)}
-                    aria-label={t('close')}
-                  >
-                    <X />
-                  </IconButton>
                 </div>
               ))}
             </div>
@@ -280,17 +273,10 @@ export const Dashboard: React.FC = () => {
                 {t('viewAll')}
               </Button>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="p-4">
               {visibleNotices.slice(0, 1).map((notice) => (
-                <div key={notice.id} className="relative">
+                <div key={notice.id}>
                   <NoticeCard notice={notice} canModify={false} />
-                    <IconButton
-                      className="absolute -top-4 -right-4 rounded-full z-10"
-                      onClick={() => handleDismissNotice(notice.id)}
-                      aria-label={t('close')}
-                    >
-                      <X />
-                    </IconButton>
                 </div>
               ))}
             </CardContent>
@@ -325,14 +311,14 @@ export const Dashboard: React.FC = () => {
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
-            <Card key={stat.title} className="p-3 md:p-4 lg:p-4">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-                <CardTitle className="text-sm lg:text-base font-medium">{t(stat.title)}</CardTitle>
-                <Icon className={`h-4 w-4 ${stat.color}`} />
+            <Card key={stat.title} className="p-1 md:p-1.5">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-0 m-0">
+                <CardTitle className="text-base font-medium">{t(stat.title)}</CardTitle>
+                <Icon className={`h-5 w-5 ${stat.color}`} />
               </CardHeader>
-              <CardContent className="p-0">
-                <div className="text-xl md:text-2xl lg:text-3xl font-bold">{stat.value}</div>
-                <p className="text-xs md:text-sm text-muted-foreground">
+              <CardContent className="p-0 mt-0.5">
+                <div className="text-3xl font-bold">{stat.value}</div>
+                <p className="text-sm text-muted-foreground">
                   {t(stat.description)}
                 </p>
               </CardContent>
@@ -361,15 +347,15 @@ export const Dashboard: React.FC = () => {
                     <Button
                       key={action.path}
                       variant="outline"
-                      className="h-auto p-3 md:p-4 flex flex-col items-center gap-3 text-center"
+                      className="h-auto p-1 flex flex-col items-center gap-0 text-center"
                       onClick={() => handleCardClick(action.path, action.title)}
                     >
-                      <div className={`p-2 rounded-lg ${action.color}`}>
+                      <div className={`p-1 rounded-lg ${action.color}`}>
                         <Icon className="h-5 w-5" />
                       </div>
                       <div className="flex-1">
-                        <h3 className="font-medium text-sm md:text-base">{t(action.title)}</h3>
-                        <p className="hidden md:block text-sm text-muted-foreground mt-1">
+                        <h3 className="font-medium text-sm">{t(action.title)}</h3>
+                        <p className="hidden md:block text-xs text-muted-foreground mt-0">
                           {t(action.description)}
                         </p>
                       </div>
@@ -383,7 +369,7 @@ export const Dashboard: React.FC = () => {
       )}
 
       {/* Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
         {/* Only abs-admin/teacher/institute see registrations */}
         {(user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute') && (
           <Card>
@@ -399,12 +385,12 @@ export const Dashboard: React.FC = () => {
               ) : (
                 <div className="space-y-3">
                   {studentList.slice(0, 5).map((student) => (
-                    <div key={student.id} className="flex items-center gap-3 p-3 rounded-lg border">
-                      <div className="bg-primary/10 p-2 rounded-full">
+                    <div key={student.id} className="flex items-center gap-1 p-1 rounded-lg border text-sm">
+                      <div className="bg-primary/10 p-1 rounded-full">
                         <GraduationCap className="h-4 w-4 text-primary" />
                       </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-base">{`${student.firstName} ${student.lastName}`}</p>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-base truncate">{`${student.firstName} ${student.lastName}`}</p>
                         <p className="text-sm text-muted-foreground">{t('grade')} {student.grade}</p>
                       </div>
                       <Badge variant="secondary" className="text-sm">
@@ -434,7 +420,7 @@ export const Dashboard: React.FC = () => {
                   .filter(e => new Date(e.date) >= new Date())
                   .slice(0, 5)
                   .map((event) => (
-                    <div key={event.id} className="flex items-center gap-3 p-3 rounded-lg border">
+                    <div key={event.id} className="flex items-center gap-2 p-2 rounded-lg border text-sm">
                       <div className="bg-warning/10 p-2 rounded-full">
                         <Calendar className="h-4 w-4 text-warning" />
                       </div>

@@ -63,12 +63,18 @@ import { formatDate } from '@/lib/utils';
     mediaUrl: string;
     storageKey?: string;
     mediaType: 'photo' | 'video';
-  category: 'events' | 'students' | 'campus' | 'activities';
-  uploadedBy: string;
-  uploadedAt: string;
-  tags: string[];
-  isGlobal?: boolean;
-}
+    category: 'events' | 'students' | 'campus' | 'activities';
+    uploadedBy: string;
+    uploadedAt: string;
+    tags: string[];
+    isGlobal?: boolean;
+    media?: Array<{
+      url: string;
+      type: 'photo' | 'video';
+      storageKey?: string;
+      alt?: string;
+    }>;
+  }
 
 export const Gallery: React.FC = () => {
   const { user } = useAuth();
@@ -118,17 +124,21 @@ export const Gallery: React.FC = () => {
   async function resolveSignedUrls(items: GalleryItem[]) {
     const tasks: Promise<[string, string]>[] = [];
     for (const it of items) {
-      if (Array.isArray(it.media) && it.media.length) {
+      if (it.media && Array.isArray(it.media) && it.media.length) {
         it.media.forEach((m, idx) => {
           if (m.storageKey) {
             tasks.push(
-              getSignedUrl(m.storageKey).then((url) => [`${it.id}:${idx}`, url]).catch(() => [`${it.id}:${idx}`, m.url])
+              getSignedUrl(m.storageKey)
+                .then((url) => [`${it.id}:${idx}`, url] as [string, string])
+                .catch(() => [`${it.id}:${idx}`, m.url] as [string, string])
             );
           }
         });
       } else if (it.storageKey) {
         tasks.push(
-          getSignedUrl(it.storageKey).then((url) => [it.id, url]).catch(() => [it.id, it.mediaUrl || ''])
+          getSignedUrl(it.storageKey)
+            .then((url) => [it.id, url] as [string, string])
+            .catch(() => [it.id, it.mediaUrl || ''] as [string, string])
         );
       }
     }
@@ -190,16 +200,18 @@ export const Gallery: React.FC = () => {
       }));
       const first = uploadedAssets[0];
       const newItem: GalleryItem = {
+        id: '', // This will be set by the addGalleryFs function
         title: uploadData.title,
         description: uploadData.description,
-        mediaUrl: first?.url,
+        mediaUrl: first?.url || '',
         storageKey: first?.storageKey,
-        mediaType: first?.type,
+        mediaType: first?.type || 'photo',
         media: uploadedAssets,
         category: uploadData.category,
         uploadedBy: user?.name || 'Unknown',
         uploadedAt: new Date().toISOString(),
-        isGlobal: user?.role === 'abs-admin' ? uploadData.isGlobal : false,
+        tags: uploadData.tags ? uploadData.tags.split(',').map(tag => tag.trim()) : [],
+        isGlobal: uploadData.isGlobal,
       };
       await addGalleryFs(
         newItem,
@@ -248,7 +260,7 @@ export const Gallery: React.FC = () => {
           detail = 'Network issue. Please retry.';
           break;
         default:
-          detail = error?.message || '';
+          detail = error instanceof Error ? error.message : (language === 'en' ? 'Failed to upload media' : 'ஊடகத்தை பதிவேற்ற முடியவில்லை');
       }
       const baseDesc = language === 'en' ? 'Failed to upload media' : 'ஊடகத்தை பதிவேற்ற முடியவில்லை';
       const extra = [code, detail].filter(Boolean).join(' — ');
@@ -644,85 +656,7 @@ export const Gallery: React.FC = () => {
           )}
         </section>
 
-      {/* View Media Dialog removed */}
       </div>
-
-      <aside className="hidden md:block">
-        <Collapsible defaultOpen>
-          <CollapsibleTrigger asChild>
-            <Button variant="outline" className="w-full justify-between">
-              {language === 'en' ? 'Statistics' : 'புள்ளிவிபரங்கள்'}
-              <ChevronDown className="h-4 w-4" />
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-4 space-y-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Total Media' : 'மொத்த ஊடகம்'}</CardTitle>
-                <ImageIcon className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-[var(--text-2xl)] font-bold">{galleryItems.length}</div>
-                <p className="text-[var(--text-xs)] text-muted-foreground">
-                  {language === 'en' ? 'Uploaded media' : 'பதிவேற்றப்பட்ட ஊடகம்'}
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Events' : 'நிகழ்வுகள்'}</CardTitle>
-                <Calendar className="h-4 w-4 text-primary" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-[var(--text-2xl)] font-bold text-primary">
-                  {galleryItems.filter(item => item.category === 'events').length}
-                </div>
-                <p className="text-[var(--text-xs)] text-muted-foreground">
-                  {language === 'en' ? 'Event media' : 'நிகழ்வு ஊடகம்'}
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</CardTitle>
-                <Users className="h-4 w-4 text-success" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-[var(--text-2xl)] font-bold text-success">
-                  {galleryItems.filter(item => item.category === 'activities').length}
-                </div>
-                <p className="text-[var(--text-xs)] text-muted-foreground">
-                  {language === 'en' ? 'Activity media' : 'செயல்பாட்டு ஊடகம்'}
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-[var(--text-sm)] font-medium">{language === 'en' ? 'This Month' : 'இந்த மாதம்'}</CardTitle>
-                <GraduationCap className="h-4 w-4 text-warning" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-[var(--text-2xl)] font-bold text-warning">
-                  {galleryItems.filter(item => {
-                    const uploadDate = new Date(item.uploadedAt);
-                    const thisMonth = new Date();
-                    return (
-                      uploadDate.getMonth() === thisMonth.getMonth() &&
-                      uploadDate.getFullYear() === thisMonth.getFullYear()
-                    );
-                  }).length}
-                </div>
-                <p className="text-[var(--text-xs)] text-muted-foreground">
-                  {language === 'en' ? 'New uploads' : 'புதிய பதிவேற்றங்கள்'}
-                </p>
-              </CardContent>
-            </Card>
-          </CollapsibleContent>
-        </Collapsible>
-      </aside>
     </div>
   );
 };

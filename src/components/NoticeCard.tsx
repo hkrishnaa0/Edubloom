@@ -62,10 +62,10 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
 }) => {
   if (variant === 'mini') {
     return (
-      <div className="min-w-[200px] w-[200px] sm:min-w-[240px] sm:w-[240px] md:min-w-[280px] md:w-[280px] p-3 sm:p-4 border rounded-md hover:shadow-sm transition-shadow bg-background">
-        <div className="flex items-start justify-between gap-3">
+      <div className="min-w-[200px] w-[200px] sm:min-w-[220px] sm:w-[220px] md:min-w-[240px] md:w-[240px] p-2 sm:p-3 border rounded-md hover:shadow-sm transition-shadow bg-background flex flex-col h-auto">
+        <div className="flex items-start justify-between gap-3 flex-grow">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 mb-1">
+            <div className="flex items-center gap-1.5 mb-0.5">
               <Badge className={`${getPriorityColor(notice.priority)} flex items-center`}>
                 {getPriorityIcon(notice.priority)}
                 <span className="ml-1 capitalize">{formatLabel(notice.priority)}</span>
@@ -108,7 +108,7 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
             )}
           </div>
         </div>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap mt-2">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap mt-1.5 pt-1.5 border-t border-border">
           <span className="flex items-center gap-1">
             <Calendar className="w-4 h-4" /> {formatDate(notice.createdAt)}
           </span>
@@ -118,15 +118,15 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
   }
 
   return (
-    <div className="flex gap-4">
+    <div className="flex gap-4 w-full">
       <div className="flex flex-col items-center">
         <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getPriorityColor(notice.priority)}`}>
           {getPriorityIcon(notice.priority)}
         </div>
         <div className="flex-1 w-px bg-border mt-2"></div>
       </div>
-      <div className="flex-1 pb-4 md:pb-6 min-w-0 relative">
-        <div className="absolute top-2 right-2 flex items-center gap-2">
+      <div className="flex-1 pb-3 min-w-0 relative bg-card rounded-lg p-3 border">
+        <div className="absolute top-2 right-2 flex items-center gap-1">
           <IconButton
             variant="ghost"
             size="icon"
@@ -161,13 +161,13 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
             </DropdownMenu>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground mb-2">
           <span className="flex items-center gap-1">
             <Calendar className="w-4 h-4" /> {formatDate(notice.createdAt)}
           </span>
         </div>
-        <h3 className="text-lg font-semibold mt-1 break-words">{notice.title}</h3>
-        <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap break-words">
+        <h3 className="text-base font-semibold mb-1 line-clamp-1 break-words">{notice.title}</h3>
+        <p className="text-xs text-muted-foreground whitespace-pre-wrap break-words line-clamp-2">
           {notice.content}
         </p>
         {notice.mediaUrl && (
