@@ -258,7 +258,7 @@ export const Dashboard: React.FC = () => {
                 <div key={notice.id} className="relative">
                   <NoticeCard notice={notice} canModify={false} />
                   <IconButton
-                    className="absolute -top-2 -right-2 rounded-full"
+                    className="absolute -top-4 -right-4 rounded-full z-10"
                     onClick={() => handleDismissNotice(notice.id)}
                     aria-label={t('close')}
                   >
@@ -285,7 +285,7 @@ export const Dashboard: React.FC = () => {
                 <div key={notice.id} className="relative">
                   <NoticeCard notice={notice} canModify={false} />
                     <IconButton
-                      className="absolute -top-2 -right-2 rounded-full"
+                      className="absolute -top-4 -right-4 rounded-full z-10"
                       onClick={() => handleDismissNotice(notice.id)}
                       aria-label={t('close')}
                     >
