@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
+import {
   BarChart3,
   Download,
   Calendar,
@@ -17,7 +17,8 @@ import {
   AlertTriangle,
   FileText,
   Filter,
-  Search
+  Search,
+  Loader2,
 } from 'lucide-react';
 import { 
   Dialog,
@@ -48,6 +49,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { dataService } from '@/lib/dataService';
 import { getStudents as getStudentsFs } from '@/lib/firestoreService';
 import { toast } from '@/hooks/use-toast';
+import { Spinner } from '@/components/ui/spinner';
 
 interface ReportData {
   students: any[];
@@ -71,6 +73,7 @@ interface ReportData {
 export const Reports: React.FC = () => {
   const { user } = useAuth();
   const [reportData, setReportData] = useState<ReportData | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedReport, setSelectedReport] = useState('overview');
   const [dateRange, setDateRange] = useState({
     startDate: new Date(new Date().getFullYear(), 0, 1).toISOString().split('T')[0],
@@ -79,67 +82,78 @@ export const Reports: React.FC = () => {
   const [selectedGrade, setSelectedGrade] = useState('all');
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [exportType, setExportType] = useState<'students' | 'attendance' | 'grades' | 'all'>('all');
+  const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
     loadReportData();
   }, [dateRange, selectedGrade, user]);
 
   const loadReportData = async () => {
-    const students = await getStudentsFs(user?.institutionId);
-    const attendance = dataService.getAttendanceReport(dateRange.startDate, dateRange.endDate, user?.institutionId);
-    const grades = dataService.getGrades();
-    
-    // Calculate analytics
-    const totalStudents = students.length;
-    const averageAttendance = attendance.length > 0 
-      ? attendance.reduce((sum: number, record: any) => sum + record.attendanceRate, 0) / attendance.length 
-      : 0;
-    
-    const averageGrade = grades.length > 0 
-      ? grades.reduce((sum: number, grade: any) => sum + grade.score, 0) / grades.length 
-      : 0;
-    
-    const attendanceTrend = averageAttendance > 85 ? 'up' : averageAttendance < 75 ? 'down' : 'stable';
-    const gradeTrend = averageGrade > 80 ? 'up' : averageGrade < 70 ? 'down' : 'stable';
-    
-    const medical = students
-      .map((s: any) => ({
-        studentId: s.id,
-        studentName: `${s.firstName} ${s.lastName}`,
-        conditions: s.medicalHistory?.conditions || [],
-        medications: s.medicalHistory?.medications || [],
-      }))
-      .filter((m: any) => m.conditions.length > 0 || m.medications.length > 0);
+    setLoading(true);
+    try {
+      const students = await getStudentsFs(user?.institutionId);
+      const attendance = dataService.getAttendanceReport(dateRange.startDate, dateRange.endDate, user?.institutionId);
+      const grades = dataService.getGrades();
 
-    setReportData({
-      students,
-      attendance,
-      grades,
-      analytics: {
-        totalStudents,
-        averageAttendance,
-        averageGrade,
-        attendanceTrend,
-        gradeTrend
-      },
-      medical,
-    });
+      // Calculate analytics
+      const totalStudents = students.length;
+      const averageAttendance = attendance.length > 0
+        ? attendance.reduce((sum: number, record: any) => sum + record.attendanceRate, 0) / attendance.length
+        : 0;
+
+      const averageGrade = grades.length > 0
+        ? grades.reduce((sum: number, grade: any) => sum + grade.score, 0) / grades.length
+        : 0;
+
+      const attendanceTrend = averageAttendance > 85 ? 'up' : averageAttendance < 75 ? 'down' : 'stable';
+      const gradeTrend = averageGrade > 80 ? 'up' : averageGrade < 70 ? 'down' : 'stable';
+
+      const medical = students
+        .map((s: any) => ({
+          studentId: s.id,
+          studentName: `${s.firstName} ${s.lastName}`,
+          conditions: s.medicalHistory?.conditions || [],
+          medications: s.medicalHistory?.medications || [],
+        }))
+        .filter((m: any) => m.conditions.length > 0 || m.medications.length > 0);
+
+      setReportData({
+        students,
+        attendance,
+        grades,
+        analytics: {
+          totalStudents,
+          averageAttendance,
+          averageGrade,
+          attendanceTrend,
+          gradeTrend
+        },
+        medical,
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleExport = () => {
-    const success = dataService.exportData(exportType);
-    if (success) {
-      toast({
-        title: "Success",
-        description: "Data exported successfully",
-      });
-      setIsExportOpen(false);
-    } else {
-      toast({
-        title: "Error",
-        description: "Failed to export data",
-        variant: "destructive",
-      });
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      const success = dataService.exportData(exportType);
+      if (success) {
+        toast({
+          title: "Success",
+          description: "Data exported successfully",
+        });
+        setIsExportOpen(false);
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to export data",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -169,16 +183,10 @@ export const Reports: React.FC = () => {
     return 'text-destructive';
   };
 
-  if (!reportData) {
+  if (loading) {
     return (
-      <div className="space-y-6 p-3 md:p-6">
-        <div className="text-center py-12">
-          <div className="text-muted-foreground">
-            <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
-            <h3 className="text-lg font-medium mb-2">Loading Reports</h3>
-            <p className="text-sm">Please wait while we generate your reports...</p>
-          </div>
-        </div>
+      <div className="p-3 md:p-6">
+        <Spinner label="Loading reports..." size="lg" className="py-24" />
       </div>
     );
   }
@@ -222,10 +230,11 @@ export const Reports: React.FC = () => {
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsExportOpen(false)}>
+              <Button variant="outline" onClick={() => setIsExportOpen(false)} disabled={isExporting}>
                 Cancel
               </Button>
-              <Button onClick={handleExport}>
+              <Button onClick={handleExport} disabled={isExporting}>
+                {isExporting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Export
               </Button>
             </DialogFooter>

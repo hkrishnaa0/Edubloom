@@ -102,12 +102,17 @@ export const Gallery: React.FC = () => {
   }, [galleryItems, searchTerm, selectedCategory]);
 
   const loadGalleryItems = async () => {
-    const list = await getGalleryFs(user?.institutionId);
-    const items = (list as unknown as GalleryItem[]).sort(
-      (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
-    );
-    setGalleryItems(items);
-    resolveSignedUrls(items).catch(() => {});
+    setIsLoading(true);
+    try {
+      const list = await getGalleryFs(user?.institutionId);
+      const items = (list as unknown as GalleryItem[]).sort(
+        (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
+      );
+      setGalleryItems(items);
+      await resolveSignedUrls(items).catch(() => {});
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   async function resolveSignedUrls(items: GalleryItem[]) {
