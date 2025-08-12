@@ -2,6 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { fetchNotices, fetchStudentsByInstitution } from '@/services/firestore';
 import type { Notice, StudentBio } from '@/types';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 
 export default function Dashboard() {
   const { profile } = useAuth();
@@ -35,40 +42,60 @@ export default function Dashboard() {
 
   return (
     <div className="grid cols-3">
-      <div className="card" style={{ gridColumn: 'span 3' }}>
-        <h1 style={{ margin: 0 }}>{title}</h1>
-        <p className="subtitle">Overview and quick links tailored to your role.</p>
-      </div>
+      <Card style={{ gridColumn: 'span 3' }}>
+        <CardHeader className="p-4">
+          <CardTitle className="text-lg">{title}</CardTitle>
+          <CardDescription>Overview and quick links tailored to your role.</CardDescription>
+        </CardHeader>
+      </Card>
 
-      {(profile?.role === 'admin') && (
-        <div className="card">
-          <h3>Institutions</h3>
-          <p>Manage approvals and monitor usage.</p>
-          <a className="btn" href="/admin/institutions">Go to Institutions</a>
-        </div>
+      {profile?.role === 'admin' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Institutions</CardTitle>
+            <CardDescription>Manage approvals and monitor usage.</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <a className="btn" href="/admin/institutions">Go to Institutions</a>
+          </CardContent>
+        </Card>
       )}
 
       {(profile?.role === 'institute' || profile?.role === 'teacher') && (
-        <div className="card">
-          <h3>Students</h3>
-          <div className="subtitle">{students.length} total</div>
-          <a className="btn" href="/students">Manage Students</a>
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Students</CardTitle>
+            <CardDescription>{students.length} total</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <a className="btn" href="/students">Manage Students</a>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="card" style={{ gridColumn: 'span 2' }}>
-        <h3>Recent Notices</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {notices.map((n) => (
-            <div key={n.id} className="card" style={{ padding: 12 }}>
-              <div style={{ fontWeight: 600 }}>{n.title}</div>
-              <div className="subtitle" style={{ fontSize: 13 }}>{new Date(n.createdAt).toLocaleString()}</div>
-              <p style={{ marginTop: 8 }}>{n.body}</p>
-            </div>
-          ))}
-          {notices.length === 0 && <div className="subtitle">No recent notices</div>}
-        </div>
-      </div>
+      <Card style={{ gridColumn: 'span 2' }}>
+        <CardHeader>
+          <CardTitle className="text-base">Recent Notices</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col gap-2">
+            {notices.map((n) => (
+              <Card key={n.id}>
+                <CardHeader className="p-3">
+                  <CardTitle className="text-sm">{n.title}</CardTitle>
+                  <CardDescription className="text-xs">
+                    {new Date(n.createdAt).toLocaleString()}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-3 pt-0">
+                  <p className="mt-1 text-sm">{n.body}</p>
+                </CardContent>
+              </Card>
+            ))}
+            {notices.length === 0 && <div className="subtitle">No recent notices</div>}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
