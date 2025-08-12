@@ -125,8 +125,8 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
         </div>
         <div className="flex-1 w-px bg-border mt-2"></div>
       </div>
-      <div className="flex-1 pb-8 min-w-0 relative">
-        <div className="absolute top-0 right-0 flex items-center gap-2">
+      <div className="flex-1 pb-4 md:pb-6 min-w-0 relative">
+        <div className="absolute top-2 right-2 flex items-center gap-2">
           <IconButton
             variant="ghost"
             size="icon"
