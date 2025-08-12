@@ -6,9 +6,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Trash2, Calendar, MoreVertical, Image as ImageIcon, Video, Loader2 } from 'lucide-react';
+import { Trash2, Calendar, MoreVertical, Image as ImageIcon, Video, Loader2, Volume2 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
+import { speak } from '@/lib/tts';
 
 export interface TimelineMediaAsset {
   url: string
@@ -54,25 +55,34 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
   return (
     <article className="p-3 sm:p-4 border rounded-lg bg-card relative">
       <div className="flex-1 relative min-w-0">
-        {(canDelete && onDelete) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <IconButton
-                variant="ghost"
-                size="icon"
-                aria-label="More options"
-                className="absolute top-0 right-0"
-              >
-                <MoreVertical className="h-4 w-4" />
-              </IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={onDelete}>
-                <Trash2 className="w-4 h-4 mr-2" /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        <div className="absolute top-0 right-0 flex items-center gap-2">
+          <IconButton
+            variant="ghost"
+            size="icon"
+            aria-label="Play media description"
+            onClick={() => speak(`${item.title}. ${item.description}`)}
+          >
+            <Volume2 className="h-4 w-4" />
+          </IconButton>
+          {(canDelete && onDelete) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <IconButton
+                  variant="ghost"
+                  size="icon"
+                  aria-label="More options"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </IconButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={onDelete}>
+                  <Trash2 className="w-4 h-4 mr-2" /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="flex items-center gap-1">
             <Calendar className="w-4 h-4" /> {formatDate(item.uploadedAt)}
