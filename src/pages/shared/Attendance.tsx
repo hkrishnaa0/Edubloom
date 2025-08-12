@@ -23,10 +23,12 @@ import {
   X,
   Search,
   Filter,
-  Loader2,
-  Plus
+  Plus,
+  Loader2
 } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import { dataService } from '@/lib/dataService';
+import { getStudents as getStudentsFs } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
@@ -55,12 +57,12 @@ export const Attendance: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, [selectedDate, selectedGrade]);
+  }, [selectedDate, selectedGrade, user]);
 
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const allStudents = dataService.getStudents();
+      const allStudents = await getStudentsFs(user?.institutionId);
       let filteredStudents = allStudents;
 
       if (selectedGrade !== 'all') {
@@ -70,7 +72,7 @@ export const Attendance: React.FC = () => {
       setStudents(filteredStudents);
 
       // Load existing attendance records for the selected date
-      const existingRecords = dataService.getAttendanceByDate(selectedDate);
+      const existingRecords = dataService.getAttendanceByDate(selectedDate, user?.institutionId);
       setAttendanceRecords(existingRecords);
     } catch (error) {
       console.error('Error loading attendance data:', error);
@@ -93,7 +95,8 @@ export const Attendance: React.FC = () => {
         selectedStudent.id,
         selectedDate,
         attendanceStatus,
-        notes
+        notes,
+        user?.institutionId
       );
 
       if (success) {
@@ -227,12 +230,12 @@ export const Attendance: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters and Statistics */}
+      {/* Sort and Statistics */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 md:gap-4">
         <Card className="lg:col-span-1">
           <CardHeader className="pb-2 md:pb-3">
-            <CardTitle className="text-sm md:text-base">Filters</CardTitle>
-            <CardDescription className="text-xs md:text-sm">Filter attendance records</CardDescription>
+            <CardTitle className="text-sm md:text-base">Sort</CardTitle>
+            <CardDescription className="text-xs md:text-sm">Sort attendance records</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 md:space-y-4">
             <div className="space-y-1 md:space-y-2">
@@ -285,74 +288,74 @@ export const Attendance: React.FC = () => {
               disabled={isLoading}
               className="w-full text-xs h-8 md:h-9"
             >
-              Clear Filters
+              Clear Sort
             </Button>
           </CardContent>
         </Card>
 
         {/* Statistics Cards */}
         <div className="lg:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 lg:gap-4">
-          <Card className="p-2 md:p-3 lg:p-4">
+          <Card className="p-2 md:p-4 lg:p-6">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Total Students</CardTitle>
               <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-base md:text-lg lg:text-2xl font-bold">{stats.totalStudents}</div>
-              <p className="text-xs text-muted-foreground">
+              <div className="text-base md:text-lg lg:text-2xl xl:text-3xl font-bold">{stats.totalStudents}</div>
+              <p className="text-xs md:text-sm text-muted-foreground">
                 Enrolled students
               </p>
             </CardContent>
           </Card>
 
-          <Card className="p-2 md:p-3 lg:p-4">
+          <Card className="p-2 md:p-4 lg:p-6">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Present Today</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Present Today</CardTitle>
               <CheckCircle className="h-3 w-3 md:h-4 md:w-4 text-success" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-base md:text-lg lg:text-2xl font-bold text-success">
+              <div className="text-base md:text-lg lg:text-2xl xl:text-3xl font-bold text-success">
                 {stats.presentCount}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs md:text-sm text-muted-foreground">
                 Students present
               </p>
             </CardContent>
           </Card>
 
-          <Card className="p-2 md:p-3 lg:p-4">
+          <Card className="p-2 md:p-4 lg:p-6">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Absent Today</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Absent Today</CardTitle>
               <X className="h-3 w-3 md:h-4 md:w-4 text-destructive" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-base md:text-lg lg:text-2xl font-bold text-destructive">
+              <div className="text-base md:text-lg lg:text-2xl xl:text-3xl font-bold text-destructive">
                 {stats.absentCount}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs md:text-sm text-muted-foreground">
                 Students absent
               </p>
             </CardContent>
           </Card>
 
-          <Card className="p-2 md:p-3 lg:p-4">
+          <Card className="p-2 md:p-4 lg:p-6">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Late Today</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Late Today</CardTitle>
               <Clock className="h-3 w-3 md:h-4 md:w-4 text-warning" />
             </CardHeader>
             <CardContent className="p-0">
-              <div className="text-base md:text-lg lg:text-2xl font-bold text-warning">
+              <div className="text-base md:text-lg lg:text-2xl xl:text-3xl font-bold text-warning">
                 {stats.lateCount}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs md:text-sm text-muted-foreground">
                 Students late
               </p>
             </CardContent>
           </Card>
 
-          <Card className="p-2 md:p-3 lg:p-4 col-span-2 md:col-span-4">
+          <Card className="p-2 md:p-4 lg:p-6 col-span-2 md:col-span-4">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 md:pb-2 p-0">
-              <CardTitle className="text-xs md:text-sm font-medium">Attendance Rate</CardTitle>
+              <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Attendance Rate</CardTitle>
               <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-primary" />
             </CardHeader>
             <CardContent className="p-0">
@@ -377,9 +380,7 @@ export const Attendance: React.FC = () => {
         </CardHeader>
         <CardContent className="p-0 md:p-0">
           {isLoading ? (
-            <div className="flex items-center justify-center py-8 md:py-12">
-              <Loader2 className="w-6 h-6 md:w-8 md:h-8 animate-spin text-muted-foreground" />
-            </div>
+            <Spinner size="lg" className="py-8 md:py-12" />
           ) : (
             <div className="overflow-x-auto">
               <Table>

@@ -25,14 +25,19 @@ const translations = {
     // Navigation
     'dashboard': 'Dashboard',
     'students': 'Students',
+    'teachers': 'Teachers',
     'attendance': 'Attendance',
     'lessonPlans': 'Lesson Plans',
     'reports': 'Reports',
     'gallery': 'Gallery',
     'notices': 'Notices',
-    'calendar': 'Calendar',
+    'updates': 'Updates',
+    'institutions': 'Institutions',
+    'events': 'Events',
     'settings': 'Settings',
     'profile': 'Profile',
+    'account': 'Account',
+    'child': 'Child',
     
     // Common actions
     'add': 'Add',
@@ -47,6 +52,13 @@ const translations = {
     'import': 'Import',
     'download': 'Download',
     'upload': 'Upload',
+    'viewAll': 'View All',
+    'areYouSure': 'Are you sure?',
+    'loginAs': 'Login As',
+    'studentId': 'Student ID',
+    'mobileNumber': 'Mobile Number',
+    'selectRole': 'Select role',
+    'forgotPassword': 'Forgot password?',
     
     // Status
     'active': 'Active',
@@ -58,6 +70,8 @@ const translations = {
     
     // User roles
     'admin': 'Administrator',
+    'abs-admin': 'Abs. Admin',
+    'institute': 'Institute',
     'teacher': 'Teacher',
     'student': 'Student',
     'parent': 'Parent',
@@ -74,13 +88,17 @@ const translations = {
     'recentActivity': 'Recent Activity',
     'overview': 'Overview and statistics',
     'manageStudents': 'Manage student records',
+    'manageTeachers': 'Manage teacher records',
     'trackAttendance': 'Track attendance',
     'createLessons': 'Create and manage lessons',
     'viewAnalytics': 'Analytics and reports',
     'photoGallery': 'Photo gallery',
-    'announcements': 'Announcements and notices',
+    'announcements': 'Notices',
     'eventsSchedule': 'Events and schedules',
     'systemPreferences': 'System preferences',
+    'announcementsAndEvents': 'Announcements and events',
+    'profileAndSettings': 'Profile and settings',
+    'manageInstitutions': 'Manage institutions',
     
     // Actions
     'addStudent': 'Add Student',
@@ -91,7 +109,15 @@ const translations = {
     'recordDailyAttendance': 'Record daily attendance',
     'postAnnouncements': 'Post announcements',
     'analyticsAndInsights': 'Analytics and insights',
-    
+
+    // Student management
+    'searchStudents': 'Search Students',
+    'searchStudentsPlaceholder': 'Search by name, ID, or email...',
+    'gradeLevel': 'Grade Level',
+    'allGrades': 'All Grades',
+    'status': 'Status',
+    'allStatus': 'All Status',
+
     // Messages
     'loggedOut': 'Logged Out',
     'logoutSuccess': 'You have been successfully logged out.',
@@ -107,10 +133,39 @@ const translations = {
     'toggleSidebar': 'Toggle sidebar',
     'toggleMobileMenu': 'Toggle mobile menu',
     'toggleTextToSpeech': 'Toggle text to speech',
+
+    // Teacher management
+    'pendingApprovals': 'Pending Approvals',
     
     // User menu
     'myAccount': 'My Account',
     'signOut': 'Sign Out',
+    'pageNotFoundMessage': 'Oops! Page not found',
+    'returnHome': 'Return to Home',
+    'filters': 'Filters',
+    'targetRoles': 'Target Roles',
+
+    // Notices page specific
+    'noticesAndAnnouncements': 'Notices & Announcements',
+    'stayUpdatedWithSchoolAnnouncements': 'Stay updated with school announcements',
+    'createNewNotice': 'Create New Notice',
+    'postANewAnnouncementForTheSchoolCommunity': 'Post a new announcement for the school community',
+    'enterNoticeTitle': 'Enter notice title',
+    'enterNoticeContent': 'Enter notice content',
+    'selectCategory': 'Select category',
+    'enterTagsComma': 'Enter tags separated by commas',
+    'searchNotices': 'Search Notices',
+    'searchNoticesPlaceholder': 'Search by title, content, or tags...',
+    'noNoticesFound': 'No notices found',
+    'tryAdjustingYourSearchOrFilters': 'Try adjusting your search or filters',
+    'noNoticesHaveBeenPostedYet': 'No notices have been posted yet',
+    'editNotice': 'Edit Notice',
+    'updateNoticeInfo': 'Update notice information',
+    'updateNotice': 'Update Notice',
+    'fillInRequiredFields': 'Please fill in all required fields',
+    'noticeCreatedSuccessfully': 'Notice created successfully',
+    'noticeUpdatedSuccessfully': 'Notice updated successfully',
+    'noticeDeletedSuccessfully': 'Notice deleted successfully',
     
     // Statistics
     'enrolledStudents': 'Enrolled students',
@@ -125,6 +180,7 @@ const translations = {
     
     // Loading states
     'loading': 'Loading...',
+    'loadMore': 'Load More',
     'noData': 'No data available',
     'error': 'Error occurred',
     
@@ -145,6 +201,7 @@ const translations = {
     // Validation messages
     'required': 'This field is required',
     'invalidEmail': 'Please enter a valid email address',
+    'invalidCredentials': 'Invalid email or password',
     'passwordMismatch': 'Passwords do not match',
     'minLength': 'Must be at least {min} characters',
     'maxLength': 'Must be no more than {max} characters',
@@ -153,14 +210,19 @@ const translations = {
     // Navigation
     'dashboard': 'டாஷ்போர்டு',
     'students': 'மாணவர்கள்',
+    'teachers': 'ஆசிரியர்கள்',
     'attendance': 'வருகை',
     'lessonPlans': 'பாட திட்டங்கள்',
     'reports': 'அறிக்கைகள்',
     'gallery': 'படக்காட்சி',
     'notices': 'அறிவிப்புகள்',
-    'calendar': 'நாட்காட்டி',
+    'updates': 'புதுப்பிப்புகள்',
+    'institutions': 'நிறுவனங்கள்',
+    'events': 'நிகழ்வுகள்',
     'settings': 'அமைப்புகள்',
     'profile': 'சுயவிவரம்',
+    'account': 'கணக்கு',
+    'child': 'குழந்தை',
     
     // Common actions
     'add': 'சேர்',
@@ -175,6 +237,13 @@ const translations = {
     'import': 'இறக்குமதி',
     'download': 'பதிவிறக்கு',
     'upload': 'பதிவேற்று',
+    'viewAll': 'அனைத்தையும் காண்க',
+    'areYouSure': 'உறுதியா?',
+    'loginAs': 'உள்நுழைக',
+    'studentId': 'மாணவர் ஐடி',
+    'mobileNumber': 'கைபேசி எண்',
+    'selectRole': 'பங்கைத் தேர்ந்தெடு',
+    'forgotPassword': 'கடவுச்சொல்லை மறந்துவிட்டீர்களா?',
     
     // Status
     'active': 'செயலில்',
@@ -186,6 +255,8 @@ const translations = {
     
     // User roles
     'admin': 'நிர்வாகி',
+    'abs-admin': 'Abs. Admin',
+    'institute': 'நிறுவனம்',
     'teacher': 'ஆசிரியர்',
     'student': 'மாணவர்',
     'parent': 'பெற்றோர்',
@@ -202,13 +273,17 @@ const translations = {
     'recentActivity': 'சமீபத்திய செயல்பாடு',
     'overview': 'கண்ணோட்டம் மற்றும் புள்ளிவிவரங்கள்',
     'manageStudents': 'மாணவர் பதிவுகளை நிர்வகிக்கவும்',
+    'manageTeachers': 'ஆசிரியர் பதிவுகளை நிர்வகிக்கவும்',
+    'manageInstitutions': 'நிறுவனங்களை நிர்வகிக்கவும்',
     'trackAttendance': 'வருகையை கண்காணிக்கவும்',
     'createLessons': 'பாடங்களை உருவாக்கி நிர்வகிக்கவும்',
     'viewAnalytics': 'பகுப்பாய்வு மற்றும் அறிக்கைகள்',
     'photoGallery': 'புகைப்பட காட்சி',
-    'announcements': 'அறிவிப்புகள் மற்றும் அறிக்கைகள்',
+    'announcements': 'அறிவிப்புகள்',
     'eventsSchedule': 'நிகழ்வுகள் மற்றும் அட்டவணைகள்',
-    'systemPreferences': 'சிஸ்டம் விருப்பங்கள்',
+    'systemPreferences': 'அமைப்பு விருப்பங்கள்',
+    'announcementsAndEvents': 'அறிவிப்புகள் மற்றும் நிகழ்வுகள்',
+    'profileAndSettings': 'சுயவிவரமும் அமைப்புகளும்',
     
     // Actions
     'addStudent': 'மாணவரை சேர்',
@@ -219,7 +294,15 @@ const translations = {
     'recordDailyAttendance': 'தினசரி வருகையை பதிவு செய்',
     'postAnnouncements': 'அறிவிப்புகளை வெளியிடு',
     'analyticsAndInsights': 'பகுப்பாய்வு மற்றும் நுண்ணறிவுகள்',
-    
+
+    // Student management
+    'searchStudents': 'மாணவர்களைத் தேடுங்கள்',
+    'searchStudentsPlaceholder': 'பெயர், அடையாள எண் அல்லது மின்னஞ்சல் மூலம் தேடுங்கள்...',
+    'gradeLevel': 'தர நிலை',
+    'allGrades': 'அனைத்து தரங்களும்',
+    'status': 'நிலை',
+    'allStatus': 'அனைத்து நிலைகள்',
+
     // Messages
     'loggedOut': 'வெளியேறியது',
     'logoutSuccess': 'நீங்கள் வெற்றிகரமாக வெளியேறியுள்ளீர்கள்.',
@@ -235,10 +318,39 @@ const translations = {
     'toggleSidebar': 'பக்கப்பட்டையை மாற்று',
     'toggleMobileMenu': 'மொபைல் மெனுவை மாற்று',
     'toggleTextToSpeech': 'உரை முதல் பேச்சை மாற்று',
+
+    // Teacher management
+    'pendingApprovals': 'நிலுவையில் உள்ள அனுமதிகள்',
     
     // User menu
     'myAccount': 'என் கணக்கு',
     'signOut': 'வெளியேறு',
+    'pageNotFoundMessage': 'அச்ச்! பக்கம் கிடைக்கவில்லை',
+    'returnHome': 'முகப்புக்குச் செல்லவும்',
+    'filters': 'வடிப்பான்கள்',
+    'targetRoles': 'இலக்கு பங்குகள்',
+
+    // Notices page specific (fallbacks in Tamil for now)
+    'noticesAndAnnouncements': 'அறிவிப்புகள்',
+    'stayUpdatedWithSchoolAnnouncements': 'பள்ளி அறிவிப்புகளைத் தொடர்ந்து பின்பற்றவும்',
+    'createNewNotice': 'புதிய அறிவிப்பை உருவாக்கு',
+    'postANewAnnouncementForTheSchoolCommunity': 'பள்ளி சமூகத்திற்கான புதிய அறிவிப்பை இடுகையிடுங்கள்',
+    'enterNoticeTitle': 'அறிவிப்பு தலைப்பை உள்ளிடு',
+    'enterNoticeContent': 'அறிவிப்பு உள்ளடக்கத்தை உள்ளிடு',
+    'selectCategory': 'வகையைத் தேர்ந்தெடு',
+    'enterTagsComma': 'கமாவால் பிரித்து குறிச்சொற்களை உள்ளிடு',
+    'searchNotices': 'அறிவிப்புகளைத் தேடுங்கள்',
+    'searchNoticesPlaceholder': 'தலைப்பு, உள்ளடக்கம் அல்லது குறிச்சொற்கள் மூலம் தேடு...',
+    'noNoticesFound': 'அறிவிப்புகள் எதுவும் கிடைக்கவில்லை',
+    'tryAdjustingYourSearchOrFilters': 'தேடல்/வடிப்பான்களை மாற்றிப் பாருங்கள்',
+    'noNoticesHaveBeenPostedYet': 'இன்னும் அறிவிப்புகள் இடப்படவில்லை',
+    'editNotice': 'அறிவிப்பை திருத்து',
+    'updateNoticeInfo': 'அறிவிப்பு தகவலை புதுப்பிக்கவும்',
+    'updateNotice': 'அறிவிப்பை புதுப்பிக்கவும்',
+    'fillInRequiredFields': 'தேவையான புலங்களை நிரப்பவும்',
+    'noticeCreatedSuccessfully': 'அறிவிப்பு வெற்றிகரமாக உருவாக்கப்பட்டது',
+    'noticeUpdatedSuccessfully': 'அறிவிப்பு வெற்றிகரமாக புதுப்பிக்கப்பட்டது',
+    'noticeDeletedSuccessfully': 'அறிவிப்பு வெற்றிகரமாக நீக்கப்பட்டது',
     
     // Statistics
     'enrolledStudents': 'பதிவு செய்யப்பட்ட மாணவர்கள்',
@@ -253,6 +365,7 @@ const translations = {
     
     // Loading states
     'loading': 'ஏற்றுகிறது...',
+    'loadMore': 'மேலும் ஏற்றவும்',
     'noData': 'தரவு எதுவும் இல்லை',
     'error': 'பிழை ஏற்பட்டது',
     
@@ -273,6 +386,7 @@ const translations = {
     // Validation messages
     'required': 'இந்த புலம் தேவை',
     'invalidEmail': 'சரியான மின்னஞ்சல் முகவரியை உள்ளிடவும்',
+    'invalidCredentials': 'தவறான மின்னஞ்சல் அல்லது கடவுச்சொல்',
     'passwordMismatch': 'கடவுச்சொற்கள் பொருந்தவில்லை',
     'minLength': 'குறைந்தது {min} எழுத்துக்கள் இருக்க வேண்டும்',
     'maxLength': '{max} எழுத்துக்களுக்கு மேல் இருக்கக்கூடாது',
@@ -296,6 +410,10 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setIsTTSEnabled(savedTTS === 'true');
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const setLanguage = (lang: string) => {
     setLanguageState(lang);

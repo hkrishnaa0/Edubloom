@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const NotFound = () => {
   const location = useLocation();
@@ -11,13 +12,14 @@ const NotFound = () => {
     );
   }, [location.pathname]);
 
+  const { t } = useLanguage();
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">404</h1>
-        <p className="text-xl text-gray-600 mb-4">Oops! Page not found</p>
-        <a href="/" className="text-blue-500 hover:text-blue-700 underline">
-          Return to Home
+    <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-md">
+      <div className="text-center space-y-md">
+        <h1 className="text-display font-bold">404</h1>
+        <p className="text-h2 text-muted-foreground">{t('pageNotFoundMessage')}</p>
+        <a href="/" className="text-secondary hover:opacity-90 underline text-body-lg">
+          {t('returnHome')}
         </a>
       </div>
     </div>

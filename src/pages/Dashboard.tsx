@@ -1,359 +1,75 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Card, CardContent, CardDescription, CardHeader, CardTitle
-} from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import {
-  Users,
-  UserCheck,
-  BookOpen,
-  BarChart3,
-  TrendingUp,
-  Calendar,
-  Clock,
-  GraduationCap,
-  Loader2,
-  Plus,
-  FileText,
-  Image
-} from 'lucide-react';
-import { dataService } from '@/lib/dataService';
-import { useAuth } from '@/contexts/AuthContext';
-import { useLanguage } from '@/contexts/LanguageContext';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { fetchNotices, fetchStudentsByInstitution } from '@/services/firestore';
+import type { Notice, StudentBio } from '@/types';
 
-export const Dashboard: React.FC = () => {
-  const { user } = useAuth();
-  const { t, speakText } = useLanguage();
-  const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(true);
-  const [stats, setStats] = useState({
-    totalStudents: 0,
-    activeStudents: 0,
-    averageAttendance: 0,
-    totalEvents: 0,
-    upcomingEvents: 0,
-    recentNotices: 0,
-  });
+export default function Dashboard() {
+  const { profile } = useAuth();
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const [students, setStudents] = useState<StudentBio[]>([]);
 
   useEffect(() => {
-    loadDashboardData();
-  }, []);
-
-  const loadDashboardData = async () => {
-    setIsLoading(true);
-    try {
-      const students = dataService.getStudents();
-      const events = dataService.getEvents();
-      const notices = dataService.getNotices();
-
-      const activeStudents = students.filter(s => s.isActive).length;
-      const averageAttendance = students.length > 0 
-        ? Math.round(students.reduce((sum, s) => sum + s.attendanceRate, 0) / students.length)
-        : 0;
-
-      const upcomingEvents = events.filter(e => {
-        const eventDate = new Date(e.date);
-        const today = new Date();
-        return eventDate >= today;
-      }).length;
-
-      const recentNotices = notices.filter(n => {
-        const noticeDate = new Date(n.createdAt);
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-        return noticeDate > thirtyDaysAgo;
-      }).length;
-
-      setStats({
-        totalStudents: students.length,
-        activeStudents,
-        averageAttendance,
-        totalEvents: events.length,
-        upcomingEvents,
-        recentNotices,
-      });
-    } catch (error) {
-      console.error('Error loading dashboard data:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleCardClick = (path: string, label: string) => {
-    navigate(path);
-    speakText(`${t('navigatingTo')} ${t(label)}`);
-  };
-
-  // Role-based quick actions
-  let quickActions = [];
-  if (user?.role === 'admin' || user?.role === 'teacher') {
-    quickActions.push(
-      {
-        title: 'addStudent',
-        description: 'registerNewStudent',
-        icon: Users,
-        path: '/students',
-        color: 'bg-primary text-primary-foreground',
-      },
-      {
-        title: 'markAttendance',
-        description: 'recordDailyAttendance',
-        icon: UserCheck,
-        path: '/attendance',
-        color: 'bg-success text-success-foreground',
-      },
-      {
-        title: 'createNotice',
-        description: 'postAnnouncements',
-        icon: FileText,
-        path: '/notices',
-        color: 'bg-warning text-warning-foreground',
+    async function load() {
+      if (!profile) return;
+      if (profile.role !== 'parent') {
+        if (profile.institutionId) {
+          setStudents(await fetchStudentsByInstitution(profile.institutionId));
+        }
       }
-    );
-  }
-  if (user?.role === 'admin') {
-    quickActions.push({
-      title: 'viewReports',
-      description: 'analyticsAndInsights',
-      icon: BarChart3,
-      path: '/reports',
-      color: 'bg-secondary text-secondary-foreground',
-    });
-  }
+      if (profile.institutionId) {
+        setNotices(await fetchNotices(profile.institutionId, 5));
+      }
+    }
+    load();
+  }, [profile]);
 
-  // Role-based stat cards
-  let statCards = [];
-  if (user?.role === 'admin' || user?.role === 'teacher') {
-    statCards = [
-      {
-        title: 'totalStudents',
-        value: stats.totalStudents,
-        icon: Users,
-        description: 'enrolledStudents',
-        color: 'text-muted-foreground'
-      },
-      {
-        title: 'activeStudents',
-        value: stats.activeStudents,
-        icon: UserCheck,
-        description: 'currentlyActive',
-        color: 'text-success'
-      },
-      {
-        title: 'averageAttendance',
-        value: `${stats.averageAttendance}%`,
-        icon: TrendingUp,
-        description: 'overallRate',
-        color: 'text-primary'
-      },
-      {
-        title: 'totalEvents',
-        value: stats.totalEvents,
-        icon: Calendar,
-        description: 'scheduledEvents',
-        color: 'text-warning'
-      },
-      {
-        title: 'upcomingEvents',
-        value: stats.upcomingEvents,
-        icon: Clock,
-        description: 'nextEvents',
-        color: 'text-info'
-      },
-      {
-        title: 'recentNotices',
-        value: stats.recentNotices,
-        icon: BookOpen,
-        description: 'last30Days',
-        color: 'text-secondary'
-      },
-    ];
-  } else if (user?.role === 'student' || user?.role === 'parent') {
-    statCards = [
-      {
-        title: 'averageAttendance',
-        value: `${stats.averageAttendance}%`,
-        icon: TrendingUp,
-        description: 'yourAttendance',
-        color: 'text-primary'
-      },
-      {
-        title: 'upcomingEvents',
-        value: stats.upcomingEvents,
-        icon: Clock,
-        description: 'nextEvents',
-        color: 'text-info'
-      },
-      {
-        title: 'recentNotices',
-        value: stats.recentNotices,
-        icon: BookOpen,
-        description: 'last30Days',
-        color: 'text-secondary'
-      },
-    ];
-  }
+  const title = useMemo(() => {
+    switch (profile?.role) {
+      case 'admin': return 'Admin Dashboard';
+      case 'institute': return 'Institute Dashboard';
+      case 'teacher': return 'Teacher Dashboard';
+      case 'parent': return 'Parent Dashboard';
+      default: return 'Welcome';
+    }
+  }, [profile?.role]);
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{t('dashboard')}</h1>
-          <p className="text-muted-foreground">
-            {t('welcomeBack')}, {user?.name}! {t('overview')}
-          </p>
+    <div className="grid cols-3">
+      <div className="card" style={{ gridColumn: 'span 3' }}>
+        <h1 style={{ margin: 0 }}>{title}</h1>
+        <p className="subtitle">Overview and quick links tailored to your role.</p>
+      </div>
+
+      {(profile?.role === 'admin') && (
+        <div className="card">
+          <h3>Institutions</h3>
+          <p>Manage approvals and monitor usage.</p>
+          <a className="btn" href="/admin/institutions">Go to Institutions</a>
         </div>
-        {/* Only admin/teacher can add students */}
-        {(user?.role === 'admin' || user?.role === 'teacher') && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2"
-            onClick={() => handleCardClick('/students', 'addStudent')}
-          >
-            <Plus className="h-4 w-4" />
-            {t('addStudent')}
-          </Button>
-        )}
-      </div>
-
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        {statCards.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <Card key={stat.title} className="p-4">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-                <CardTitle className="text-sm font-medium">{t(stat.title)}</CardTitle>
-                <Icon className={`h-4 w-4 ${stat.color}`} />
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="text-2xl font-bold">{stat.value}</div>
-                <p className="text-xs text-muted-foreground">
-                  {t(stat.description)}
-                </p>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Quick Actions */}
-      {quickActions.length > 0 && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">{t('quickActions')}</CardTitle>
-            <CardDescription>{t('commonTasks')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {quickActions.map((action) => {
-                  const Icon = action.icon;
-                  return (
-                    <Button
-                      key={action.path}
-                      variant="outline"
-                      className="h-auto p-6 flex flex-col items-center gap-3 text-left"
-                      onClick={() => handleCardClick(action.path, action.title)}
-                    >
-                      <div className={`p-2 rounded-lg ${action.color}`}>
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="font-medium text-base">{t(action.title)}</h3>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {t(action.description)}
-                        </p>
-                      </div>
-                    </Button>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
       )}
 
-      {/* Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Only admin/teacher see registrations */}
-        {(user?.role === 'admin' || user?.role === 'teacher') && (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg">{t('latestRegistrations')}</CardTitle>
-              <CardDescription>{t('recentActivity')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {dataService.getStudents().slice(0, 5).map((student) => (
-                    <div key={student.id} className="flex items-center gap-3 p-3 rounded-lg border">
-                      <div className="bg-primary/10 p-2 rounded-full">
-                        <GraduationCap className="h-4 w-4 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-sm">{`${student.firstName} ${student.lastName}`}</p>
-                        <p className="text-xs text-muted-foreground">{t('grade')} {student.grade}</p>
-                      </div>
-                      <Badge variant="secondary" className="text-xs">
-                        {student.isActive ? t('active') : t('inactive')}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
+      {(profile?.role === 'institute' || profile?.role === 'teacher') && (
+        <div className="card">
+          <h3>Students</h3>
+          <div className="subtitle">{students.length} total</div>
+          <a className="btn" href="/students">Manage Students</a>
+        </div>
+      )}
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">{t('nextScheduledEvents')}</CardTitle>
-            <CardDescription>{t('recentActivity')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {dataService.getEvents()
-                  .filter(e => new Date(e.date) >= new Date())
-                  .slice(0, 5)
-                  .map((event) => (
-                    <div key={event.id} className="flex items-center gap-3 p-3 rounded-lg border">
-                      <div className="bg-warning/10 p-2 rounded-full">
-                        <Calendar className="h-4 w-4 text-warning" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-sm">{event.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(event.date).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="text-xs">
-                        {event.type}
-                      </Badge>
-                    </div>
-                  ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      <div className="card" style={{ gridColumn: 'span 2' }}>
+        <h3>Recent Notices</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {notices.map((n) => (
+            <div key={n.id} className="card" style={{ padding: 12 }}>
+              <div style={{ fontWeight: 600 }}>{n.title}</div>
+              <div className="subtitle" style={{ fontSize: 13 }}>{new Date(n.createdAt).toLocaleString()}</div>
+              <p style={{ marginTop: 8 }}>{n.body}</p>
+            </div>
+          ))}
+          {notices.length === 0 && <div className="subtitle">No recent notices</div>}
+        </div>
       </div>
     </div>
   );
-};
+}
+

@@ -1,63 +1,178 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { DashboardLayout } from '@/components/DashboardLayout';
-import { LoginForm } from '@/components/LoginForm';
-import { Dashboard } from '@/pages/Dashboard';
-import { Students } from '@/pages/Students';
-import { Attendance } from '@/pages/Attendance';
-import { LessonPlans } from '@/pages/LessonPlans';
+import AuthPortal from '@/components/AuthPortal';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { Gallery } from '@/pages/Gallery';
 import { Notices } from '@/pages/Notices';
-import { Calendar } from '@/pages/Calendar';
-import { Reports } from '@/pages/Reports';
+import MyAttendance from '@/pages/MyAttendance';
 import NotFound from './pages/NotFound';
+import { routes } from '@/routes';
+import SplashScreen from '@/components/SplashScreen';
 import { useAuth } from '@/contexts/AuthContext';
+import { Dashboard as AdminDashboard } from '@/pages/admin/Dashboard';
+import { Students as AdminStudents } from '@/pages/admin/Students';
+import { LessonPlans as AdminLessonPlans } from '@/pages/admin/LessonPlans';
+import { Events as AdminEvents } from '@/pages/admin/Events';
+import InstitutionsList from '@/pages/admin/Institutions/List';
+import InstitutionsCreate from '@/pages/admin/Institutions/Create';
+import InstitutionsEdit from '@/pages/admin/Institutions/Edit';
+import { Dashboard as TeacherDashboard } from '@/pages/teacher/Dashboard';
+import { Students as TeacherStudents } from '@/pages/teacher/Students';
+import { LessonPlans as TeacherLessonPlans } from '@/pages/teacher/LessonPlans';
+import { Events as TeacherEvents } from '@/pages/teacher/Events';
+import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
+import { Events as ParentEvents } from '@/pages/parent/Events';
+import { JoinInstitution } from '@/pages/JoinInstitution';
+import InstituteTeachers from '@/pages/institute/Teachers';
+import { Dashboard as InstituteDashboard } from '@/pages/institute/Dashboard';
+import InstituteSettings from '@/pages/institute/Settings';
+import { Events as SharedEvents } from '@/pages/shared/Events';
+import PendingApproval from '@/pages/PendingApproval';
+import DevRoleSwitcher from '@/components/DevRoleSwitcher';
+import Settings from '@/pages/Settings';
+
+const ProfilePlaceholder = () => (
+  <div className="space-y-6">
+    <div className="flex justify-between items-center">
+      <div>
+        <h1 className="text-2xl font-bold">Profile</h1>
+        <p className="text-muted-foreground">Manage your profile settings</p>
+      </div>
+    </div>
+    <div className="text-center py-12">
+      <h3 className="text-lg font-medium mb-2">Profile Coming Soon</h3>
+      <p className="text-muted-foreground">This feature is under development</p>
+    </div>
+  </div>
+);
+
+const SettingsPlaceholder = () => (
+  <div className="space-y-6">
+    <div className="flex justify-between items-center">
+      <div>
+        <h1 className="text-2xl font-bold">Settings</h1>
+        <p className="text-muted-foreground">Configure your preferences</p>
+      </div>
+    </div>
+    <div className="text-center py-12">
+      <h3 className="text-lg font-medium mb-2">Settings Coming Soon</h3>
+      <p className="text-muted-foreground">This feature is under development</p>
+    </div>
+  </div>
+);
 
 const AppRoutes = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
+  const navigate = useNavigate();
 
-  if (!user) {
-    return <LoginForm />;
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handler = CapApp.addListener('backButton', ({ canGoBack }) => {
+      if (canGoBack) {
+        navigate(-1);
+      } else {
+        CapApp.exitApp();
+      }
+    });
+    return () => {
+      handler.remove();
+    };
+  }, [navigate]);
+
+  if (loading) return <SplashScreen />;
+  if (!user && !BYPASS_AUTH) {
+    return <AuthPortal />;
+  }
+
+  if (user.role === 'teacher' && !user.institutionId) {
+    return <JoinInstitution />;
+  }
+
+  if (user.role === 'institute' && user.status === 'pending') {
+    return <PendingApproval />;
   }
 
   return (
     <Routes>
-      <Route path="/" element={<DashboardLayout />}>
-        <Route index element={<Navigate to="/dashboard" replace />} />
-        <Route path="dashboard" element={<Dashboard />} />
-        <Route path="students" element={<Students />} />
-        <Route path="attendance" element={<Attendance />} />
-        <Route path="lesson-plans" element={<LessonPlans />} />
+      <Route path="/" element={<Navigate to={routes[user.role].dashboard} replace />} />
+
+      <Route
+        path="/admin/*"
+        element={<ProtectedRoute roles={['abs-admin']}><DashboardLayout /></ProtectedRoute>}
+      >
+        <Route index element={<Navigate to={routes['abs-admin'].dashboard} replace />} />
+        <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="institutions">
+          <Route index element={<InstitutionsList />} />
+          <Route path="new" element={<InstitutionsCreate />} />
+          <Route path=":id/edit" element={<InstitutionsEdit />} />
+        </Route>
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
-        <Route path="calendar" element={<Calendar />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="profile" element={<div className="space-y-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-2xl font-bold">Profile</h1>
-              <p className="text-muted-foreground">Manage your profile settings</p>
-            </div>
-          </div>
-          <div className="text-center py-12">
-            <h3 className="text-lg font-medium mb-2">Profile Coming Soon</h3>
-            <p className="text-muted-foreground">This feature is under development</p>
-          </div>
-        </div>} />
-        <Route path="settings" element={<div className="space-y-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-2xl font-bold">Settings</h1>
-              <p className="text-muted-foreground">Configure your preferences</p>
-            </div>
-          </div>
-          <div className="text-center py-12">
-            <h3 className="text-lg font-medium mb-2">Settings Coming Soon</h3>
-            <p className="text-muted-foreground">This feature is under development</p>
-          </div>
-        </div>} />
-        <Route path="*" element={<NotFound />} />
+        <Route path="events" element={<Notices />} />
+        <Route path="profile" element={<Settings />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
+
+      <Route
+        path="/teacher/*"
+        element={<ProtectedRoute roles={['teacher']}><DashboardLayout /></ProtectedRoute>}
+      >
+        <Route index element={<Navigate to={routes.teacher.dashboard} replace />} />
+        <Route path="dashboard" element={<TeacherDashboard />} />
+        <Route path="students" element={<TeacherStudents />} />
+        <Route path="lesson-plans" element={<TeacherLessonPlans />} />
+        <Route path="events" element={<Notices />} />
+        <Route path="gallery" element={<Gallery />} />
+        <Route path="notices" element={<Notices />} />
+        <Route path="profile" element={<Settings />} />
+        <Route path="settings" element={<Settings />} />
+      </Route>
+
+      <Route
+        path={routes.teacher.joinInstitution}
+        element={<ProtectedRoute roles={['teacher']}><JoinInstitution /></ProtectedRoute>}
+      />
+
+      {/* Student role removed */}
+
+      <Route
+        path="/parent/*"
+        element={<ProtectedRoute roles={['parent']}><DashboardLayout /></ProtectedRoute>}
+      >
+        <Route index element={<Navigate to={routes.parent.dashboard} replace />} />
+        <Route path="dashboard" element={<ParentDashboard />} />
+        <Route path="events" element={<Notices />} />
+        <Route path="my-attendance" element={<MyAttendance />} />
+        <Route path="gallery" element={<Gallery />} />
+        <Route path="notices" element={<Notices />} />
+        <Route path="profile" element={<Settings />} />
+        <Route path="settings" element={<Settings />} />
+      </Route>
+
+      <Route
+        path="/institute/*"
+        element={<ProtectedRoute roles={['institute']}><DashboardLayout /></ProtectedRoute>}
+      >
+        <Route index element={<Navigate to={routes['institute'].dashboard} replace />} />
+        <Route path="dashboard" element={<InstituteDashboard />} />
+        <Route path="students" element={<TeacherStudents />} />
+        <Route path="teachers" element={<InstituteTeachers />} />
+        <Route path="lesson-plans" element={<TeacherLessonPlans />} />
+        <Route path="events" element={<Notices />} />
+        <Route path="gallery" element={<Gallery />} />
+        <Route path="notices" element={<Notices />} />
+        <Route path="profile" element={<Settings />} />
+        <Route path="settings" element={<Settings />} />
+      </Route>
+
+      <Route path="/pending-approval" element={<PendingApproval />} />
+
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 };
@@ -66,6 +181,7 @@ function App() {
   return (
     <Router>
       <AppRoutes />
+      <DevRoleSwitcher />
     </Router>
   );
 }

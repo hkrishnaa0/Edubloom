@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/table';
 import { useAuth } from '@/contexts/AuthContext';
 import { dataService } from '@/lib/dataService';
+import { getStudents as getStudentsFs } from '@/lib/firestoreService';
 import { toast } from '@/hooks/use-toast';
 
 interface ReportData {
@@ -59,6 +60,12 @@ interface ReportData {
     attendanceTrend: 'up' | 'down' | 'stable';
     gradeTrend: 'up' | 'down' | 'stable';
   };
+  medical: {
+    studentId: string;
+    studentName: string;
+    conditions: string[];
+    medications: string[];
+  }[];
 }
 
 export const Reports: React.FC = () => {
@@ -75,11 +82,11 @@ export const Reports: React.FC = () => {
 
   useEffect(() => {
     loadReportData();
-  }, [dateRange, selectedGrade]);
+  }, [dateRange, selectedGrade, user]);
 
-  const loadReportData = () => {
-    const students = dataService.getStudents();
-    const attendance = dataService.getAttendanceReport(dateRange.startDate, dateRange.endDate);
+  const loadReportData = async () => {
+    const students = await getStudentsFs(user?.institutionId);
+    const attendance = dataService.getAttendanceReport(dateRange.startDate, dateRange.endDate, user?.institutionId);
     const grades = dataService.getGrades();
     
     // Calculate analytics
@@ -95,6 +102,15 @@ export const Reports: React.FC = () => {
     const attendanceTrend = averageAttendance > 85 ? 'up' : averageAttendance < 75 ? 'down' : 'stable';
     const gradeTrend = averageGrade > 80 ? 'up' : averageGrade < 70 ? 'down' : 'stable';
     
+    const medical = students
+      .map((s: any) => ({
+        studentId: s.id,
+        studentName: `${s.firstName} ${s.lastName}`,
+        conditions: s.medicalHistory?.conditions || [],
+        medications: s.medicalHistory?.medications || [],
+      }))
+      .filter((m: any) => m.conditions.length > 0 || m.medications.length > 0);
+
     setReportData({
       students,
       attendance,
@@ -105,7 +121,8 @@ export const Reports: React.FC = () => {
         averageGrade,
         attendanceTrend,
         gradeTrend
-      }
+      },
+      medical,
     });
   };
 
@@ -216,10 +233,10 @@ export const Reports: React.FC = () => {
         </Dialog>
       </div>
 
-      {/* Filters */}
+      {/* Sort */}
       <Card>
         <CardHeader>
-          <CardTitle>Report Filters</CardTitle>
+          <CardTitle>Report Sort</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">
@@ -259,8 +276,8 @@ export const Reports: React.FC = () => {
             <div className="space-y-2">
               <Label>Quick Actions</Label>
               <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   size="sm"
                   onClick={() => {
                     setDateRange({
@@ -270,7 +287,7 @@ export const Reports: React.FC = () => {
                     setSelectedGrade('all');
                   }}
                 >
-                  Reset Filters
+                  Reset Sort
                 </Button>
               </div>
             </div>
@@ -342,6 +359,26 @@ export const Reports: React.FC = () => {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-2">
+        <CardHeader>
+          <CardTitle>Medical Needs</CardTitle>
+          <CardDescription>Students with recorded medical conditions</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {reportData.medical.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No medical records available</p>
+          ) : (
+            <ul className="space-y-2">
+              {reportData.medical.slice(0, 5).map((m) => (
+                <li key={m.studentId}>
+                  <span className="font-medium">{m.studentName}:</span> {m.conditions.join(', ')}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Detailed Reports */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 md:gap-6">

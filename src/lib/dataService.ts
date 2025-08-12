@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Student } from './types';
 import localData from '@/data/localData.json';
 
@@ -6,10 +7,11 @@ const STORAGE_KEYS = {
   STUDENTS: 'erp-students',
   ATTENDANCE: 'erp-attendance',
   GRADES: 'erp-grades',
-  EVENTS: 'calendar-events',
+  EVENTS: 'events',
   NOTICES: 'notices',
   GALLERY: 'gallery-photos',
   USERS: 'erp-users',
+  USERS_MIGRATED: 'erp-users-migrated-v2',
   SESSIONS: 'erp-sessions'
 };
 
@@ -66,6 +68,26 @@ const initializeSampleData = () => {
   if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(localData.users));
   }
+  // Ensure one-time migration of legacy user roles
+  if (!localStorage.getItem(STORAGE_KEYS.USERS_MIGRATED)) {
+    try {
+      const usersRaw = localStorage.getItem(STORAGE_KEYS.USERS);
+      const users = usersRaw ? JSON.parse(usersRaw) : [];
+      let changed = false;
+      const migrated = users
+        .map((u: any) => {
+          if (u.role === 'admin') { changed = true; return { ...u, role: 'abs-admin' }; }
+          if (u.role === 'institute-admin') { changed = true; return { ...u, role: 'institute' }; }
+          if (u.role === 'student') { changed = true; return null; }
+          return u;
+        })
+        .filter(Boolean);
+      if (changed) {
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(migrated));
+      }
+      localStorage.setItem(STORAGE_KEYS.USERS_MIGRATED, 'true');
+    } catch {}
+  }
 };
 
 // Update JSON file with current data
@@ -84,38 +106,46 @@ const updateJsonFile = async () => {
 };
 
 // Student Management
-export const getStudents = (): Student[] => {
+export const getStudents = (institutionId?: string): Student[] => {
   initializeSampleData();
   const students = localStorage.getItem(STORAGE_KEYS.STUDENTS);
-  return students ? JSON.parse(students) : [];
+  const list: Student[] = students ? JSON.parse(students) : [];
+  return institutionId ? list.filter(s => s.institutionId === institutionId) : list;
 };
 
 export const addStudent = async (studentData: Partial<Student>): Promise<boolean> => {
   try {
     const students = getStudents();
-    const newStudent: Student = {
-      id: `student-${Date.now()}`,
-      firstName: studentData.firstName || '',
-      lastName: studentData.lastName || '',
-      email: studentData.email || '',
-      grade: studentData.grade || '',
-      section: studentData.section || '',
-      studentId: studentData.studentId || '',
-      dateOfBirth: studentData.dateOfBirth || '',
-      gender: studentData.gender || '',
-      contactInfo: studentData.contactInfo || {
-        phone: '',
-        address: '',
-        emergencyContact: {
-          name: '',
-          relation: '',
-          phone: ''
-        }
-      },
-      attendanceRate: 0,
-      isActive: true,
-      enrollmentDate: new Date().toISOString()
-    };
+      const newStudent: Student = {
+        id: `student-${Date.now()}`,
+        institutionId: studentData.institutionId || '',
+        firstName: studentData.firstName || '',
+        lastName: studentData.lastName || '',
+        email: studentData.email || '',
+        grade: studentData.grade || '',
+        section: studentData.section || '',
+        studentId: studentData.studentId || '',
+        dateOfBirth: studentData.dateOfBirth || '',
+        gender: studentData.gender || '',
+        contactInfo: studentData.contactInfo || {
+          phone: '',
+          address: '',
+          emergencyContact: {
+            name: '',
+            relation: '',
+            phone: ''
+          }
+        },
+        medicalHistory: studentData.medicalHistory || {
+          conditions: [],
+          medications: [],
+          notes: '',
+          lastUpdated: new Date().toISOString()
+        },
+        attendanceRate: 0,
+        isActive: true,
+        enrollmentDate: new Date().toISOString()
+      };
     
     students.push(newStudent);
     localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
@@ -166,20 +196,30 @@ export const deleteStudent = async (id: string): Promise<boolean> => {
   }
 };
 
-export const getStudentById = (id: string): Student | null => {
-  const students = getStudents();
+export const getStudentById = (id: string, institutionId?: string): Student | null => {
+  const students = getStudents(institutionId);
   return students.find(s => s.id === id) || null;
 };
 
 // Attendance Management
-export const getAttendanceByDate = (date: string) => {
+export const getAttendanceByDate = (date: string, institutionId?: string) => {
   initializeSampleData();
   const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
-  const records = attendance ? JSON.parse(attendance) : [];
-  return records.filter((record: any) => record.date === date);
+  let records = attendance ? JSON.parse(attendance) : [];
+  records = records.filter((record: any) => record.date === date);
+  if (institutionId) {
+    records = records.filter((record: any) => record.institutionId === institutionId);
+  }
+  return records;
 };
 
-export const markAttendance = async (studentId: string, date: string, status: 'present' | 'absent' | 'late' | 'excused', notes?: string): Promise<boolean> => {
+export const markAttendance = async (
+  studentId: string,
+  date: string,
+  status: 'present' | 'absent' | 'late' | 'excused',
+  notes?: string,
+  institutionId?: string,
+): Promise<boolean> => {
   try {
     const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
     const records = attendance ? JSON.parse(attendance) : [];
@@ -191,6 +231,7 @@ export const markAttendance = async (studentId: string, date: string, status: 'p
     const attendanceRecord = {
       id: existingIndex !== -1 ? records[existingIndex].id : `att-${Date.now()}`,
       studentId,
+      institutionId: institutionId || getStudentById(studentId)?.institutionId || '',
       date,
       status,
       notes: notes || ''
@@ -207,9 +248,6 @@ export const markAttendance = async (studentId: string, date: string, status: 'p
     // Update student attendance rate
     await updateStudentAttendanceRate(studentId);
     
-    // Update JSON file
-    await updateJsonFile();
-    
     return true;
   } catch (error) {
     console.error('Error marking attendance:', error);
@@ -217,10 +255,19 @@ export const markAttendance = async (studentId: string, date: string, status: 'p
   }
 };
 
-export const getStudentAttendance = (studentId: string, startDate?: string, endDate?: string) => {
+export const getStudentAttendance = (
+  studentId: string,
+  startDate?: string,
+  endDate?: string,
+  institutionId?: string,
+) => {
   const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
-  const records = attendance ? JSON.parse(attendance) : [];
-  
+  let records = attendance ? JSON.parse(attendance) : [];
+
+  if (institutionId) {
+    records = records.filter((record: any) => record.institutionId === institutionId);
+  }
+
   let filtered = records.filter((record: any) => record.studentId === studentId);
   
   if (startDate) {
@@ -508,11 +555,14 @@ export const deleteGalleryItem = async (id: string): Promise<boolean> => {
 };
 
 // Analytics and Reports
-export const getAttendanceReport = (startDate?: string, endDate?: string) => {
-  const students = getStudents();
+export const getAttendanceReport = (startDate?: string, endDate?: string, institutionId?: string) => {
+  const students = getStudents(institutionId);
   const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
-  const records = attendance ? JSON.parse(attendance) : [];
-  
+  let records = attendance ? JSON.parse(attendance) : [];
+  if (institutionId) {
+    records = records.filter((record: any) => record.institutionId === institutionId);
+  }
+
   let filteredRecords = records;
   if (startDate) {
     filteredRecords = filteredRecords.filter((record: any) => record.date >= startDate);
@@ -599,33 +649,46 @@ const getGradeFromScore = (score: number): string => {
 };
 
 // Data Export/Import
-export const exportData = (type: 'students' | 'attendance' | 'grades' | 'all') => {
+export const exportData = (
+  type: 'students' | 'attendance' | 'grades' | 'all'
+) => {
   try {
-    let data: any = {};
-    
+    const exportCSV = (rows: any[], filename: string) => {
+      if (!rows || rows.length === 0) return;
+      const headers = Object.keys(rows[0]);
+      const csvRows = [
+        headers.join(','),
+        ...rows.map((row) =>
+          headers.map((h) => JSON.stringify(row[h] ?? '')).join(',')
+        ),
+      ];
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    const date = new Date().toISOString().split('T')[0];
+
     if (type === 'students' || type === 'all') {
-      data.students = getStudents();
+      exportCSV(getStudents(), `students-${date}.csv`);
     }
-    
+
     if (type === 'attendance' || type === 'all') {
-      const attendance = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
-      data.attendance = attendance ? JSON.parse(attendance) : [];
+      const attendanceRaw = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
+      const attendance = attendanceRaw ? JSON.parse(attendanceRaw) : [];
+      exportCSV(attendance, `attendance-${date}.csv`);
     }
-    
+
     if (type === 'grades' || type === 'all') {
-      data.grades = getGrades();
+      exportCSV(getGrades(), `grades-${date}.csv`);
     }
-    
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `erp-data-${type}-${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
+
     return true;
   } catch (error) {
     console.error('Error exporting data:', error);

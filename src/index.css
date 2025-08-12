@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800&display=swap');
-
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;700&display=swap');
 /* Edubloom Design System */
 @tailwind base;
 @tailwind components;
@@ -7,122 +6,165 @@
 
 /* Custom CSS Variables */
   :root {
-  /* HSL Color Palette */
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+  /* Pupilpath Suite – Phase 1 Color Tokens */
+  /* Neutrals */
+  --background: 240 21% 15%; /* Neutral Dark */
+  --foreground: 0 0% 96%;   /* Neutral Light */
 
-  /* Card Colors */
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+  /* Surfaces */
+  --card: 240 21% 17%;
+  --card-foreground: 0 0% 96%;
+  --popover: 240 21% 17%;
+  --popover-foreground: 0 0% 96%;
 
-  /* Popover Colors */
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+  /* Brand */
+  --primary: 47 100% 50%;         /* darkened #F5C400 */
+  --primary-foreground: 240 21% 15%;
+  --primary-hover: 47 100% 45%;
 
-  /* Primary Colors - Purple/Blue Theme */
-  --primary: 262.1 83.3% 57.8%;
-  --primary-foreground: 210 40% 98%;
+  --secondary: 275 86% 36%;
+  --secondary-foreground: 0 0% 96%;
 
-  /* Secondary Colors */
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+  /* Semantic */
+  --muted: 240 15% 22%;
+  --muted-foreground: 0 0% 75%;
 
-  /* Muted Colors */
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+  --accent: 48 100% 82%;
+  --accent-foreground: 240 21% 15%;
 
-  /* Accent Colors */
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+  --destructive: 354 70% 54%;      /* #DC3545 */
+  --destructive-foreground: 0 0% 100%;
 
-  /* Destructive Colors */
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+  --success: 134 61% 41%;          /* #28A745 */
+  --success-foreground: 0 0% 100%;
 
-  /* Success Colors */
-  --success: 142.1 76.2% 36.3%;
-  --success-foreground: 355.7 100% 97.3%;
-  
-  /* Warning Colors */
-  --warning: 38 92% 50%;
-  --warning-foreground: 48 96% 89%;
-  
-  /* Border Colors */
-  --border: 217.2 32.6% 17.5%;
-  --input: 217.2 32.6% 17.5%;
-  --ring: 262.1 83.3% 57.8%;
-  
-  /* Sidebar Colors */
-  --sidebar: 222.2 84% 4.9%;
-  --sidebar-foreground: 210 40% 98%;
-  --sidebar-border: 217.2 32.6% 17.5%;
-  --sidebar-accent: 217.2 32.6% 17.5%;
-  --sidebar-accent-foreground: 210 40% 98%;
-  --sidebar-primary: 262.1 83.3% 57.8%;
-  --sidebar-primary-foreground: 210 40% 98%;
-  
+  --warning: 45 100% 51%;          /* #FFC107 */
+  --warning-foreground: 48 96% 12%;
+
+  --info: 211 100% 50%;            /* #007BFF */
+  --info-foreground: 0 0% 100%;
+
+  /* Controls */
+  --border: 240 15% 22%;
+  --input: 240 15% 22%;
+  --ring: 275 86% 36%; /* focus ring = secondary */
+
+  /* Sidebar */
+  --sidebar-background: 240 21% 14%;
+  --sidebar-foreground: 0 0% 96%;
+  --sidebar-border: 240 15% 22%;
+  --sidebar-accent: 48 100% 82%;
+  --sidebar-accent-foreground: 240 21% 15%;
+  --sidebar-primary: 47 100% 62%;
+  --sidebar-primary-foreground: 240 21% 15%;
+
   /* Radius */
   --radius: 0.5rem;
+
+  /* Gradient helpers */
+  --gradient-primary-end: 262.1 83.3% 67.8%;
+
+  /* Spacing scale */
+  --space-xs: 0.25rem; /* 4px */
+  --space-sm: 0.5rem;  /* 8px */
+  --space-md: 1rem;    /* 16px */
+  --space-lg: 1.5rem;  /* 24px */
+  --space-xl: 2rem;    /* 32px */
+
+  /* Typography scale */
+  --font-display: 2rem;    /* 32px */
+  --font-h1: 1.5rem;       /* 24px */
+  --font-h2: 1.25rem;      /* 20px */
+  --font-body-lg: 1rem;    /* 16px */
+  --font-body-sm: 0.875rem;/* 14px */
+  --font-caption: 0.75rem; /* 12px */
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --font-display: 2.5rem;   /* 40px */
+    --font-h1: 2rem;          /* 32px */
+    --font-h2: 1.5rem;        /* 24px */
+    --font-body-lg: 1.125rem; /* 18px */
+    --font-body-sm: 0.9375rem;/* 15px */
+    --font-caption: 0.75rem;  /* 12px */
+  }
 }
 
 /* Dark Theme (Default) */
 .dark {
-  --background: 222.2 84% 4.9%;
-  --foreground: 210 40% 98%;
-  --card: 222.2 84% 4.9%;
-  --card-foreground: 210 40% 98%;
-  --popover: 222.2 84% 4.9%;
-  --popover-foreground: 210 40% 98%;
-  --primary: 262.1 83.3% 57.8%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 217.2 32.6% 17.5%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217.2 32.6% 17.5%;
-  --muted-foreground: 215 20.2% 65.1%;
-  --accent: 217.2 32.6% 17.5%;
-  --accent-foreground: 210 40% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-  --ring: 262.1 83.3% 57.8%;
-  --sidebar: 222.2 84% 4.9%;
-  --sidebar-foreground: 210 40% 98%;
-  --sidebar-border: 217.2 32.6% 17.5%;
-  --sidebar-accent: 217.2 32.6% 17.5%;
-  --sidebar-accent-foreground: 210 40% 98%;
-  --sidebar-primary: 262.1 83.3% 57.8%;
-  --sidebar-primary-foreground: 210 40% 98%;
+  --background: 240 21% 15%;
+  --foreground: 0 0% 96%;
+  --card: 240 21% 17%;
+  --card-foreground: 0 0% 96%;
+  --popover: 240 21% 17%;
+  --popover-foreground: 0 0% 96%;
+  --primary: 47 100% 50%;
+  --primary-foreground: 240 21% 15%;
+  --secondary: 275 86% 36%;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 240 15% 22%;
+  --muted-foreground: 0 0% 75%;
+  --accent: 48 100% 82%;
+  --accent-foreground: 240 21% 15%;
+  --destructive: 354 70% 54%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 134 61% 41%;
+  --success-foreground: 0 0% 100%;
+  --warning: 45 100% 51%;
+  --warning-foreground: 48 96% 12%;
+  --info: 211 100% 50%;
+  --info-foreground: 0 0% 100%;
+  --border: 240 15% 22%;
+  --input: 240 15% 22%;
+  --ring: 275 86% 36%;
+  --sidebar-background: 240 21% 14%;
+  --sidebar-foreground: 0 0% 96%;
+  --sidebar-border: 240 15% 22%;
+  --sidebar-accent: 48 100% 82%;
+  --sidebar-accent-foreground: 240 21% 15%;
+  --sidebar-primary: 47 100% 50%;
+  --sidebar-primary-foreground: 240 21% 15%;
 }
 
 /* Light Theme */
 .light {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
+  --background: 0 0% 96%;      /* Neutral Light */
+  --foreground: 240 21% 15%;   /* Neutral Dark */
   --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
+  --card-foreground: 240 21% 15%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 262.1 83.3% 57.8%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222.2 84% 4.9%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222.2 84% 4.9%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 262.1 83.3% 57.8%;
-  --sidebar: 0 0% 100%;
-  --sidebar-foreground: 222.2 84% 4.9%;
-  --sidebar-border: 214.3 31.8% 91.4%;
-  --sidebar-accent: 210 40% 96.1%;
-  --sidebar-accent-foreground: 222.2 84% 4.9%;
-  --sidebar-primary: 262.1 83.3% 57.8%;
-  --sidebar-primary-foreground: 210 40% 98%;
+  --popover-foreground: 240 21% 15%;
+  --primary: 47 100% 50%;
+  --primary-foreground: 240 21% 15%;
+  /* Replace purple secondary in light mode */
+  --secondary: 47 100% 50%;
+  --secondary-foreground: 240 21% 15%;
+  --muted: 0 0% 90%;
+  --muted-foreground: 240 5% 35%;
+  --accent: 48 100% 82%;
+  --accent-foreground: 240 21% 15%;
+  --destructive: 354 70% 54%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 134 61% 41%;
+  --success-foreground: 0 0% 100%;
+  --warning: 45 100% 51%;
+  --warning-foreground: 48 96% 12%;
+  --info: 211 100% 50%;
+  --info-foreground: 0 0% 100%;
+  --border: 0 0% 85%;
+  --input: 0 0% 85%;
+  /* Use primary for focus/tap ring to avoid purple in light mode */
+  --ring: 47 100% 50%;
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 240 21% 15%;
+  --sidebar-border: 0 0% 85%;
+  --sidebar-accent: 48 100% 82%;
+  --sidebar-accent-foreground: 240 21% 15%;
+  --sidebar-primary: 47 100% 50%;
+  --sidebar-primary-foreground: 240 21% 15%;
+  /* Avoid purple in primary gradient end color for light */
+  --gradient-primary-end: 217.2 32.6% 27.5%;
 }
 
 /* Base Styles */
@@ -134,6 +176,21 @@ body {
   color: hsl(var(--foreground));
   background: hsl(var(--background));
   font-family: 'Exo 2', sans-serif;
+}
+
+html[lang='ta'] body {
+  font-family: 'Noto Sans Tamil', sans-serif;
+}
+
+html[lang='ta'] * {
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+button,
+[role="button"] {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 /* Mobile-First Responsive Utilities */
@@ -236,7 +293,7 @@ body {
 
 /* Custom Gradients */
 .gradient-primary {
-  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(262.1 83.3% 67.8%) 100%);
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--gradient-primary-end)) 100%);
 }
 
 .gradient-secondary {

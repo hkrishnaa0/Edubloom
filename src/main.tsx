@@ -6,15 +6,18 @@ import { Toaster as Sonner } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import App from './App.tsx'
 import './index.css'
+import { ThemeProvider } from 'next-themes'
 
 createRoot(document.getElementById("root")!).render(
-  <AuthProvider>
-    <LanguageProvider>
-      <TooltipProvider>
-        <App />
-        <Toaster />
-        <Sonner />
-      </TooltipProvider>
-    </LanguageProvider>
-  </AuthProvider>
+  <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <AuthProvider>
+      <LanguageProvider>
+        <TooltipProvider>
+          <App />
+          <Toaster />
+          <Sonner />
+        </TooltipProvider>
+      </LanguageProvider>
+    </AuthProvider>
+  </ThemeProvider>
 );

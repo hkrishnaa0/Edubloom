@@ -1,933 +1,197 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Card, CardContent, CardDescription, CardHeader, CardTitle
-} from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { 
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table';
-import {
-  Plus,
-  Search,
-  Filter,
-  Download,
-  Upload,
-  Edit,
-  Trash2,
-  Users,
-  UserCheck,
-  Clock,
-  GraduationCap,
-  Loader2,
-  Volume2
-} from 'lucide-react';
-import { dataService } from '@/lib/dataService';
-import { useAuth } from '@/contexts/AuthContext';
-import { toast } from '@/hooks/use-toast';
+import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import type { AttendanceRecord, StudentBio } from '@/types';
+import { addAttendanceRecord, createStudent, fetchAttendance, fetchMyChildren, fetchStudentsByInstitution, linkParentToStudent } from '@/services/firestore';
+import { exportStudentsToExcel } from '@/utils/exportToExcel';
 
-interface Student {
-  id: string;
-  firstName: string;
-  lastName: string;
-  studentId: string;
-  email: string;
-  phone: string;
-  grade: string;
-  gender: string;
-  dateOfBirth: string;
-  address: string;
-  parentName: string;
-  parentPhone: string;
-  parentEmail: string;
-  enrollmentDate: string;
-  attendanceRate: number;
-  isActive: boolean;
-}
+export default function Students() {
+  const { profile } = useAuth();
+  const [students, setStudents] = useState<StudentBio[]>([]);
+  const [selectedStudent, setSelectedStudent] = useState<StudentBio | null>(null);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
+  const [filterOnlyAttendance, setFilterOnlyAttendance] = useState(false);
 
-export const Students: React.FC = () => {
-  const { user } = useAuth();
-  const [students, setStudents] = useState<Student[]>([]);
-  const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedGrade, setSelectedGrade] = useState('all');
-  const [selectedStatus, setSelectedStatus] = useState('all');
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [language, setLanguage] = useState('en');
-  const [isTTSEnabled, setIsTTSEnabled] = useState(false);
-
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    studentId: '',
-    email: '',
-    phone: '',
-    grade: '',
-    gender: '',
-    dateOfBirth: '',
-    address: '',
-    parentName: '',
-    parentPhone: '',
-    parentEmail: '',
-  });
+  const canEdit = profile?.role === 'institute' || profile?.role === 'teacher';
 
   useEffect(() => {
-    loadStudents();
-  }, []);
+    async function load() {
+      if (!profile) return;
+      if (profile.role === 'parent') {
+        setStudents(await fetchMyChildren(profile.uid));
+      } else if (profile.institutionId) {
+        setStudents(await fetchStudentsByInstitution(profile.institutionId));
+      }
+    }
+    load();
+  }, [profile]);
 
   useEffect(() => {
-    filterStudents();
-  }, [students, searchTerm, selectedGrade, selectedStatus]);
-
-  const loadStudents = async () => {
-    setIsLoading(true);
-    try {
-      const data = dataService.getStudents();
-      setStudents(data as Student[]);
-    } catch (error) {
-      console.error('Error loading students:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load students",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
+    async function loadAttendance() {
+      if (!selectedStudent) return;
+      const recs = await fetchAttendance(selectedStudent.id);
+      setAttendance(recs);
     }
-  };
+    loadAttendance();
+  }, [selectedStudent]);
 
-  const speakText = (text: string) => {
-    if (isTTSEnabled && 'speechSynthesis' in window) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'en' ? 'en-US' : 'ta-IN';
-      speechSynthesis.speak(utterance);
-    }
-  };
-
-  const filterStudents = () => {
-    let filtered = students;
-
-    if (searchTerm) {
-      filtered = filtered.filter(student =>
-        student.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        student.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        student.studentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        student.email.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    if (selectedGrade !== 'all') {
-      filtered = filtered.filter(student => student.grade === selectedGrade);
-    }
-
-    if (selectedStatus !== 'all') {
-      filtered = filtered.filter(student => 
-        selectedStatus === 'active' ? student.isActive : !student.isActive
-      );
-    }
-
-    setFilteredStudents(filtered);
-  };
-
-  const resetForm = () => {
-    setFormData({
-      firstName: '',
-      lastName: '',
-      studentId: '',
-      email: '',
-      phone: '',
-      grade: '',
-      gender: '',
-      dateOfBirth: '',
-      address: '',
-      parentName: '',
-      parentPhone: '',
-      parentEmail: '',
-    });
-  };
-
-  const handleSubmit = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    if (!formData.firstName || !formData.lastName || !formData.studentId || !formData.grade) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const newStudent: Student = {
-        id: Date.now().toString(),
-        ...formData,
-        enrollmentDate: new Date().toISOString(),
-        attendanceRate: 0,
-        isActive: true,
-      };
-
-      await dataService.addStudent(newStudent as any);
-      
-      toast({
-        title: "Success",
-        description: "Student added successfully",
-      });
-      
-      resetForm();
-      setIsAddDialogOpen(false);
-      loadStudents();
-      speakText(language === 'en' ? 'Student added successfully' : 'மாணவர் வெற்றிகரமாக சேர்க்கப்பட்டார்');
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to add student",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleUpdate = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    if (!editingStudent || !formData.firstName || !formData.lastName || !formData.studentId || !formData.grade) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const updatedStudent: Student = {
-        ...editingStudent,
-        ...formData,
-      };
-
-      await dataService.updateStudent(updatedStudent);
-      
-          toast({
-            title: "Success",
-            description: "Student updated successfully",
-          });
-      
-      resetForm();
-          setIsEditDialogOpen(false);
-      setEditingStudent(null);
-      loadStudents();
-      speakText(language === 'en' ? 'Student updated successfully' : 'மாணவர் வெற்றிகரமாக புதுப்பிக்கப்பட்டார்');
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to update student",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleDelete = async (studentId: string) => {
-    if (!window.confirm(language === 'en' ? "Are you sure you want to delete this student?" : "இந்த மாணவரை நீக்க விரும்புகிறீர்களா?")) {
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      await dataService.deleteStudent(studentId);
-      
-          toast({
-            title: "Success",
-        description: "Student deleted successfully",
-          });
-
-      loadStudents();
-      speakText(language === 'en' ? 'Student deleted successfully' : 'மாணவர் வெற்றிகரமாக நீக்கப்பட்டார்');
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to delete student",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleEdit = (student: Student) => {
-    setEditingStudent(student);
-    setFormData({
-      firstName: student.firstName,
-      lastName: student.lastName,
-      studentId: student.studentId,
-      email: student.email,
-      phone: student.phone,
-      grade: student.grade,
-      gender: student.gender,
-      dateOfBirth: student.dateOfBirth,
-      address: student.address,
-      parentName: student.parentName,
-      parentPhone: student.parentPhone,
-      parentEmail: student.parentEmail,
-    });
-    setIsEditDialogOpen(true);
-  };
-
-  const handleExport = async () => {
-    setIsLoading(true);
-    try {
-      const data = JSON.stringify(students, null, 2);
-      const blob = new Blob([data], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'students.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      
-        toast({
-          title: "Success",
-        description: "Students exported successfully",
-        });
-      speakText(language === 'en' ? 'Students exported successfully' : 'மாணவர்கள் வெற்றிகரமாக ஏற்றுமதி செய்யப்பட்டனர்');
-    } catch (error) {
-        toast({
-          title: "Error",
-        description: "Failed to export students",
-          variant: "destructive",
-        });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setIsLoading(true);
-    try {
-      const text = await file.text();
-      const importedStudents = JSON.parse(text);
-      
-      await dataService.importData(importedStudents);
-      
-      toast({
-        title: "Success",
-        description: "Students imported successfully",
-      });
-      
-      loadStudents();
-      speakText(language === 'en' ? 'Students imported successfully' : 'மாணவர்கள் வெற்றிகரமாக இறக்குமதி செய்யப்பட்டனர்');
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to import students",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSelectChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const stats = {
-    totalStudents: students.length,
-    activeStudents: students.filter(s => s.isActive).length,
-    averageAttendance: students.length > 0 
-      ? Math.round(students.reduce((sum, s) => sum + s.attendanceRate, 0) / students.length) 
-      : 0,
-    recentAdditions: students.filter(s => {
-      const enrollmentDate = new Date(s.enrollmentDate);
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      return enrollmentDate > thirtyDaysAgo;
-    }).length,
-  };
+  const displayStudents = useMemo(() => {
+    if (!filterOnlyAttendance) return students;
+    const ids = new Set(attendance.map(a => a.studentId));
+    return students.filter(s => ids.has(s.id));
+  }, [students, attendance, filterOnlyAttendance]);
 
   return (
-    <div className="space-y-4 p-3 md:space-y-6 md:p-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold">Students</h1>
-          <p className="text-sm md:text-base text-muted-foreground">
-            Manage student records and information
-          </p>
+    <div className="grid cols-2">
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ margin: 0 }}>Students</h2>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {(profile?.role !== 'parent') && (
+              <button className="btn secondary" onClick={() => exportStudentsToExcel(students)}>Export Excel</button>
+            )}
+            {canEdit && profile?.institutionId && <NewStudentForm onCreate={async (s) => {
+              const created = await createStudent({ ...s, institutionId: profile.institutionId!, status: 'active', parentIds: [] });
+              setStudents(prev => [created, ...prev]);
+            }} />}
+          </div>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              setIsTTSEnabled(!isTTSEnabled);
-              speakText(language === 'en' ? 
-                (isTTSEnabled ? 'Text to speech disabled' : 'Text to speech enabled') :
-                (isTTSEnabled ? 'உரை முதல் பேச்சு முடக்கப்பட்டது' : 'உரை முதல் பேச்சு இயக்கப்பட்டது')
-              );
-            }}
-            className={`h-8 w-8 md:h-9 md:w-9 ${isTTSEnabled ? 'text-primary' : 'text-muted-foreground'}`}
-            aria-label={language === 'en' ? 'Toggle text to speech' : 'உரை முதல் பேச்சை மாற்று'}
-          >
-            <Volume2 className="h-4 w-4 md:h-5 md:w-5" />
-          </Button>
-          <Button variant="outline" onClick={handleExport} disabled={isLoading} className="text-sm w-full sm:w-auto">
-            {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-            Export
-          </Button>
-          <label className="relative w-full sm:w-auto">
-            <input
-              type="file"
-              accept=".json"
-              onChange={handleImport}
-              className="hidden"
-              disabled={isLoading}
-            />
-            <Button variant="outline" className="text-sm w-full sm:w-auto" disabled={isLoading}>
-              {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
-              Import
-            </Button>
+
+        <div className="subtitle" style={{ marginTop: 4 }}>{students.length} records</div>
+
+        <div style={{ overflowX: 'auto', marginTop: 12 }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Roll No</th>
+                <th>Name</th>
+                <th>Contact</th>
+                <th>Parents</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {displayStudents.map(s => (
+                <tr key={s.id} onClick={() => setSelectedStudent(s)} style={{ cursor: 'pointer' }}>
+                  <td>{s.rollNo}</td>
+                  <td>{s.name}</td>
+                  <td>{s.contact?.phone ?? '-'}</td>
+                  <td>{s.parentIds.length}</td>
+                  <td><span className="chip">{s.status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h3 style={{ margin: 0 }}>Details</h3>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input type="checkbox" checked={filterOnlyAttendance} onChange={e => setFilterOnlyAttendance(e.target.checked)} />
+            <span className="subtitle">Show attendance only</span>
           </label>
-          <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button disabled={isLoading} className="text-sm w-full sm:w-auto">
-                {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
-                Add Student
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-hidden">
-              <DialogHeader>
-                <DialogTitle>Add New Student</DialogTitle>
-                <DialogDescription>
-                  Enter the student's information below.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="max-h-[70vh] overflow-y-auto">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-                    <Label htmlFor="firstName">First Name *</Label>
-          <Input
-            id="firstName"
-            value={formData.firstName}
-                      onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
-                      disabled={isLoading}
-          />
         </div>
-        <div className="space-y-2">
-                    <Label htmlFor="lastName">Last Name *</Label>
-          <Input
-            id="lastName"
-            value={formData.lastName}
-                      onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
-                      disabled={isLoading}
-          />
-        </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="studentId">Student ID *</Label>
-                    <Input
-                      id="studentId"
-                      value={formData.studentId}
-                      onChange={(e) => setFormData(prev => ({ ...prev, studentId: e.target.value }))}
-                      disabled={isLoading}
-                    />
-      </div>
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            value={formData.email}
-                      onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                      disabled={isLoading}
-          />
-        </div>
-        <div className="space-y-2">
-                    <Label htmlFor="phone">Phone</Label>
-          <Input
-                      id="phone"
-                      value={formData.phone}
-                      onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                      disabled={isLoading}
-          />
-        </div>
-        <div className="space-y-2">
-                    <Label htmlFor="grade">Grade *</Label>
-                    <Select value={formData.grade} onValueChange={(value) => handleSelectChange('grade', value)} disabled={isLoading}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select grade" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="9">Grade 9</SelectItem>
-                        <SelectItem value="10">Grade 10</SelectItem>
-                        <SelectItem value="11">Grade 11</SelectItem>
-                        <SelectItem value="12">Grade 12</SelectItem>
-                      </SelectContent>
-                    </Select>
-        </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="gender">Gender *</Label>
-                    <Select value={formData.gender} onValueChange={(value) => handleSelectChange('gender', value)} disabled={isLoading}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select gender" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="female">Female</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-      </div>
-        <div className="space-y-2">
-          <Label htmlFor="dateOfBirth">Date of Birth</Label>
-          <Input
-            id="dateOfBirth"
-            type="date"
-            value={formData.dateOfBirth}
-                      onChange={(e) => setFormData(prev => ({ ...prev, dateOfBirth: e.target.value }))}
-                      disabled={isLoading}
-          />
-        </div>
-                  <div className="space-y-2 md:col-span-2">
-        <Label htmlFor="address">Address</Label>
-        <Input
-          id="address"
-          value={formData.address}
-                      onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
-                      disabled={isLoading}
-        />
-      </div>
-          <div className="space-y-2">
-                    <Label htmlFor="parentName">Parent Name</Label>
-            <Input
-                      id="parentName"
-                      value={formData.parentName}
-                      onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
-                      disabled={isLoading}
-            />
-          </div>
-          <div className="space-y-2">
-                    <Label htmlFor="parentPhone">Parent Phone</Label>
-            <Input
-                      id="parentPhone"
-                      value={formData.parentPhone}
-                      onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
-                      disabled={isLoading}
-            />
-          </div>
-                  <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="parentEmail">Parent Email</Label>
-          <Input
-                      id="parentEmail"
-                      type="email"
-                      value={formData.parentEmail}
-                      onChange={(e) => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
-                      disabled={isLoading}
-          />
-        </div>
-      </div>
+
+        {!selectedStudent && <div className="subtitle">Select a student to view details</div>}
+
+        {selectedStudent && (
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h2 style={{ margin: 0 }}>{selectedStudent.name}</h2>
+                <div className="subtitle">Roll No: {selectedStudent.rollNo}</div>
               </div>
-      <DialogFooter>
-                <Button variant="outline" onClick={() => setIsAddDialogOpen(false)} disabled={isLoading}>
-                  Cancel
-        </Button>
-                <Button onClick={handleSubmit} disabled={isLoading}>
-                  {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-              Add Student
-            </Button>
-              </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        </div>
-      </div>
-
-      {/* Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Total Students</CardTitle>
-            <Users className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold">{stats.totalStudents}</div>
-            <p className="text-xs text-muted-foreground">
-              Enrolled students
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Active Students</CardTitle>
-            <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-success" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-success">
-              {stats.activeStudents}
+              {canEdit && <RecordAttendance studentId={selectedStudent.id} onSaved={(r) => setAttendance(prev => [r, ...prev])} />}
             </div>
-            <p className="text-xs text-muted-foreground">
-              Currently active
-            </p>
-          </CardContent>
-        </Card>
+            <div style={{ marginTop: 16 }}>
+              <div className="subtitle">Medical History</div>
+              <p>{selectedStudent.medicalHistory ?? '—'}</p>
+            </div>
+            {canEdit && <LinkParent studentId={selectedStudent.id} onLinked={(pid) => setSelectedStudent({ ...selectedStudent, parentIds: [...selectedStudent.parentIds, pid] })} />}
 
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Avg Attendance</CardTitle>
-            <Clock className="h-3 w-3 md:h-4 md:w-4 text-warning" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-warning">
-              {stats.averageAttendance}%
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Average rate
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="p-3 md:p-4">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
-            <CardTitle className="text-xs md:text-sm font-medium">Recent Additions</CardTitle>
-            <GraduationCap className="h-3 w-3 md:h-4 md:w-4 text-primary" />
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="text-lg md:text-2xl font-bold text-primary">
-              {stats.recentAdditions}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Last 30 days
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Filters */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Filters</CardTitle>
-          <CardDescription>Filter and search students</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="search" className="text-sm">Search Students</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-                  id="search"
-                  placeholder="Search by name, ID, or email..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 text-sm"
-                  disabled={isLoading}
-        />
-      </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="grade-filter" className="text-sm">Grade Level</Label>
-              <Select value={selectedGrade} onValueChange={setSelectedGrade} disabled={isLoading}>
-                <SelectTrigger className="text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Grades</SelectItem>
-                  <SelectItem value="9">Grade 9</SelectItem>
-                  <SelectItem value="10">Grade 10</SelectItem>
-                  <SelectItem value="11">Grade 11</SelectItem>
-                  <SelectItem value="12">Grade 12</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="status-filter" className="text-sm">Status</Label>
-              <Select value={selectedStatus} onValueChange={setSelectedStatus} disabled={isLoading}>
-                <SelectTrigger className="text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="inactive">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
+            <div style={{ marginTop: 16 }}>
+              <h4>Attendance</h4>
+              {attendance.length === 0 && <div className="subtitle">No records</div>}
+              <ul>
+                {attendance.map(a => (
+                  <li key={a.id ?? a.date}>{new Date(a.date).toLocaleDateString()} — {a.present ? 'Present' : 'Absent'} {a.notes && `· ${a.notes}`}</li>
+                ))}
+              </ul>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Students Table */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base md:text-lg">Student Records</CardTitle>
-          <CardDescription>
-            {filteredStudents.length} students found
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-                    <TableHead className="text-xs md:text-sm">Student</TableHead>
-                    <TableHead className="text-xs md:text-sm">Grade</TableHead>
-                    <TableHead className="text-xs md:text-sm">Contact</TableHead>
-                    <TableHead className="text-xs md:text-sm">Attendance</TableHead>
-                    <TableHead className="text-xs md:text-sm">Status</TableHead>
-                    <TableHead className="text-right text-xs md:text-sm">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredStudents.map((student) => (
-              <TableRow key={student.id}>
-                <TableCell>
-                  <div>
-                          <div className="font-medium text-xs md:text-sm">{`${student.firstName} ${student.lastName}`}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {student.studentId}
-                          </div>
-                  </div>
-                </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary" className="text-xs">Grade {student.grade}</Badge>
-                      </TableCell>
-                <TableCell>
-                        <div className="text-xs">
-                          <div>{student.email}</div>
-                          <div className="text-muted-foreground">{student.phone}</div>
-                    </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span>{student.attendanceRate}%</span>
-                    </div>
-                          <Progress value={student.attendanceRate} className="h-2" />
-                  </div>
-                </TableCell>
-                      <TableCell>
-                        <Badge className={`text-xs ${student.isActive ? 'bg-success text-success-foreground' : 'bg-muted text-muted-foreground'}`}>
-                          {student.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </TableCell>
-                <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                    <Button
-                      variant="outline"
-                            size="sm"
-                      onClick={() => handleEdit(student)}
-                            disabled={isLoading}
-                            className="text-xs"
-                    >
-                            <Edit className="h-3 w-3 md:h-4 md:w-4" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                            size="sm"
-                            onClick={() => handleDelete(student.id)}
-                            disabled={isLoading}
-                            className="text-xs text-destructive"
-                          >
-                            <Trash2 className="h-3 w-3 md:h-4 md:w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-            </div>
-          )}
-
-          {!isLoading && filteredStudents.length === 0 && (
-            <div className="text-center py-12">
-              <div className="text-muted-foreground">
-                <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">
-                  No students found
-                </h3>
-                <p className="text-sm">
-                  {searchTerm || selectedGrade !== 'all' || selectedStatus !== 'all'
-                    ? 'Try adjusting your search or filters'
-                    : 'No students have been added yet'
-                  }
-                </p>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Edit Student Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-full w-full sm:max-w-2xl max-h-[90vh] overflow-hidden">
-          <DialogHeader>
-            <DialogTitle>Edit Student</DialogTitle>
-            <DialogDescription>
-              Update the student's information below.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="max-h-[70vh] overflow-y-auto">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-firstName">First Name *</Label>
-                <Input
-                  id="edit-firstName"
-                  value={formData.firstName}
-                  onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-lastName">Last Name *</Label>
-                <Input
-                  id="edit-lastName"
-                  value={formData.lastName}
-                  onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-studentId">Student ID *</Label>
-                <Input
-                  id="edit-studentId"
-                  value={formData.studentId}
-                  onChange={(e) => setFormData(prev => ({ ...prev, studentId: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-email">Email</Label>
-                <Input
-                  id="edit-email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-phone">Phone</Label>
-                <Input
-                  id="edit-phone"
-                  value={formData.phone}
-                  onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-grade">Grade *</Label>
-                <Select value={formData.grade} onValueChange={(value) => handleSelectChange('grade', value)} disabled={isLoading}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select grade" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="9">Grade 9</SelectItem>
-                    <SelectItem value="10">Grade 10</SelectItem>
-                    <SelectItem value="11">Grade 11</SelectItem>
-                    <SelectItem value="12">Grade 12</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-gender">Gender *</Label>
-                <Select value={formData.gender} onValueChange={(value) => handleSelectChange('gender', value)} disabled={isLoading}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-dateOfBirth">Date of Birth</Label>
-                <Input
-                  id="edit-dateOfBirth"
-                  type="date"
-                  value={formData.dateOfBirth}
-                  onChange={(e) => setFormData(prev => ({ ...prev, dateOfBirth: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="edit-address">Address</Label>
-                <Input
-                  id="edit-address"
-                  value={formData.address}
-                  onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-parentName">Parent Name</Label>
-                <Input
-                  id="edit-parentName"
-                  value={formData.parentName}
-                  onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-parentPhone">Parent Phone</Label>
-                <Input
-                  id="edit-parentPhone"
-                  value={formData.parentPhone}
-                  onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="edit-parentEmail">Parent Email</Label>
-                <Input
-                  id="edit-parentEmail"
-                  type="email"
-                  value={formData.parentEmail}
-                  onChange={(e) => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
-                  disabled={isLoading}
-                />
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} disabled={isLoading}>
-              Cancel
-            </Button>
-            <Button onClick={handleUpdate} disabled={isLoading}>
-              {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-              Update Student
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        )}
+      </div>
     </div>
   );
-};
+}
+
+function NewStudentForm({ onCreate }: { onCreate: (s: Omit<StudentBio, 'id' | 'parentIds' | 'status'> & { status?: StudentBio['status'], parentIds?: string[] }) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [rollNo, setRollNo] = useState('');
+  const [phone, setPhone] = useState('');
+  return (
+    <>
+      <button className="btn" onClick={() => setOpen(true)}>+ New</button>
+      {open && (
+        <div className="card" style={{ position: 'absolute', right: 16, zIndex: 10, width: 360 }}>
+          <h4 style={{ marginTop: 0 }}>Create Student</h4>
+          <div style={{ display: 'grid', gap: 8 }}>
+            <input placeholder="Name" value={name} onChange={e => setName(e.target.value)} />
+            <input placeholder="Roll No" value={rollNo} onChange={e => setRollNo(e.target.value)} />
+            <input placeholder="Phone" value={phone} onChange={e => setPhone(e.target.value)} />
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn ghost" onClick={() => setOpen(false)}>Cancel</button>
+              <button className="btn" onClick={async () => {
+                await onCreate({ name, rollNo, contact: { phone }, institutionId: '' });
+                setOpen(false);
+                setName(''); setRollNo(''); setPhone('');
+              }}>Create</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function RecordAttendance({ studentId, onSaved }: { studentId: string; onSaved: (r: AttendanceRecord) => void }) {
+  const [saving, setSaving] = useState(false);
+  const [present, setPresent] = useState(true);
+  const [notes, setNotes] = useState('');
+  return (
+    <div style={{ display: 'flex', gap: 8 }}>
+      <select value={present ? 'present' : 'absent'} onChange={e => setPresent(e.target.value === 'present')}>
+        <option value="present">Present</option>
+        <option value="absent">Absent</option>
+      </select>
+      <input placeholder="Notes" value={notes} onChange={e => setNotes(e.target.value)} />
+      <button className="btn" disabled={saving} onClick={async () => {
+        setSaving(true);
+        const rec = await addAttendanceRecord(studentId, { date: new Date().toISOString(), present, notes });
+        onSaved(rec);
+        setNotes('');
+        setSaving(false);
+      }}>Save</button>
+    </div>
+  );
+}
+
+function LinkParent({ studentId, onLinked }: { studentId: string; onLinked: (parentId: string) => void }) {
+  const [parentId, setParentId] = useState('');
+  const [linking, setLinking] = useState(false);
+  return (
+    <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+      <input placeholder="Parent user ID" value={parentId} onChange={e => setParentId(e.target.value)} />
+      <button className="btn secondary" disabled={linking} onClick={async () => {
+        setLinking(true);
+        await linkParentToStudent(studentId, parentId);
+        onLinked(parentId);
+        setParentId('');
+        setLinking(false);
+      }}>Link Parent</button>
+    </div>
+  );
+}
+

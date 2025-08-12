@@ -1,19 +1,43 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, authService } from '@/lib/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
+
+export interface User {
+  uid: string;
+  email: string | null;
+  name: string;
+  role: 'abs-admin' | 'institute' | 'teacher' | 'parent';
+  institutionId: string;
+  childIds?: string[];
+  status?: 'active' | 'pending';
+  phone?: string;
+}
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => boolean;
+  login: (
+    email: string,
+    password: string,
+  ) => Promise<{ success: boolean; error?: string; role?: User['role'] }>;
+  parentLogin: (
+    studentId: string,
+    phone: string,
+  ) => Promise<{ success: boolean; error?: string }>;
   signup: (userData: {
     email: string;
     password: string;
     name: string;
     role: User['role'];
-    institution: string;
-  }) => { success: boolean; error?: string };
-  logout: () => void;
+    institutionId?: string;
+    institutionName?: string;
+    childIds?: string[];
+  }) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
   loading: boolean;
+  reloadUser: () => Promise<void>;
+  setDevRole: (role: User['role']) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -29,52 +53,265 @@ export const useAuth = () => {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
 
   useEffect(() => {
-    // Check for existing authentication on app load
-    const currentUser = authService.getCurrentUser();
-    if (currentUser) {
-      setUser(currentUser);
+    if (BYPASS_AUTH) {
+      // Dev bypass: set a default mock user and skip Firebase
+      setUser({
+        uid: 'dev-user',
+        email: 'dev@example.com',
+        name: 'Dev User',
+        role: 'abs-admin',
+        institutionId: 'grd',
+        childIds: [],
+        status: 'active',
+        phone: '0000000000',
+      });
+      setLoading(false);
+      return;
     }
-    setLoading(false);
-  }, []);
 
-  const login = (email: string, password: string): boolean => {
-    const user = authService.login(email, password);
-    if (user) {
-      setUser(user);
-      return true;
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+        const data = userDoc.data();
+        if (data) {
+          setUser({
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            name: data.name,
+            role: data.role,
+            institutionId: data.institutionId,
+            childIds: data.childIds || [],
+            status: data.status || 'active',
+            phone: data.phone,
+          });
+        }
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, [BYPASS_AUTH]);
+
+  const login = async (
+    email: string,
+    password: string,
+  ): Promise<{ success: boolean; error?: string; role?: User['role'] }> => {
+    if (BYPASS_AUTH) {
+      // Dev bypass: pretend login succeeded and keep mock user
+      return { success: true, role: user?.role };
     }
-    return false;
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      // Eagerly load user profile to avoid UI flash while waiting for onAuthStateChanged
+      const userDoc = await getDoc(doc(db, 'users', cred.user.uid));
+      const data = userDoc.data();
+      if (data) {
+        setUser({
+          uid: cred.user.uid,
+          email: cred.user.email,
+          name: data.name,
+          role: data.role,
+          institutionId: data.institutionId,
+          childIds: data.childIds || [],
+          phone: data.phone,
+        });
+        return { success: true, role: data.role };
+      }
+      return { success: true };
+    } catch (error: any) {
+      let message = 'Invalid email or password';
+      if (error?.code === 'auth/invalid-email') {
+        message = 'Invalid email address';
+      }
+      return { success: false, error: message };
+    }
   };
 
-  const signup = (userData: {
+  const parentLogin = async (
+    studentId: string,
+    parentPhone: string,
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (BYPASS_AUTH) {
+      setUser({
+        uid: 'dev-parent',
+        email: null,
+        name: 'Dev Parent',
+        role: 'parent',
+        institutionId: 'grd',
+        childIds: ['dev-student'],
+        phone: parentPhone,
+        status: 'active',
+      });
+      return { success: true };
+    }
+    try {
+      const studentSnap = await getDocs(
+        query(collection(db, 'students'), where('studentId', '==', studentId)),
+      );
+      if (studentSnap.empty) {
+        return { success: false, error: 'Invalid student ID or phone number' };
+      }
+      const studentDocRef = studentSnap.docs[0];
+      const s = studentDocRef.data() as any;
+
+      // Normalize phones for a lenient match (digits only)
+      const norm = (v?: string) => (v || '').replace(/\D/g, '');
+      const provided = norm(parentPhone);
+      const candidatePhones = [
+        norm(s?.parentPhone),
+        norm(s?.parent_phone),
+        norm(s?.parentMobile),
+        norm(s?.contactInfo?.emergencyContact?.phone),
+        norm(s?.contactInfo?.phone),
+      ].filter(Boolean);
+
+      if (!provided || candidatePhones.length === 0 || !candidatePhones.includes(provided)) {
+        return { success: false, error: 'Invalid student ID or phone number' };
+      }
+
+      const displayName = s?.firstName || s?.lastName ? `Parent of ${s?.firstName || ''} ${s?.lastName || ''}`.trim() : 'Parent';
+
+      setUser({
+        uid: `local-parent-${studentDocRef.id}-${provided}`,
+        email: null,
+        name: displayName,
+        role: 'parent',
+        institutionId: s?.institutionId || '',
+        childIds: [studentDocRef.id],
+        phone: parentPhone,
+        status: 'active',
+      });
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: 'Invalid student ID or phone number' };
+    }
+  };
+
+  const signup = async (userData: {
     email: string;
     password: string;
     name: string;
     role: User['role'];
-    institution: string;
-  }) => {
-    const result = authService.signup(userData);
-    if (result.success && result.user) {
-      setUser(result.user);
+    institutionId?: string;
+    institutionName?: string;
+  }): Promise<{ success: boolean; error?: string }> => {
+    if (BYPASS_AUTH) {
+      // Dev bypass: allow signup flow but keep mock user
       return { success: true };
     }
-    return { success: false, error: result.error };
+    try {
+      if (userData.role === 'abs-admin') {
+        throw new Error('Abs. Admin signups are not allowed');
+      }
+      const cred = await createUserWithEmailAndPassword(auth, userData.email, userData.password);
+
+      let resolvedInstitutionId = userData.institutionId || '';
+      let status: 'active' | 'pending' = 'active';
+
+      // Teachers must join via join code later → set pending without institution
+      if (userData.role === 'teacher') {
+        status = 'pending';
+        resolvedInstitutionId = '';
+      }
+
+      // Institute signup: set pending without institution; abs-admin will create/assign institution
+      if (userData.role === 'institute') {
+        status = 'pending';
+        resolvedInstitutionId = '';
+      }
+
+      const payload: any = {
+        uid: cred.user.uid,
+        name: userData.name,
+        role: userData.role,
+        institutionId: resolvedInstitutionId,
+        email: userData.email,
+        status,
+        createdAt: new Date().toISOString(),
+      };
+      if (userData.role === 'parent') {
+        payload.childIds = [];
+      }
+      await setDoc(doc(db, 'users', cred.user.uid), payload);
+
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = async () => {
+    if (BYPASS_AUTH) {
+      // Dev bypass: reset mock user instead of signing out
+      setUser({
+        uid: 'dev-user',
+        email: 'dev@example.com',
+        name: 'Dev User',
+        role: 'abs-admin',
+        institutionId: 'grd',
+        childIds: [],
+        status: 'active',
+        phone: '0000000000',
+      });
+      return;
+    }
+    await signOut(auth);
     setUser(null);
+  };
+
+  const reloadUser = async () => {
+    if (BYPASS_AUTH) return;
+    const firebaseUser = auth.currentUser;
+    if (firebaseUser) {
+      const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+      const data = userDoc.data();
+      if (data) {
+        setUser({
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          name: data.name,
+          role: data.role,
+          institutionId: data.institutionId,
+          childIds: data.childIds || [],
+          status: data.status || 'active',
+          phone: data.phone,
+        });
+      }
+    }
   };
 
   const value = {
     user,
     isAuthenticated: !!user,
     login,
+    parentLogin,
     signup,
     logout,
-    loading
+    loading,
+    reloadUser,
+    setDevRole: (role: User['role']) => {
+      if (!BYPASS_AUTH) return;
+      const roleName: Record<User['role'], string> = {
+        'abs-admin': 'Dev Admin',
+        'institute': 'Dev Institute',
+        'teacher': 'Dev Teacher',
+        'parent': 'Dev Parent',
+      };
+      setUser({
+        uid: `dev-${role}`,
+        email: `dev+${role}@example.com`,
+        name: roleName[role],
+        role,
+        institutionId: role === 'teacher' ? '' : 'grd',
+        childIds: [],
+        status: role === 'teacher' ? 'pending' : 'active',
+        phone: '0000000000',
+      });
+    }
   };
 
   return (
