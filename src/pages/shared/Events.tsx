@@ -8,7 +8,6 @@ import {
   Calendar as CalendarIcon,
   Plus,
   Search,
-  Filter,
   Clock,
   MapPin,
   Users,
@@ -419,10 +418,10 @@ export const Events: React.FC = () => {
         )}
       </div>
 
-      {/* Filters */}
+      {/* Search */}
       <Card>
         <CardHeader>
-          <CardTitle>Filters</CardTitle>
+          <CardTitle>Search</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">

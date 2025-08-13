@@ -9,7 +9,6 @@ import {
   Upload,
   Download,
   Search,
-  Filter,
   Calendar,
   Users,
   GraduationCap,
@@ -366,13 +365,13 @@ export const Gallery: React.FC = () => {
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
-                <Filter className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</span>
+                <Search className="w-4 h-4 mr-2" />
+                <span className="hidden sm:inline">{language === 'en' ? 'Search' : 'தேடல்'}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
               <SheetHeader>
-                <SheetTitle>{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</SheetTitle>
+                <SheetTitle>{language === 'en' ? 'Search' : 'தேடல்'}</SheetTitle>
               </SheetHeader>
               <div className="mt-4 space-y-4">
                 <div className="space-y-2">

@@ -148,6 +148,10 @@ export const DashboardLayout = () => {
     })
     .filter(item => !!item.fullPath);
 
+  // Items already available in the MobileNavBar (bottom bar) on small screens
+  const bottomBarLabels = new Set(['dashboard', 'students', 'notices', 'gallery']);
+  const mobileMenuItems = filteredNavItems.filter(i => !bottomBarLabels.has(i.label));
+
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
   };
@@ -346,16 +350,7 @@ export const DashboardLayout = () => {
               </span>
             </nav>
 
-            {/* Search and Quick Actions for tablet/mobile */}
-            {!isLg && (
-              <div className="flex items-center gap-2 flex-1">
-                <Input
-                  type="search"
-                  placeholder={t('search')}
-                  className="h-9 flex-1"
-                />
-              </div>
-            )}
+            {/* Search removed for tablet/mobile as per requirement */}
 
             {/* Right Section */}
             <div className="ml-auto flex items-center gap-3">
@@ -391,7 +386,7 @@ export const DashboardLayout = () => {
           <div id="mobile-menu" className="lg:hidden bg-card border-b border-border">
             <nav className="p-4">
               <ul className="space-y-2">
-                {filteredNavItems.map((item) => {
+                {mobileMenuItems.map((item) => {
                   const Icon = item.icon;
                   const p = location.pathname;
                 const role = (user?.role || 'teacher') as Role;

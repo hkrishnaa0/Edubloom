@@ -19,7 +19,7 @@ const Teachers: React.FC = () => {
   };
 
   return (
-    <Tabs value={currentTab} onValueChange={handleTabChange} className="p-6 space-y-6">
+    <Tabs value={currentTab} onValueChange={handleTabChange} className="px-2 sm:px-4 md:px-6 py-3 sm:py-4 md:py-6 space-y-4 sm:space-y-6">
       <TabsList>
         <TabsTrigger value="teachers">{t('teachers')}</TabsTrigger>
         <TabsTrigger value="approvals">{t('pendingApprovals')}</TabsTrigger>

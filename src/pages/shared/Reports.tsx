@@ -16,7 +16,6 @@ import {
   Clock,
   AlertTriangle,
   FileText,
-  Filter,
   Search,
   Loader2,
 } from 'lucide-react';

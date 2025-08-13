@@ -21,7 +21,7 @@ const TeacherList: React.FC = () => {
   }, [user?.institutionId]);
 
   return (
-    <div className="p-4 md:p-6 space-y-4">
+    <div className="px-2 sm:px-4 md:px-6 py-3 sm:py-4 md:py-6 space-y-4">
       <Card>
         <CardHeader>
           <CardTitle>{t('teachers')}</CardTitle>
@@ -31,18 +31,18 @@ const TeacherList: React.FC = () => {
           {teachers.length === 0 ? (
             <p>{t('noData')}</p>
           ) : (
-            <Table>
+            <Table className="min-w-full">
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('name')}</TableHead>
-                  <TableHead>{t('email')}</TableHead>
+                  <TableHead className="p-2 sm:p-3 md:p-4">{t('name')}</TableHead>
+                  <TableHead className="p-2 sm:p-3 md:p-4">{t('email')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {teachers.map((teacher) => (
                   <TableRow key={teacher.uid}>
-                    <TableCell>{teacher.name}</TableCell>
-                    <TableCell>{teacher.email}</TableCell>
+                    <TableCell className="p-2 sm:p-3 md:p-4">{teacher.name}</TableCell>
+                    <TableCell className="p-2 sm:p-3 md:p-4">{teacher.email}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   Info,
   CheckCircle,
-  Filter,
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -220,13 +219,13 @@ export const Notices: React.FC = () => {
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
-                <Filter className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">{t('filters')}</span>
+                <Search className="w-4 h-4 mr-2" />
+                <span className="hidden sm:inline">{t('search')}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
               <SheetHeader>
-                <SheetTitle>{t('filters')}</SheetTitle>
+                <SheetTitle>{t('search')}</SheetTitle>
               </SheetHeader>
               <div className="mt-4 space-y-4">
                 <div className="space-y-2">

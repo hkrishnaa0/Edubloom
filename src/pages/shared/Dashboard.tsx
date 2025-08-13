@@ -306,21 +306,19 @@ export const Dashboard: React.FC = () => {
         )}
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 md:gap-4">
+      {/* Statistics (Copied from Students page) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
-            <Card key={stat.title} className="p-1 md:p-1.5">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 p-0 m-0">
-                <CardTitle className="text-base font-medium">{t(stat.title)}</CardTitle>
-                <Icon className={`h-5 w-5 ${stat.color}`} />
+            <Card key={stat.title} className="p-3 md:p-4 lg:p-5">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
+                <CardTitle className="text-xs md:text-sm lg:text-base font-medium">{t(stat.title)}</CardTitle>
+                <Icon className={`h-3 w-3 md:h-4 md:w-4 ${stat.color}`} />
               </CardHeader>
-              <CardContent className="p-0 mt-0.5">
-                <div className="text-3xl font-bold">{stat.value}</div>
-                <p className="text-sm text-muted-foreground">
-                  {t(stat.description)}
-                </p>
+              <CardContent className="p-0">
+                <div className="text-lg md:text-xl lg:text-2xl font-bold">{stat.value}</div>
+                <p className="text-xs md:text-sm text-muted-foreground">{t(stat.description)}</p>
               </CardContent>
             </Card>
           );

@@ -26,7 +26,6 @@ import {
 import {
   Plus,
   Search,
-  Filter,
   Download,
   Edit,
   Trash2,
@@ -431,15 +430,15 @@ export const Students: React.FC = () => {
               <Button
                 variant="outline"
                 className="flex-1 sm:flex-none"
-                aria-label={t('filter')}
+                aria-label={t('search')}
               >
-                <Filter className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">{t('filter')}</span>
+                <Search className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">{t('search')}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
               <SheetHeader>
-                <SheetTitle>{t('filters')}</SheetTitle>
+                <SheetTitle>Search</SheetTitle>
               </SheetHeader>
               <div className="mt-4 space-y-4">
                 <div className="space-y-2">
