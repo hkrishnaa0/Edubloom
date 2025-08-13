@@ -196,8 +196,36 @@ html[lang='ta'] body {
 }
 
 html[lang='ta'] * {
-  word-break: break-word;
+  /* Avoid per-character wrapping that causes vertical-looking text */
+  word-break: keep-all;          /* don't break inside words/letters */
+  overflow-wrap: break-word;     /* but allow breaking long words at boundaries */
+  hyphens: auto;                 /* nicer breaks for long Latin words */
+}
+
+/* Tamil: ensure table text doesn't stack vertically */
+html[lang='ta'] table {
+  table-layout: auto;            /* allow columns to size to content */
+}
+html[lang='ta'] th,
+html[lang='ta'] td {
+  white-space: normal;           /* allow normal wrapping */
+  word-break: keep-all;
   overflow-wrap: break-word;
+}
+
+/* Tamil: prevent short labels from breaking into vertical stacks */
+html[lang='ta'] .subtitle,
+html[lang='ta'] .chip,
+html[lang='ta'] .btn,
+html[lang='ta'] label,
+html[lang='ta'] h1,
+html[lang='ta'] h2,
+html[lang='ta'] h3,
+html[lang='ta'] h4,
+html[lang='ta'] h5,
+html[lang='ta'] h6 {
+  word-break: keep-all;
+  overflow-wrap: normal;
 }
 
 /* Tamil-only layout adaptations: allow wrapping and disable truncation to avoid overflow */

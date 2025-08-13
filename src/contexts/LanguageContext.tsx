@@ -121,7 +121,7 @@ const translations = {
     // Messages
     'loggedOut': 'Logged Out',
     'logoutSuccess': 'You have been successfully logged out.',
-    'languageChanged': 'Language Changed',
+    'languageChanged': 'Change Language',
     'languageChangedToEnglish': 'Language changed to English',
     'languageChangedToTamil': 'Language changed to Tamil',
     'ttsEnabled': 'Text to speech enabled',

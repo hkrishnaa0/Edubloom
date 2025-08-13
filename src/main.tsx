@@ -7,6 +7,10 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import App from './App.tsx'
 import './index.css'
 import { ThemeProvider } from 'next-themes'
+import { setupStatusBar } from '@/lib/capacitorStatusBar'
+
+// Ensure native status bar does not overlay app content when running on device
+setupStatusBar()
 
 createRoot(document.getElementById("root")!).render(
   <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
