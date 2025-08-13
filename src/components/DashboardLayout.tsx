@@ -14,7 +14,9 @@ import {
   Building2,
   UserCheck,
   Bell,
-  Plus
+  Plus,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -106,6 +108,7 @@ export const DashboardLayout = () => {
   const isMobile = !isMd;
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Ensure navigation is consistent after role changes (e.g., dev role switcher)
   useEffect(() => {
@@ -145,6 +148,10 @@ export const DashboardLayout = () => {
     })
     .filter(item => !!item.fullPath);
 
+  // Items already available in the MobileNavBar (bottom bar) on small screens
+  const bottomBarLabels = new Set(['dashboard', 'students', 'notices', 'gallery']);
+  const mobileMenuItems = filteredNavItems.filter(i => !bottomBarLabels.has(i.label));
+
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
   };
@@ -171,27 +178,45 @@ export const DashboardLayout = () => {
   return (
     <div className="min-h-[100svh] bg-background flex">
       {/* Desktop Sidebar */}
-      <div className="hidden lg:flex flex-col w-64 bg-sidebar text-sidebar-foreground">
+      <div
+        className={`hidden lg:flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-200 ${
+          isSidebarCollapsed ? 'w-16' : 'w-64'
+        }`}
+      >
         {/* Header */}
-        <div className="p-4 border-b border-sidebar-border">
-          <div className="flex flex-col items-center gap-1">
-            <img
-              src="/logo.png"
-              alt="Edubloom"
-              className="h-10 w-auto object-contain"
-            />
-            <Badge
-              variant="secondary"
-              className="mt-1 h-5 px-2 py-0 text-[10px] leading-5"
-            >
-              Beta
-            </Badge>
-            <p className="text-sm text-sidebar-foreground/70">by GRD SCIB</p>
-          </div>
+        <div className="p-4 border-b border-sidebar-border relative flex items-center justify-center">
+          {isSidebarCollapsed ? (
+            <img src="/logo.png" alt="Edubloom" className="h-6 w-auto object-contain" />
+          ) : (
+            <div className="flex flex-col items-center gap-1">
+              <img
+                src="/logo.png"
+                alt="Edubloom"
+                className="h-10 w-auto object-contain"
+              />
+              <Badge
+                variant="secondary"
+                className="mt-1 h-5 px-2 py-0 text-[10px] leading-5"
+              >
+                Beta
+              </Badge>
+              <p className="text-sm text-sidebar-foreground/70">by GRD SCIB</p>
+            </div>
+          )}
+          <IconButton
+            onClick={() => {
+              setIsSidebarCollapsed(!isSidebarCollapsed);
+              speakText(t(isSidebarCollapsed ? 'sidebarExpanding' : 'sidebarCollapsing'));
+            }}
+            aria-label={t('toggleSidebar')}
+            className="absolute top-2 -right-3"
+          >
+            {isSidebarCollapsed ? <ChevronRight /> : <ChevronLeft />}
+          </IconButton>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4">
+        <nav className={`flex-1 ${isSidebarCollapsed ? 'p-2' : 'p-4'}`}>
           <ul className="space-y-2">
             {filteredNavItems.map((item) => {
               const Icon = item.icon;
@@ -208,23 +233,29 @@ export const DashboardLayout = () => {
                 <li key={item.fullPath || item.routeKey}>
                   <Button
                     variant={isActive ? "secondary" : "ghost"}
-                    className={`w-full justify-start gap-3 ${
+                    className={`w-full ${
+                      isSidebarCollapsed
+                        ? 'justify-center h-10'
+                        : 'justify-start gap-3 px-4 py-3'
+                    } ${
                       isActive
                         ? 'bg-sidebar-accent text-sidebar-accent-foreground'
                         : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-                    } px-4 py-3`}
+                    }`}
                     onClick={() => handleNavigation(item.fullPath as string, item.label)}
                     aria-label={t(item.label)}
                     aria-current={isActive ? 'page' : undefined}
                     title={t(item.label)}
                   >
                     <Icon className="h-5 w-5 flex-shrink-0" />
-                    <div className="flex-1 text-left">
-                      <div className="font-medium text-base">{t(item.label)}</div>
-                      <div className="text-xs text-sidebar-foreground/70 truncate">
-                        {t(item.description)}
+                    {!isSidebarCollapsed && (
+                      <div className="flex-1 text-left">
+                        <div className="font-medium text-base">{t(item.label)}</div>
+                        <div className="text-xs text-sidebar-foreground/70 truncate">
+                          {t(item.description)}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </Button>
                 </li>
               );
@@ -276,7 +307,7 @@ export const DashboardLayout = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navigation Bar */}
-        <header className="bg-card border-b border-border px-4 py-3 sticky top-0 z-30">
+        <header className="safe-area-top bg-card border-b border-border px-4 py-3 sticky top-0 z-30">
           <div className="flex items-center gap-4">
             {isMobile && (
               <IconButton
@@ -319,16 +350,7 @@ export const DashboardLayout = () => {
               </span>
             </nav>
 
-            {/* Search and Quick Actions for tablet/mobile */}
-            {!isLg && (
-              <div className="flex items-center gap-2 flex-1">
-                <Input
-                  type="search"
-                  placeholder={t('search')}
-                  className="h-9 flex-1"
-                />
-              </div>
-            )}
+            {/* Search removed for tablet/mobile as per requirement */}
 
             {/* Right Section */}
             <div className="ml-auto flex items-center gap-3">
@@ -364,7 +386,7 @@ export const DashboardLayout = () => {
           <div id="mobile-menu" className="lg:hidden bg-card border-b border-border">
             <nav className="p-4">
               <ul className="space-y-2">
-                {filteredNavItems.map((item) => {
+                {mobileMenuItems.map((item) => {
                   const Icon = item.icon;
                   const p = location.pathname;
                 const role = (user?.role || 'teacher') as Role;

@@ -168,6 +168,25 @@ export async function getJoinRequestsForInstitution(
   return snap.docs.map((d) => ({ id: d.id, ...(d.data() as JoinRequest) }));
 }
 
+/**
+ * Fetch a pending join request for a given teacher, if any exists.
+ * This helps the UI show status and avoid duplicate submissions.
+ */
+export async function getPendingJoinRequestForTeacher(
+  teacherId: string,
+): Promise<JoinRequestWithId | null> {
+  const snap = await getDocs(
+    query(
+      collection(db, 'institutionJoinRequests'),
+      where('teacherId', '==', teacherId),
+      where('status', '==', 'pending'),
+    ),
+  );
+  if (snap.empty) return null;
+  const d = snap.docs[0];
+  return { id: d.id, ...(d.data() as JoinRequest) };
+}
+
 // User profile updates
 export async function updateUserProfile(uid: string, data: Partial<User>): Promise<void> {
   await updateDoc(doc(db, 'users', uid), data as any)

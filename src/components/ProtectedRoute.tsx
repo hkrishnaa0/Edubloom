@@ -2,6 +2,8 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth, User } from '@/contexts/AuthContext';
 import { routes, Role } from '@/routes';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { LoadingScreen } from '@/components/LoadingScreen';
 
 interface ProtectedRouteProps {
   roles: User['role'][];
@@ -10,7 +12,8 @@ interface ProtectedRouteProps {
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ roles, children }) => {
   const { user, loading } = useAuth();
-  if (loading) return null;
+  const { t } = useLanguage();
+  if (loading) return <LoadingScreen label={t('loading')} />;
   if (!user || !roles.includes(user.role)) {
     const role = (user?.role || 'parent') as Role;
     return <Navigate to={routes[role].dashboard} replace />;

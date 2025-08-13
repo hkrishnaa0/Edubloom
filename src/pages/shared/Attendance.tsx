@@ -22,7 +22,6 @@ import {
   CheckCircle,
   X,
   Search,
-  Filter,
   Plus,
   Loader2
 } from 'lucide-react';

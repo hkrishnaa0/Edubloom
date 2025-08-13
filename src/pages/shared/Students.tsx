@@ -26,9 +26,7 @@ import {
 import {
   Plus,
   Search,
-  Filter,
   Download,
-  Upload,
   Edit,
   Trash2,
   Users,
@@ -38,7 +36,6 @@ import {
   Loader2
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
-import { dataService } from '@/lib/dataService';
 import { getStudents as getStudentsFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs, addStudentWithParents } from '@/lib/firestoreService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -398,34 +395,6 @@ export const Students: React.FC = () => {
     }
   };
 
-  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setIsLoading(true);
-    try {
-      const text = await file.text();
-      const importedStudents = JSON.parse(text);
-      
-      await dataService.importData(importedStudents);
-      
-      toast({
-        title: "Success",
-        description: "Students imported successfully",
-      });
-      
-      loadStudents();
-      speakText(language === 'en' ? 'Students imported successfully' : 'மாணவர்கள் வெற்றிகரமாக இறக்குமதி செய்யப்பட்டனர்');
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to import students",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const handleSelectChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -460,16 +429,16 @@ export const Students: React.FC = () => {
             <SheetTrigger asChild>
               <Button
                 variant="outline"
-                className="w-full sm:w-auto"
-                aria-label={t('filter')}
+                className="flex-1 sm:flex-none"
+                aria-label={t('search')}
               >
-                <Filter className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">{t('filter')}</span>
+                <Search className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">{t('search')}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
               <SheetHeader>
-                <SheetTitle>{t('filters')}</SheetTitle>
+                <SheetTitle>Search</SheetTitle>
               </SheetHeader>
               <div className="mt-4 space-y-4">
                 <div className="space-y-2">
@@ -521,30 +490,12 @@ export const Students: React.FC = () => {
             variant="outline"
             onClick={handleExport}
             disabled={isLoading}
-            className="w-full sm:w-auto"
+            className="flex-1 sm:flex-none"
             aria-label={t('export')}
           >
             {isLoading ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Download className="w-4 h-4 sm:mr-2" />}
             <span className="hidden sm:inline">{t('export')}</span>
           </Button>
-          <label className="relative w-full sm:w-auto">
-            <input
-              type="file"
-              accept=".json"
-              onChange={handleImport}
-              className="hidden"
-              disabled={isLoading}
-            />
-            <Button
-              variant="outline"
-              className="w-full sm:w-auto"
-              disabled={isLoading}
-              aria-label={t('import')}
-            >
-              {isLoading ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Upload className="w-4 h-4 sm:mr-2" />}
-              <span className="hidden sm:inline">{t('import')}</span>
-            </Button>
-          </label>
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
               <Button
@@ -724,62 +675,54 @@ export const Students: React.FC = () => {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
-        <Card className="p-3 md:p-4 lg:p-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
+        <Card className="p-3 md:p-4 lg:p-5">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Total Students</CardTitle>
             <Users className="h-3 w-3 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-lg md:text-2xl lg:text-3xl font-bold">{stats.totalStudents}</div>
-            <p className="text-xs md:text-sm text-muted-foreground">
-              Enrolled students
-            </p>
+            <div className="text-lg md:text-xl lg:text-2xl font-bold">{stats.totalStudents}</div>
+            <p className="text-xs md:text-sm text-muted-foreground">Enrolled students</p>
           </CardContent>
         </Card>
 
-        <Card className="p-3 md:p-4 lg:p-6">
+        <Card className="p-3 md:p-4 lg:p-5">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Active Students</CardTitle>
             <UserCheck className="h-3 w-3 md:h-4 md:w-4 text-success" />
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-lg md:text-2xl lg:text-3xl font-bold text-success">
+            <div className="text-lg md:text-xl lg:text-2xl font-bold text-success">
               {stats.activeStudents}
             </div>
-            <p className="text-xs md:text-sm text-muted-foreground">
-              Currently active
-            </p>
+            <p className="text-xs md:text-sm text-muted-foreground">Currently active</p>
           </CardContent>
         </Card>
 
-        <Card className="p-3 md:p-4 lg:p-6">
+        <Card className="p-3 md:p-4 lg:p-5">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Avg Attendance</CardTitle>
             <Clock className="h-3 w-3 md:h-4 md:w-4 text-warning" />
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-lg md:text-2xl lg:text-3xl font-bold text-warning">
+            <div className="text-lg md:text-xl lg:text-2xl font-bold text-warning">
               {stats.averageAttendance}%
             </div>
-            <p className="text-xs md:text-sm text-muted-foreground">
-              Average rate
-            </p>
+            <p className="text-xs md:text-sm text-muted-foreground">Average rate</p>
           </CardContent>
         </Card>
 
-        <Card className="p-3 md:p-4 lg:p-6">
+        <Card className="p-3 md:p-4 lg:p-5">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-0">
             <CardTitle className="text-xs md:text-sm lg:text-base font-medium">Recent Additions</CardTitle>
             <GraduationCap className="h-3 w-3 md:h-4 md:w-4 text-primary" />
           </CardHeader>
           <CardContent className="p-0">
-            <div className="text-lg md:text-2xl lg:text-3xl font-bold text-primary">
+            <div className="text-lg md:text-xl lg:text-2xl font-bold text-primary">
               {stats.recentAdditions}
             </div>
-            <p className="text-xs md:text-sm text-muted-foreground">
-              Last 30 days
-            </p>
+            <p className="text-xs md:text-sm text-muted-foreground">Last 30 days</p>
           </CardContent>
         </Card>
       </div>

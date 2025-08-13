@@ -6,15 +6,12 @@ import { Badge } from '@/components/ui/badge';
 import { 
   BookOpen,
   Plus,
-  Edit,
-  Trash2,
   Search,
-  Filter,
-  Calendar,
-  Clock,
-  User,
+  Edit,
   FileText,
-  Loader2
+  Calendar,
+  Loader2,
+  Trash2,
 } from 'lucide-react';
 import { 
   Dialog,
@@ -540,10 +537,10 @@ export const LessonPlans: React.FC = () => {
         </Dialog>
       </div>
 
-      {/* Filters */}
+      {/* Search */}
       <Card>
         <CardHeader>
-          <CardTitle>{language === 'en' ? 'Filters' : 'வடிப்பான்கள்'}</CardTitle>
+          <CardTitle>{language === 'en' ? 'Search' : 'தேடல்'}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-2 md:gap-4">

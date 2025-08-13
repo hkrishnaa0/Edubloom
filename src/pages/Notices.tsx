@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   Info,
   CheckCircle,
-  Filter,
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -213,20 +212,20 @@ export const Notices: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
         <div>
-          <h1 className="text-2xl font-bold">{t('notices')}</h1>
+          <h1 className="text-2xl font-bold font-exo2">{t('notices')}</h1>
           <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
-                <Filter className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">{t('filters')}</span>
+                <Search className="w-4 h-4 mr-2" />
+                <span className="hidden sm:inline">{t('search')}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
               <SheetHeader>
-                <SheetTitle>{t('filters')}</SheetTitle>
+                <SheetTitle>{t('search')}</SheetTitle>
               </SheetHeader>
               <div className="mt-4 space-y-4">
                 <div className="space-y-2">
@@ -249,7 +248,7 @@ export const Notices: React.FC = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Categories</SelectItem>
+                      <SelectItem value="all">{t('allCategories')}</SelectItem>
                       {categories.map(category => (
                         <SelectItem key={category} value={category}>{formatLabel(category)}</SelectItem>
                       ))}
@@ -263,7 +262,7 @@ export const Notices: React.FC = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Priorities</SelectItem>
+                      <SelectItem value="all">{t('allPriorities')}</SelectItem>
                       {priorities.map(priority => (
                         <SelectItem key={priority} value={priority}>{formatLabel(priority)}</SelectItem>
                       ))}

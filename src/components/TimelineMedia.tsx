@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { IconButton } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -6,9 +6,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Trash2, Calendar, MoreVertical, Image as ImageIcon, Video, Loader2 } from 'lucide-react';
+import { Trash2, Calendar, MoreVertical, Image as ImageIcon, Video, Loader2, Volume2 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import { AspectRatio } from '@/components/ui/aspect-ratio';
+import { speak } from '@/lib/tts';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { translateIfTamilMissing } from '@/lib/dynamicTranslate';
 
 export interface TimelineMediaAsset {
   url: string
@@ -34,7 +37,30 @@ export interface TimelineMediaProps {
 }
 
 const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete }) => {
+  const { language, t } = useLanguage();
   const [mediaLoaded, setMediaLoaded] = useState(false);
+  const [titleDisplay, setTitleDisplay] = useState<string>(item.title);
+  const [captionDisplay, setCaptionDisplay] = useState<string>(item.description);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      if (language === 'ta') {
+        const titleTa = await translateIfTamilMissing(item.title, 'ta', (item as any)?.title_ta);
+        const descTa = await translateIfTamilMissing(item.description, 'ta', (item as any)?.description_ta);
+        if (mounted) {
+          setTitleDisplay(titleTa);
+          setCaptionDisplay(descTa);
+        }
+      } else {
+        if (mounted) {
+          setTitleDisplay(item.title);
+          setCaptionDisplay(item.description);
+        }
+      }
+    })();
+    return () => { mounted = false };
+  }, [language, item.title, item.description, (item as any)?.title_ta, (item as any)?.description_ta]);
   const mediaAssets: TimelineMediaAsset[] = useMemo(() => {
     if (Array.isArray(item.media) && item.media.length > 0) return item.media
     if (item.mediaUrl && item.mediaType) {
@@ -52,36 +78,45 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
   const handle = useMemo(() => '@' + (item.uploadedBy || 'user').toLowerCase().replace(/\s+/g, ''), [item.uploadedBy]);
 
   return (
-    <article className="p-3 sm:p-4 border rounded-lg bg-card relative">
+    <article data-component="timeline-media" className="p-3 sm:p-4 border rounded-lg bg-card relative">
       <div className="flex-1 relative min-w-0">
-        {(canDelete && onDelete) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <IconButton
-                variant="ghost"
-                size="icon"
-                aria-label="More options"
-                className="absolute top-0 right-0"
-              >
-                <MoreVertical className="h-4 w-4" />
-              </IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={onDelete}>
-                <Trash2 className="w-4 h-4 mr-2" /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        <div className="absolute top-0 right-0 flex items-center gap-2">
+          <IconButton
+            variant="ghost"
+            aria-label="Play media description"
+            onClick={() => speak(`${titleDisplay}. ${captionDisplay}`)}
+            className="h-9 w-9"
+          >
+            <Volume2 className="h-4 w-4" />
+          </IconButton>
+          {(canDelete && onDelete) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <IconButton
+                  variant="ghost"
+                  aria-label="More options"
+                  className="h-9 w-9"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </IconButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={onDelete}>
+                  <Trash2 className="w-4 h-4 mr-2" /> {t('delete')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="flex items-center gap-1">
             <Calendar className="w-4 h-4" /> {formatDate(item.uploadedAt)}
           </span>
         </div>
-        {(item.title || item.description) && (
+        {(titleDisplay || captionDisplay) && (
           <div className="mt-1 text-sm sm:text-base whitespace-pre-wrap break-words">
-            {item.title && <div className="font-medium mb-0.5">{item.title}</div>}
-            {item.description && <div className="text-muted-foreground">{item.description}</div>}
+            {titleDisplay && <div className="font-medium mb-0.5 tm-title">{titleDisplay}</div>}
+            {captionDisplay && <div className="text-muted-foreground tm-caption">{captionDisplay}</div>}
           </div>
         )}
         <div className="mt-3">
@@ -89,7 +124,7 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
             <div className="relative overflow-hidden rounded-lg">
               <div className="aspect-[16/9] bg-muted flex flex-col items-center justify-center text-muted-foreground">
                 <Loader2 className="h-6 w-6 animate-spin mb-2" />
-                <span className="text-xs">Loading media...</span>
+                <span className="text-xs">{t('loading')}</span>
               </div>
             </div>
           )}

@@ -3,17 +3,20 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import type { Institution } from '@/lib/types';
-import { getInstitutions, requestJoinInstitution } from '@/lib/firestoreService';
+import { getInstitutions, requestJoinInstitution, getPendingJoinRequestForTeacher, getInstitution } from '@/lib/firestoreService';
 import { useNavigate } from 'react-router-dom';
 
 export const JoinInstitution: React.FC = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [institutions, setInstitutions] = useState<Institution[]>([]);
   const [institutionId, setInstitutionId] = useState('');
   const [pending, setPending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [existingInstitutionName, setExistingInstitutionName] = useState<string>('');
 
   useEffect(() => {
     (async () => {
@@ -22,6 +25,20 @@ export const JoinInstitution: React.FC = () => {
     })();
   }, []);
 
+  // Check if there's already a pending join request for this teacher and show status
+  useEffect(() => {
+    (async () => {
+      if (!user) return;
+      const existing = await getPendingJoinRequestForTeacher(user.uid);
+      if (existing) {
+        setSubmitted(true);
+        setInstitutionId(existing.institutionId);
+        const inst = await getInstitution(existing.institutionId);
+        if (inst) setExistingInstitutionName(inst.name);
+      }
+    })();
+  }, [user?.uid]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !institutionId) return;
@@ -29,7 +46,6 @@ export const JoinInstitution: React.FC = () => {
     requestJoinInstitution(user.uid, institutionId)
       .then(() => {
         setSubmitted(true);
-        navigate('/pending-approval');
       })
       .finally(() => setPending(false));
   };
@@ -38,23 +54,34 @@ export const JoinInstitution: React.FC = () => {
     <div className="p-4 md:p-6 space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Join Institution</CardTitle>
+          <CardTitle>{t('joinInstitution')}</CardTitle>
         </CardHeader>
         <CardContent>
           {submitted ? (
-            <p>Your request has been sent and is pending approval.</p>
+            <div className="space-y-3">
+              <p>
+                {t('requestPendingApproval')}
+                {existingInstitutionName ? (
+                  <> {t('for')} <span className="font-medium">{existingInstitutionName}</span></>
+                ) : null}
+                . {t('accessAfterApproval')}
+              </p>
+              <Button variant="ghost" onClick={async () => { await logout(); navigate('/'); }}>
+                {t('logout')}
+              </Button>
+            </div>
           ) : (
             <>
               <p className="text-sm text-muted-foreground mb-2">
-                Pick your institution to submit a join request. An admin will approve it before you can access all features.
+                {t('pickInstitutionMessage')}
               </p>
               {institutions.length === 0 ? (
-                <div className="text-sm text-muted-foreground">No institutions available yet. Please contact support.</div>
+                <div className="text-sm text-muted-foreground">{t('noInstitutionsAvailable')}</div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <Select value={institutionId} onValueChange={setInstitutionId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select institution" />
+                      <SelectValue placeholder={t('selectInstitution')} />
                     </SelectTrigger>
                     <SelectContent>
                       {institutions.map(inst => (
@@ -63,8 +90,13 @@ export const JoinInstitution: React.FC = () => {
                     </SelectContent>
                   </Select>
                   <Button type="submit" disabled={pending || !institutionId}>
-                    {pending ? 'Requesting...' : 'Request Join'}
+                    {pending ? t('requesting') : t('requestJoin')}
                   </Button>
+                  <div>
+                    <Button type="button" variant="ghost" onClick={async () => { await logout(); navigate('/'); }}>
+                      {t('logout')}
+                    </Button>
+                  </div>
                 </form>
               )}
             </>
