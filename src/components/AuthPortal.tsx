@@ -98,7 +98,7 @@ const AuthPortal: React.FC = () => {
             return
           }
           const resolvedRole = r.role || user?.role
-          const allowedBySelection: Record<typeof loginRole, Array<'abs-admin' | 'institute' | 'teacher' | 'parent'>> = {
+          const allowedBySelection: Record<'staff' | 'institute' | 'parent', Array<'abs-admin' | 'institute' | 'teacher' | 'parent'>> = {
             staff: ['abs-admin', 'teacher', 'institute'],
             institute: ['institute'],
             parent: ['parent'],
@@ -154,7 +154,7 @@ const AuthPortal: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-primary flex items-center justify-center p-4">
+    <div className="safe-area-top min-h-[100svh] bg-gradient-primary flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="flex justify-end">
           <div className="flex items-center gap-2 bg-white/10 rounded-lg p-2">

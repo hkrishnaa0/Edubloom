@@ -307,7 +307,7 @@ export const DashboardLayout = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navigation Bar */}
-        <header className="bg-card border-b border-border px-4 py-3 sticky top-0 z-30">
+        <header className="safe-area-top bg-card border-b border-border px-4 py-3 sticky top-0 z-30">
           <div className="flex items-center gap-4">
             {isMobile && (
               <IconButton

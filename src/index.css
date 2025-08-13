@@ -9,6 +9,13 @@
   font-family: 'Exo 2', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
+/* Safe-area helpers: keep content below status bar on devices with notches */
+/* Applies no padding on platforms that don't define safe-area vars */
+.safe-area-top {
+  padding-top: env(safe-area-inset-top);
+  padding-top: constant(safe-area-inset-top);
+}
+
 /* Apply Exo 2 to notice and gallery textual content by default */
 [data-component='notice-card'] h3,
 [data-component='notice-card'] p,
@@ -19,7 +26,7 @@
 
 /* Custom CSS Variables */
   :root {
-  /* Pupilpath Suite – Phase 1 Color Tokens */
+  /* Edubloom – Phase 1 Color Tokens */
   /* Neutrals */
   --background: 240 21% 15%; /* Neutral Dark */
   --foreground: 0 0% 96%;   /* Neutral Light */

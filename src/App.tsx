@@ -33,6 +33,8 @@ import { Events as SharedEvents } from '@/pages/shared/Events';
 import PendingApproval from '@/pages/PendingApproval';
 import DevRoleSwitcher from '@/components/DevRoleSwitcher';
 import Settings from '@/pages/Settings';
+import AboutCredits from '@/pages/AboutCredits';
+import About from '@/pages/About';
 
 const ProfilePlaceholder = () => (
   <div className="space-y-6">
@@ -71,15 +73,16 @@ const AppRoutes = () => {
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    const handler = CapApp.addListener('backButton', ({ canGoBack }) => {
+    let sub: { remove: () => void } | undefined;
+    CapApp.addListener('backButton', ({ canGoBack }) => {
       if (canGoBack) {
         navigate(-1);
       } else {
         CapApp.exitApp();
       }
-    });
+    }).then(h => { sub = h; });
     return () => {
-      handler.remove();
+      try { sub?.remove(); } catch (_) { /* no-op */ }
     };
   }, [navigate]);
 
@@ -171,6 +174,12 @@ const AppRoutes = () => {
       </Route>
 
       <Route path="/pending-approval" element={<PendingApproval />} />
+
+      {/* About */}
+      <Route path="/about" element={<About />} />
+
+      {/* Public/simple route for team credits (accessible when app shell is loaded) */}
+      <Route path="/about/credits" element={<AboutCredits />} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

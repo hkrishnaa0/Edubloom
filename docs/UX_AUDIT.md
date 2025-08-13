@@ -1,4 +1,4 @@
-# PupilPath Suite — UX Audit
+# Edubloom — UX Audit
 
 Date: 2025-08-10
 

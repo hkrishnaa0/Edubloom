@@ -237,6 +237,22 @@ const translations = {
     'globalContent': 'Global content',
     'campus': 'Campus',
     'activities': 'Activities',
+    
+    // About / Credits page
+    'about': 'About',
+    'socialInitiative': 'Social initiative',
+    'byStudentsOfGrdScib': 'by the students of GRD SCIB',
+    'aboutSubtitle': 'An education support app built with care for our community.',
+    'ourMission': 'Our mission',
+    'aboutBody': 'Edubloom is a student-led social initiative from GRD SCIB to make school communication, attendance, and updates more accessible for families and staff.',
+    
+    // Credits page
+    'teamCredits': 'Team Credits',
+    'teamCreditsSubtitle': 'We appreciate everyone who contributed to this app.',
+    'boardMembers': 'Board members',
+    'theTeam': 'Team',
+    'appDeveloper': 'App developer',
+    'thankYouForSupport': 'Thank you for your support.'
   },
   ta: {
     // Navigation
@@ -452,7 +468,23 @@ const translations = {
     'globalContent': 'உலகளாவிய உள்ளடக்கம்',
     'campus': 'வளாகம்',
     'activities': 'செயல்பாடுகள்',
-  }
+
+    // About / Credits page
+    'about': 'பற்றி',
+    'socialInitiative': 'சமூக முயற்சி',
+    'byStudentsOfGrdScib': 'GRD SCIB மாணவர்களால்',
+    'aboutSubtitle': 'எங்கள் சமூகத்திற்காக அன்புடன் உருவாக்கப்பட்ட கல்வி ஆதரவு பயன்பாடு.',
+    'ourMission': 'எங்கள் நோக்கம்',
+    'aboutBody': 'Edubloom என்பது GRD SCIB மாணவர்கள் முன்னெடுக்கும் சமூக முயற்சி. பள்ளி தகவல் தொடர்பு, வருகை, புதுப்பிப்புகளை குடும்பங்களுக்கும் பணியாளர்களுக்கும் எளிதாகக் கொண்டுசெல்ல உருவாக்கப்பட்டது.',
+
+    // Credits page
+    'teamCredits': 'அணி நன்றிகள்',
+    'teamCreditsSubtitle': 'இந்த பயன்பாட்டிற்குப் பங்காற்றிய அனைவருக்கும் நன்றி.',
+    'boardMembers': 'மன்ற உறுப்பினர்கள்',
+    'theTeam': 'அணி',
+    'appDeveloper': 'பயன்பாட்டு வடிவமைப்பாளர்',
+    'thankYouForSupport': 'உங்கள் ஆதரவுக்கு நன்றி.',
+  },
 };
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
