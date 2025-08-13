@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/button';
 import {
@@ -11,6 +11,8 @@ import { Calendar, Edit, Trash2, MoreVertical, AlertTriangle, Bell, Info, CheckC
 import type { Notice } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 import { speak } from '@/lib/tts';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { translateIfTamilMissing } from '@/lib/dynamicTranslate';
 
 export interface TimelineNoticeProps {
   notice: Notice;
@@ -60,9 +62,34 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
   onDelete,
   variant = 'full',
 }) => {
+  const { language, t } = useLanguage();
+  const baseTitle = (language === 'ta' && (notice as any)?.title_ta) ? (notice as any).title_ta : notice.title;
+  const baseContent = (language === 'ta' && (notice as any)?.content_ta) ? (notice as any).content_ta : notice.content;
+  const [titleDisplay, setTitleDisplay] = useState<string>(baseTitle);
+  const [contentDisplay, setContentDisplay] = useState<string>(baseContent);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      if (language === 'ta') {
+        const titleTa = await translateIfTamilMissing(notice.title, 'ta', (notice as any)?.title_ta);
+        const contentTa = await translateIfTamilMissing(notice.content, 'ta', (notice as any)?.content_ta);
+        if (mounted) {
+          setTitleDisplay(titleTa);
+          setContentDisplay(contentTa);
+        }
+      } else {
+        if (mounted) {
+          setTitleDisplay(notice.title);
+          setContentDisplay(notice.content);
+        }
+      }
+    })();
+    return () => { mounted = false; };
+  }, [language, notice.title, notice.content, (notice as any)?.title_ta, (notice as any)?.content_ta]);
   if (variant === 'mini') {
     return (
-      <div className="min-w-[200px] w-[200px] sm:min-w-[220px] sm:w-[220px] md:min-w-[240px] md:w-[240px] p-2 sm:p-3 border rounded-md hover:shadow-sm transition-shadow bg-background flex flex-col h-auto">
+      <div data-component="notice-card" className="min-w-[200px] w-[200px] sm:min-w-[220px] sm:w-[220px] md:min-w-[240px] md:w-[240px] p-2 sm:p-3 border rounded-md hover:shadow-sm transition-shadow bg-background flex flex-col h-auto">
         <div className="flex items-start justify-between gap-3 flex-grow">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 mb-0.5">
@@ -74,14 +101,14 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
                 {formatLabel(notice.category)}
               </Badge>
             </div>
-            <h3 className="text-base font-semibold truncate">{notice.title}</h3>
+            <h3 className="text-base font-semibold break-words whitespace-pre-wrap">{titleDisplay}</h3>
           </div>
           <div className="flex items-center gap-2">
             <IconButton
               variant="ghost"
-              size="icon"
               aria-label="Play notice"
-              onClick={() => speak(`${notice.title}. ${notice.content}`)}
+              onClick={() => speak(`${titleDisplay}. ${contentDisplay}`)}
+              className="h-9 w-9"
             >
               <Volume2 className="h-4 w-4" />
             </IconButton>
@@ -95,12 +122,12 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
                 <DropdownMenuContent align="end">
                   {onEdit && (
                     <DropdownMenuItem onClick={onEdit}>
-                      <Edit className="w-4 h-4 mr-2" /> Edit
+                      <Edit className="w-4 h-4 mr-2" /> {t('edit')}
                     </DropdownMenuItem>
                   )}
                   {onDelete && (
                     <DropdownMenuItem onClick={onDelete}>
-                      <Trash2 className="w-4 h-4 mr-2" /> Delete
+                      <Trash2 className="w-4 h-4 mr-2" /> {t('delete')}
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuContent>
@@ -118,20 +145,20 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
   }
 
   return (
-    <div className="flex gap-4 w-full">
+    <div className="flex gap-6 w-full">
       <div className="flex flex-col items-center">
-        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getPriorityColor(notice.priority)}`}>
+        <div className={`w-12 h-12 rounded-full flex items-center justify-center ${getPriorityColor(notice.priority)}`}>
           {getPriorityIcon(notice.priority)}
         </div>
         <div className="flex-1 w-px bg-border mt-2"></div>
       </div>
-      <div className="flex-1 pb-3 min-w-0 relative bg-card rounded-lg p-3 border">
+      <div data-component="notice-card" className="flex-1 pb-5 min-w-0 relative bg-card rounded-lg p-5 md:p-6 border min-h-[160px]">
         <div className="absolute top-2 right-2 flex items-center gap-1">
           <IconButton
             variant="ghost"
             size="icon"
             aria-label="Play notice"
-            onClick={() => speak(`${notice.title}. ${notice.content}`)}
+            onClick={() => speak(`${titleDisplay}. ${contentDisplay}`)}
           >
             <Volume2 className="h-4 w-4" />
           </IconButton>
@@ -140,8 +167,8 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
               <DropdownMenuTrigger asChild>
                 <IconButton
                   variant="ghost"
-                  size="icon"
                   aria-label="More options"
+                  className="h-9 w-9"
                 >
                   <MoreVertical className="h-4 w-4" />
                 </IconButton>
@@ -149,40 +176,40 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
               <DropdownMenuContent align="end">
                 {onEdit && (
                   <DropdownMenuItem onClick={onEdit}>
-                    <Edit className="w-4 h-4 mr-2" /> Edit
+                    <Edit className="w-4 h-4 mr-2" /> {t('edit')}
                   </DropdownMenuItem>
                 )}
                 {onDelete && (
                   <DropdownMenuItem onClick={onDelete}>
-                    <Trash2 className="w-4 h-4 mr-2" /> Delete
+                    <Trash2 className="w-4 h-4 mr-2" /> {t('delete')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground mb-2">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground mb-3">
           <span className="flex items-center gap-1">
             <Calendar className="w-4 h-4" /> {formatDate(notice.createdAt)}
           </span>
         </div>
-        <h3 className="text-base font-semibold mb-1 line-clamp-1 break-words">{notice.title}</h3>
-        <p className="text-xs text-muted-foreground whitespace-pre-wrap break-words line-clamp-2">
-          {notice.content}
+        <h3 className="text-lg font-semibold mb-2 break-words whitespace-pre-wrap">{titleDisplay}</h3>
+        <p className="text-sm text-muted-foreground whitespace-pre-wrap break-words line-clamp-3">
+          {contentDisplay}
         </p>
         {notice.mediaUrl && (
           notice.mediaType === 'video' ? (
             <video
               src={notice.mediaUrl}
               controls
-              className="mt-3 w-full rounded-md max-h-64 object-cover"
+              className="mt-5 w-full rounded-md max-h-96 object-cover"
             />
           ) : (
             <img
               src={notice.mediaUrl}
               alt={notice.title || 'Notice media'}
               loading="lazy"
-              className="mt-3 w-full rounded-md object-cover max-h-64"
+              className="mt-5 w-full rounded-md object-cover max-h-96"
             />
           )
         )}

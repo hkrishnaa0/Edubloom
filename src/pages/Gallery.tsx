@@ -54,6 +54,7 @@ import { getSignedUrl } from '@/lib/galleryApi';
 import TimelineMedia from '@/components/TimelineMedia';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { formatDate } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
   interface GalleryItem {
     id: string;
@@ -77,6 +78,7 @@ import { formatDate } from '@/lib/utils';
 
 export const Gallery: React.FC = () => {
   const { user } = useAuth();
+  const { t, language, speakText } = useLanguage();
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [displayUrls, setDisplayUrls] = useState<Record<string, string>>({});
   const [filteredItems, setFilteredItems] = useState<GalleryItem[]>([]);
@@ -87,7 +89,6 @@ export const Gallery: React.FC = () => {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   // Removed view dialog / selected item state
   const [isLoading, setIsLoading] = useState(false);
-  const [language, setLanguage] = useState('en');
   const [uploadData, setUploadData] = useState({
     title: '',
     description: '',
@@ -182,7 +183,7 @@ export const Gallery: React.FC = () => {
     setFilteredItems(filtered);
   };
 
-  const speakText = (_text: string) => {};
+  // using speakText from LanguageContext
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,11 +220,8 @@ export const Gallery: React.FC = () => {
       );
       await loadGalleryItems();
       toast({
-        title: language === 'en' ? 'Success' : 'வெற்றி',
-        description:
-          language === 'en'
-            ? 'Media uploaded successfully'
-            : 'ஊடகம் வெற்றிகரமாக பதிவேற்றப்பட்டது',
+        title: t('success'),
+        description: t('mediaUploadedSuccessfully'),
       });
       setIsUploadDialogOpen(false);
       setUploadData({
@@ -234,11 +232,7 @@ export const Gallery: React.FC = () => {
         isGlobal: false,
         tags: '',
       });
-      speakText(
-        language === 'en'
-          ? 'Media uploaded successfully'
-          : 'ஊடகம் வெற்றிகரமாக பதிவேற்றப்பட்டது',
-      );
+      speakText(t('mediaUploadedSuccessfully'));
       } catch (error: unknown) {
         const code: string | undefined = (error as { code?: string })?.code;
       let detail = '';
@@ -259,13 +253,13 @@ export const Gallery: React.FC = () => {
           detail = 'Network issue. Please retry.';
           break;
         default:
-          detail = error instanceof Error ? error.message : (language === 'en' ? 'Failed to upload media' : 'ஊடகத்தை பதிவேற்ற முடியவில்லை');
+          detail = error instanceof Error ? error.message : t('failedToUploadMedia');
       }
-      const baseDesc = language === 'en' ? 'Failed to upload media' : 'ஊடகத்தை பதிவேற்ற முடியவில்லை';
+      const baseDesc = t('failedToUploadMedia');
       const extra = [code, detail].filter(Boolean).join(' — ');
       console.error('Upload failed:', { code, error });
       toast({
-        title: language === 'en' ? 'Error' : 'பிழை',
+        title: t('error'),
         description: extra ? `${baseDesc}: ${extra}` : baseDesc,
         variant: 'destructive',
       });
@@ -279,13 +273,13 @@ export const Gallery: React.FC = () => {
   const handleDelete = async (item: GalleryItem) => {
     if (!canDelete) {
       toast({
-        title: language === 'en' ? 'Permission denied' : 'அனுமதி மறுக்கப்பட்டது',
-        description: language === 'en' ? 'You do not have access to delete.' : 'நீக்க உங்களுக்கு அனுமதி இல்லை.',
+        title: t('permissionDenied'),
+        description: t('noAccessToDelete'),
         variant: 'destructive',
       });
       return;
     }
-    if (!window.confirm(language === 'en' ? "Are you sure you want to delete this media?" : "இந்த ஊடகத்தை நீக்க விரும்புகிறீர்களா?")) return;
+    if (!window.confirm(t('areYouSureDeleteMedia'))) return;
     try {
       // Delete binaries first to avoid orphans
       const keys: (string | undefined)[] = [];
@@ -299,8 +293,8 @@ export const Gallery: React.FC = () => {
         const ok = await deleteMedia(key);
         if (!ok) {
           toast({
-            title: language === 'en' ? 'Error' : 'பிழை',
-            description: language === 'en' ? 'Failed to delete file from storage.' : 'கோப்பை சேமிப்பிலிருந்து நீக்க இயலவில்லை.',
+            title: t('error'),
+            description: t('failedToDeleteMedia'),
             variant: 'destructive',
           });
           return;
@@ -310,14 +304,14 @@ export const Gallery: React.FC = () => {
       await deleteGalleryFs(item.id);
       await loadGalleryItems();
       toast({
-        title: language === 'en' ? 'Success' : 'வெற்றி',
-        description: language === 'en' ? 'Media deleted successfully' : 'ஊடகம் வெற்றிகரமாக நீக்கப்பட்டது',
+        title: t('success'),
+        description: t('mediaDeletedSuccessfully'),
       });
-      speakText(language === 'en' ? 'Media deleted successfully' : 'ஊடகம் வெற்றிகரமாக நீக்கப்பட்டது');
+      speakText(t('mediaDeletedSuccessfully'));
     } catch (err) {
       toast({
-        title: language === 'en' ? 'Error' : 'பிழை',
-        description: language === 'en' ? 'Failed to delete media.' : 'ஊடகத்தை நீக்க இயலவில்லை.',
+        title: t('error'),
+        description: t('failedToDeleteMedia'),
         variant: 'destructive',
       });
     }
@@ -325,10 +319,10 @@ export const Gallery: React.FC = () => {
 
   const getCategoryLabel = (category: string) => {
     switch (category) {
-      case 'events': return language === 'en' ? 'Events' : 'நிகழ்வுகள்';
-      case 'students': return language === 'en' ? 'Students' : 'மாணவர்கள்';
-      case 'campus': return language === 'en' ? 'Campus' : 'வளாகம்';
-      case 'activities': return language === 'en' ? 'Activities' : 'செயல்பாடுகள்';
+      case 'events': return t('events');
+      case 'students': return t('students');
+      case 'campus': return t('campus');
+      case 'activities': return t('activities');
       default: return category;
     }
   };
@@ -356,9 +350,9 @@ export const Gallery: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 md:gap-4">
         <div className="flex-1">
-          <h1 className="text-2xl font-bold">{language === 'en' ? 'Media Library' : 'ஊடக காட்சி'}</h1>
+          <h1 className="text-2xl font-bold font-exo2">{t('mediaLibrary')}</h1>
           <p className="text-muted-foreground">
-            {filteredItems.length} {language === 'en' ? 'items' : 'உருப்படிகள்'}
+            {filteredItems.length} {t('items')}
           </p>
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -366,21 +360,21 @@ export const Gallery: React.FC = () => {
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
                 <Search className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">{language === 'en' ? 'Search' : 'தேடல்'}</span>
+                <span className="hidden sm:inline">{t('search')}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
               <SheetHeader>
-                <SheetTitle>{language === 'en' ? 'Search' : 'தேடல்'}</SheetTitle>
+                <SheetTitle>{t('search')}</SheetTitle>
               </SheetHeader>
               <div className="mt-4 space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="search">{language === 'en' ? 'Search Images' : 'படங்களைத் தேடுங்கள்'}</Label>
+                  <Label htmlFor="search">{t('searchImages')}</Label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="search"
-                      placeholder={language === 'en' ? 'Search by title, description, or tags...' : 'தலைப்பு, விளக்கம் அல்லது குறிச்சொற்களால் தேடுங்கள்...'}
+                      placeholder={t('searchNoticesPlaceholder')}
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="pl-10"
@@ -389,22 +383,22 @@ export const Gallery: React.FC = () => {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="category-filter">{language === 'en' ? 'Category' : 'வகை'}</Label>
+                  <Label htmlFor="category-filter">{t('category')}</Label>
                   <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={isLoading}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">{language === 'en' ? 'All Categories' : 'அனைத்து வகைகளும்'}</SelectItem>
-                      <SelectItem value="events">{language === 'en' ? 'Events' : 'நிகழ்வுகள்'}</SelectItem>
-                      <SelectItem value="students">{language === 'en' ? 'Students' : 'மாணவர்கள்'}</SelectItem>
-                      <SelectItem value="campus">{language === 'en' ? 'Campus' : 'வளாகம்'}</SelectItem>
-                      <SelectItem value="activities">{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</SelectItem>
+                      <SelectItem value="all">{t('allCategories')}</SelectItem>
+                      <SelectItem value="events">{t('events')}</SelectItem>
+                      <SelectItem value="students">{t('students')}</SelectItem>
+                      <SelectItem value="campus">{t('campus')}</SelectItem>
+                      <SelectItem value="activities">{t('activities')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>{language === 'en' ? 'Quick Actions' : 'விரைவு செயல்கள்'}</Label>
+                  <Label>{t('quickActions')}</Label>
                   <div className="flex gap-2">
                     <Button
                       variant="secondary"
@@ -415,7 +409,7 @@ export const Gallery: React.FC = () => {
                       }}
                       disabled={isLoading}
                     >
-                      {language === 'en' ? 'Clear Filters' : 'வடிப்பான்களை அழிக்கவும்'}
+                      {t('clearFilters')}
                     </Button>
                   </div>
                 </div>
@@ -431,7 +425,7 @@ export const Gallery: React.FC = () => {
                   ) : (
                     <Plus className="w-4 h-4 mr-2" />
                   )}
-                  {language === 'en' ? 'Upload Media' : 'ஊடகத்தை பதிவேற்றவும்'}
+                  {t('uploadMedia')}
                 </Button>
               </DialogTrigger>
               <DialogTrigger asChild>
@@ -450,18 +444,12 @@ export const Gallery: React.FC = () => {
               </DialogTrigger>
               <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl">
                 <DialogHeader>
-                  <DialogTitle>
-                    {language === 'en' ? 'Upload New Media' : 'புதிய ஊடகத்தை பதிவேற்றவும்'}
-                  </DialogTitle>
-                  <DialogDescription>
-                    {language === 'en'
-                      ? 'Add a new media item to the gallery'
-                      : 'காட்சிக்கு புதிய ஊடகத்தை சேர்க்கவும்'}
-                  </DialogDescription>
+                  <DialogTitle>{t('uploadNewMedia')}</DialogTitle>
+                  <DialogDescription>{t('addMediaToGallery')}</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleUpload} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="title">{language === 'en' ? 'Title' : 'தலைப்பு'} *</Label>
+                    <Label htmlFor="title">{t('title')} *</Label>
                     <Input
                       id="title"
                       value={uploadData.title}
@@ -473,9 +461,7 @@ export const Gallery: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="description">
-                      {language === 'en' ? 'Description' : 'விளக்கம்'} *
-                    </Label>
+                    <Label htmlFor="description">{t('description')} *</Label>
                     <Input
                       id="description"
                       value={uploadData.description}
@@ -490,9 +476,7 @@ export const Gallery: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="file">
-                      {language === 'en' ? 'Media File' : 'ஊடக கோப்பு'}
-                    </Label>
+                    <Label htmlFor="file">{t('mediaFile')}</Label>
                     <Input
                       id="file"
                       type="file"
@@ -510,7 +494,7 @@ export const Gallery: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="category">{language === 'en' ? 'Category' : 'வகை'} *</Label>
+                    <Label htmlFor="category">{t('category')} *</Label>
                     <Select
                       value={uploadData.category}
                       onValueChange={(value: GalleryItem['category']) =>
@@ -522,27 +506,15 @@ export const Gallery: React.FC = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="events">
-                          {language === 'en' ? 'Events' : 'நிகழ்வுகள்'}
-                        </SelectItem>
-                        <SelectItem value="students">
-                          {language === 'en' ? 'Students' : 'மாணவர்கள்'}
-                        </SelectItem>
-                        <SelectItem value="campus">
-                          {language === 'en' ? 'Campus' : 'வளாகம்'}
-                        </SelectItem>
-                        <SelectItem value="activities">
-                          {language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}
-                        </SelectItem>
+                        <SelectItem value="events">{t('events')}</SelectItem>
+                        <SelectItem value="students">{t('students')}</SelectItem>
+                        <SelectItem value="campus">{t('campus')}</SelectItem>
+                        <SelectItem value="activities">{t('activities')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="tags">
-                      {language === 'en'
-                        ? 'Tags (comma-separated)'
-                        : 'குறிச்சொற்கள் (கமா- பிரித்து)'}
-                    </Label>
+                    <Label htmlFor="tags">{t('tagsCommaSeparated')}</Label>
                     <Input
                       id="tags"
                       value={uploadData.tags}
@@ -562,11 +534,7 @@ export const Gallery: React.FC = () => {
                         }
                         disabled={isLoading}
                       />
-                      <Label htmlFor="isGlobal">
-                        {language === 'en'
-                          ? 'Global content'
-                          : 'உலகளாவிய உள்ளடக்கம்'}
-                      </Label>
+                      <Label htmlFor="isGlobal">{t('globalContent')}</Label>
                     </div>
                   )}
                   <DialogFooter className="flex flex-col sm:flex-row gap-2">
@@ -575,7 +543,7 @@ export const Gallery: React.FC = () => {
                       onClick={() => setIsUploadDialogOpen(false)}
                       disabled={isLoading}
                     >
-                      {language === 'en' ? 'Cancel' : 'ரத்து'}
+                      {t('cancel')}
                     </Button>
                     <Button variant="primary" onClick={handleUpload} disabled={isLoading}>
                       {isLoading ? (
@@ -583,7 +551,7 @@ export const Gallery: React.FC = () => {
                       ) : (
                         <Upload className="w-4 h-4 mr-2" />
                       )}
-                      {language === 'en' ? 'Upload' : 'பதிவேற்றவும்'}
+                      {t('upload')}
                     </Button>
                   </DialogFooter>
                 </form>
@@ -596,7 +564,7 @@ export const Gallery: React.FC = () => {
       {/* Gallery List (virtualized) */}
       <section>
           {isLoading ? (
-            <Spinner label={language === 'en' ? 'Loading...' : 'ஏற்றுகிறது...'} size="lg" className="py-12" />
+            <Spinner label={t('loading')} size="lg" className="py-12" />
           ) : (
             <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
               {virtualizer.getVirtualItems().map((row) => {

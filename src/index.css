@@ -4,6 +4,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Utility class to apply Exo 2 */
+.font-exo2 {
+  font-family: 'Exo 2', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+/* Apply Exo 2 to notice and gallery textual content by default */
+[data-component='notice-card'] h3,
+[data-component='notice-card'] p,
+[data-component='timeline-media'] .tm-title,
+[data-component='timeline-media'] .tm-caption {
+  font-family: 'Exo 2', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
 /* Custom CSS Variables */
   :root {
   /* Pupilpath Suite – Phase 1 Color Tokens */
@@ -185,6 +198,66 @@ html[lang='ta'] body {
 html[lang='ta'] * {
   word-break: break-word;
   overflow-wrap: break-word;
+}
+
+/* Tamil-only layout adaptations: allow wrapping and disable truncation to avoid overflow */
+html[lang='ta'] .whitespace-nowrap {
+  white-space: normal !important;
+}
+
+/* Tailwind's truncate utility and any element using it */
+html[lang='ta'] .truncate {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+/* Common container titles/labels that often use truncate via variant selectors */
+html[lang='ta'] [class*='truncate'] {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+}
+
+/* Improve readability for multi-line Tamil labels within tight UI areas */
+html[lang='ta'] .text-sm, 
+html[lang='ta'] .text-base, 
+html[lang='ta'] .text-xs {
+  line-height: 1.35 !important;
+}
+
+/* Sidebar/menu items often constrain label span with :last-child truncate */
+html[lang='ta'] [class*='sidebar'] span, 
+html[lang='ta'] [role='menuitem'] span {
+  white-space: normal !important;
+}
+
+/* Tamil: larger notice cards for better readability */
+html[lang='ta'] [data-component='notice-card'] {
+  padding: 1rem !important; /* 16px */
+}
+@media (min-width: 640px) {
+  html[lang='ta'] [data-component='notice-card'] {
+    padding: 1.25rem !important; /* 20px */
+  }
+}
+
+/* Tamil: increase padding for sidebar/menu items */
+html[lang='ta'] [data-sidebar='menu-button'] {
+  padding: 0.625rem 0.75rem !important; /* 10px 12px */
+  min-height: 2.25rem !important; /* 36px */
+}
+
+/* Tamil: increase padding for generic menu items (dropdown/menubar/context) */
+html[lang='ta'] [role='menuitem'] {
+  padding-top: 0.5rem !important; /* 8px */
+  padding-bottom: 0.5rem !important; /* 8px */
+}
+
+/* Tamil: tabs get a bit more space */
+html[lang='ta'] [role='tab'] {
+  padding-inline: 1.25rem !important; /* 20px */
+  padding-block: 0.5rem !important;   /* 8px */
 }
 
 button,

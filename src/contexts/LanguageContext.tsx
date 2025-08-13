@@ -205,6 +205,37 @@ const translations = {
     'passwordMismatch': 'Passwords do not match',
     'minLength': 'Must be at least {min} characters',
     'maxLength': 'Must be no more than {max} characters',
+    
+    // Common field labels used across pages
+    'title': 'Title',
+    'description': 'Description',
+    'content': 'Content',
+    'category': 'Category',
+    'priority': 'Priority',
+    'success': 'Success',
+    'clearFilters': 'Clear filters',
+    'allCategories': 'All Categories',
+    'allPriorities': 'All Priorities',
+
+    // Gallery specific
+    'searchImages': 'Search Images',
+    'items': 'items',
+    'mediaLibrary': 'Media Library',
+    'mediaUploadedSuccessfully': 'Media uploaded successfully',
+    'mediaDeletedSuccessfully': 'Media deleted successfully',
+    'failedToUploadMedia': 'Failed to upload media',
+    'failedToDeleteMedia': 'Failed to delete media',
+    'permissionDenied': 'Permission denied',
+    'noAccessToDelete': 'You do not have access to delete.',
+    'areYouSureDeleteMedia': 'Are you sure you want to delete this media?',
+    'uploadMedia': 'Upload Media',
+    'uploadNewMedia': 'Upload New Media',
+    'addMediaToGallery': 'Add a new media item to the gallery',
+    'mediaFile': 'Media File',
+    'tagsCommaSeparated': 'Tags (comma-separated)',
+    'globalContent': 'Global content',
+    'campus': 'Campus',
+    'activities': 'Activities',
   },
   ta: {
     // Navigation
@@ -297,7 +328,7 @@ const translations = {
 
     // Student management
     'searchStudents': 'மாணவர்களைத் தேடுங்கள்',
-    'searchStudentsPlaceholder': 'பெயர், அடையாள எண் அல்லது மின்னஞ்சல் மூலம் தேடுங்கள்...',
+    'searchStudentsPlaceholder': 'பெயர், அடையாள எண் அல்லது மின்னஞ்சல் மூலம் தேடு...',
     'gradeLevel': 'தர நிலை',
     'allGrades': 'அனைத்து தரங்களும்',
     'status': 'நிலை',
@@ -382,6 +413,16 @@ const translations = {
     'phone': 'தொலைபேசி',
     'emergencyContact': 'அவசர தொடர்பு',
     'medicalInfo': 'மருத்துவ தகவல்',
+    // Common field labels used across pages
+    'title': 'தலைப்பு',
+    'description': 'விளக்கம்',
+    'content': 'உள்ளடக்கம்',
+    'category': 'வகை',
+    'priority': 'முன்னுரிமை',
+    'success': 'வெற்றி',
+    'clearFilters': 'வடிப்பான்களை அழிக்கவும்',
+    'allCategories': 'அனைத்து வகைகள்',
+    'allPriorities': 'அனைத்து முன்னுரிமைகள்',
     
     // Validation messages
     'required': 'இந்த புலம் தேவை',
@@ -390,12 +431,33 @@ const translations = {
     'passwordMismatch': 'கடவுச்சொற்கள் பொருந்தவில்லை',
     'minLength': 'குறைந்தது {min} எழுத்துக்கள் இருக்க வேண்டும்',
     'maxLength': '{max} எழுத்துக்களுக்கு மேல் இருக்கக்கூடாது',
+    
+    // Gallery specific
+    'searchImages': 'படங்களைத் தேடுங்கள்',
+    'items': 'உருப்படிகள்',
+    'mediaLibrary': 'ஊடக காட்சி',
+    'mediaUploadedSuccessfully': 'ஊடகம் வெற்றிகரமாக பதிவேற்றப்பட்டது',
+    'mediaDeletedSuccessfully': 'ஊடகம் வெற்றிகரமாக நீக்கப்பட்டது',
+    'failedToUploadMedia': 'ஊடகத்தை பதிவேற்ற முடியவில்லை',
+    'failedToDeleteMedia': 'ஊடகத்தை நீக்க முடியவில்லை',
+    'permissionDenied': 'அனுமதி மறுக்கப்பட்டது',
+    'noAccessToDelete': 'நீக்க உங்களுக்கு அனுமதி இல்லை.',
+    'areYouSureDeleteMedia': 'இந்த ஊடகத்தை நீக்க விரும்புகிறீர்களா?',
+    'uploadMedia': 'ஊடகத்தை பதிவேற்றவும்',
+    'uploadNewMedia': 'புதிய ஊடகத்தை பதிவேற்றவும்',
+    'addMediaToGallery': 'காட்சிக்கு புதிய ஊடகத்தை சேர்க்கவும்',
+    'mediaFile': 'ஊடக கோப்பு',
+    'tagsCommaSeparated': 'குறிச்சொற்கள் (கமா- பிரித்து)',
+    'globalContent': 'உலகளாவிய உள்ளடக்கம்',
+    'campus': 'வளாகம்',
+    'activities': 'செயல்பாடுகள்',
   }
 };
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState('en');
   const [isTTSEnabled, setIsTTSEnabled] = useState(false);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   useEffect(() => {
     // Load language preference from localStorage
@@ -415,6 +477,27 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.documentElement.lang = language;
   }, [language]);
 
+  // Load available TTS voices (browsers load asynchronously)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const loadVoices = () => {
+      try {
+        const list = window.speechSynthesis.getVoices();
+        if (list && list.length) setVoices(list);
+      } catch {}
+    };
+    loadVoices();
+    // Some browsers require listening to voiceschanged
+    const handler = () => loadVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', handler as any);
+    // Fallback: poll once shortly after
+    const tid = setTimeout(loadVoices, 300);
+    return () => {
+      clearTimeout(tid);
+      window.speechSynthesis.removeEventListener?.('voiceschanged', handler as any);
+    };
+  }, []);
+
   const setLanguage = (lang: string) => {
     setLanguageState(lang);
     localStorage.setItem('language', lang);
@@ -430,13 +513,40 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const speakText = (text: string) => {
-    if (isTTSEnabled && 'speechSynthesis' in window) {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'en' ? 'en-US' : 'ta-IN';
-      utterance.rate = 0.9; // Slightly slower for better clarity
-      utterance.pitch = 1.0;
-      speechSynthesis.speak(utterance);
-    }
+    if (!isTTSEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+    const utterance = new SpeechSynthesisUtterance(text);
+    const isTa = language !== 'en';
+    utterance.lang = isTa ? 'ta-IN' : 'en-US';
+
+    // Prefer a suitable voice for the active language
+    const pickVoice = () => {
+      if (!voices || !voices.length) return undefined;
+      const preferredLangPrefix = isTa ? 'ta' : 'en';
+      const matchesLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(preferredLangPrefix));
+      // Rank voices by helpful hints in name/locale
+      const ranked = matchesLang
+        .map(v => ({
+          v,
+          score: (
+            (isTa ? /tamil|india/i.test(v.name + ' ' + v.lang) : /us|english|en-us/i.test(v.name + ' ' + v.lang))
+              ? 2 : 0
+          ) + (v.default ? 1 : 0)
+        }))
+        .sort((a, b) => b.score - a.score)
+        .map(x => x.v);
+      return (ranked[0] || matchesLang[0]);
+    };
+    const voice = pickVoice();
+    if (voice) utterance.voice = voice;
+
+    // Tune voice for clarity (Tamil slightly slower)
+    utterance.rate = isTa ? 0.9 : 1.0;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+
+    try { synth.cancel(); } catch {}
+    synth.speak(utterance);
   };
 
   const value = {
