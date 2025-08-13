@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { speak as adaptiveSpeak } from '../lib/tts';
 
 interface LanguageContextType {
   language: string;
@@ -457,7 +458,6 @@ const translations = {
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState('en');
   const [isTTSEnabled, setIsTTSEnabled] = useState(false);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   useEffect(() => {
     // Load language preference from localStorage
@@ -477,26 +477,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.documentElement.lang = language;
   }, [language]);
 
-  // Load available TTS voices (browsers load asynchronously)
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const loadVoices = () => {
-      try {
-        const list = window.speechSynthesis.getVoices();
-        if (list && list.length) setVoices(list);
-      } catch {}
-    };
-    loadVoices();
-    // Some browsers require listening to voiceschanged
-    const handler = () => loadVoices();
-    window.speechSynthesis.addEventListener?.('voiceschanged', handler as any);
-    // Fallback: poll once shortly after
-    const tid = setTimeout(loadVoices, 300);
-    return () => {
-      clearTimeout(tid);
-      window.speechSynthesis.removeEventListener?.('voiceschanged', handler as any);
-    };
-  }, []);
+  // No need to preload voices here; the adaptive TTS utility handles selection/fallbacks.
 
   const setLanguage = (lang: string) => {
     setLanguageState(lang);
@@ -513,40 +494,10 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const speakText = (text: string) => {
-    if (!isTTSEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const synth = window.speechSynthesis;
-    const utterance = new SpeechSynthesisUtterance(text);
-    const isTa = language !== 'en';
-    utterance.lang = isTa ? 'ta-IN' : 'en-US';
-
-    // Prefer a suitable voice for the active language
-    const pickVoice = () => {
-      if (!voices || !voices.length) return undefined;
-      const preferredLangPrefix = isTa ? 'ta' : 'en';
-      const matchesLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(preferredLangPrefix));
-      // Rank voices by helpful hints in name/locale
-      const ranked = matchesLang
-        .map(v => ({
-          v,
-          score: (
-            (isTa ? /tamil|india/i.test(v.name + ' ' + v.lang) : /us|english|en-us/i.test(v.name + ' ' + v.lang))
-              ? 2 : 0
-          ) + (v.default ? 1 : 0)
-        }))
-        .sort((a, b) => b.score - a.score)
-        .map(x => x.v);
-      return (ranked[0] || matchesLang[0]);
-    };
-    const voice = pickVoice();
-    if (voice) utterance.voice = voice;
-
-    // Tune voice for clarity (Tamil slightly slower)
-    utterance.rate = isTa ? 0.9 : 1.0;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
-
-    try { synth.cancel(); } catch {}
-    synth.speak(utterance);
+    if (!isTTSEnabled) return;
+    const hint = language === 'en' ? 'en' : 'ta';
+    // Fire and forget; adaptiveSpeak handles native/web branching and voice selection
+    adaptiveSpeak(text, hint);
   };
 
   const value = {

@@ -11,6 +11,7 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { toast } from '@/hooks/use-toast'
 import { useNavigate } from 'react-router-dom'
 import { routes } from '@/routes'
+import { LoadingScreen } from '@/components/LoadingScreen'
 
 type Mode = 'signin' | 'signup'
 type SignupRole = 'institute' | 'teacher'
@@ -29,6 +30,7 @@ const AuthPortal: React.FC = () => {
   const [studentId, setStudentId] = useState('')
   const [parentPhone, setParentPhone] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showBlockingLoading, setShowBlockingLoading] = useState(false)
 
   const { login, signup, parentLogin, user, logout } = useAuth()
   const { language, setLanguage, t, speakText } = useLanguage()
@@ -70,6 +72,7 @@ const AuthPortal: React.FC = () => {
           toast({ title: t('error'), description: t('required'), variant: 'destructive' }); return
         }
         setIsSubmitting(true)
+        setShowBlockingLoading(true)
         try {
           const r = await parentLogin(studentId, parentPhone)
           if (r.success) {
@@ -80,12 +83,14 @@ const AuthPortal: React.FC = () => {
           }
         } finally {
           setIsSubmitting(false)
+          setShowBlockingLoading(false)
         }
       } else {
         if (!email || !password || emailError || passwordError) {
           toast({ title: t('error'), description: t('required'), variant: 'destructive' }); return
         }
         setIsSubmitting(true)
+        setShowBlockingLoading(true)
         try {
           const r = await login(email, password)
           if (!r.success) {
@@ -109,6 +114,7 @@ const AuthPortal: React.FC = () => {
           toast({ title: 'Edubloom', description: t('welcomeBack') })
         } finally {
           setIsSubmitting(false)
+          setShowBlockingLoading(false)
         }
       }
     } else {
@@ -140,6 +146,11 @@ const AuthPortal: React.FC = () => {
   const handleLanguageChange = (lng: string) => {
     setLanguage(lng)
     speakText(lng === 'en' ? t('languageChangedToEnglish') : t('languageChangedToTamil'))
+  }
+
+  if (showBlockingLoading) {
+    const signingText = language === 'en' ? 'Signing you in…' : 'உங்களை உள்நுழைக்கிறது…'
+    return <LoadingScreen label={signingText} />
   }
 
   return (
