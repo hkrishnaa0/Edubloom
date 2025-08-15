@@ -16,7 +16,8 @@ import {
   Bell,
   Plus,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Info
 } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -82,6 +83,15 @@ const navItems: NavItem[] = [
     roles: ['abs-admin', 'teacher', 'parent', 'institute'],
     description: 'profileAndSettings'
   },
+  // Static About route (common across roles)
+  {
+    label: 'about',
+    icon: Info,
+    routeKey: 'settings', // placeholder, fullPath used below
+    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    description: 'about',
+    fullPath: '/about',
+  },
   {
     label: 'institutions',
     icon: Building2,
@@ -142,7 +152,8 @@ export const DashboardLayout = () => {
   const filteredNavItems = navItems
     .filter(item => item.roles.includes(user?.role || ''))
     .map(item => {
-      const routeValue = routes[user?.role as Role][item.routeKey];
+      const role = (user?.role || 'teacher') as Role;
+      const routeValue = item.fullPath ?? routes[role][item.routeKey];
       const fullPath = typeof routeValue === 'function' ? '' : (routeValue || '');
       return { ...item, fullPath };
     })

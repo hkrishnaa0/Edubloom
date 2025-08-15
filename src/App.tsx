@@ -175,11 +175,18 @@ const AppRoutes = () => {
 
       <Route path="/pending-approval" element={<PendingApproval />} />
 
-      {/* About */}
-      <Route path="/about" element={<About />} />
-
-      {/* Public/simple route for team credits (accessible when app shell is loaded) */}
-      <Route path="/about/credits" element={<AboutCredits />} />
+      {/* About inside app shell */}
+      <Route
+        path="/about/*"
+        element={
+          <ProtectedRoute roles={['abs-admin','teacher','parent','institute']}>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<About />} />
+        <Route path="credits" element={<AboutCredits />} />
+      </Route>
 
       <Route path="*" element={<NotFound />} />
     </Routes>
