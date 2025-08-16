@@ -62,114 +62,104 @@ export default function About() {
             </p>
           </section>
 
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">{t('teamCredits')}</h2>
-            <div className="grid sm:grid-cols-2 gap-6">
-              <div>
-                <h3 className="font-medium mb-2">{t('boardMembers')}</h3>
-                <ul className="space-y-3">
-                  {(data.credits?.boardMembers || []).map((p, idx) => {
-                    const initials = p.name.split(' ').map(n => n[0]).join('').toUpperCase()
-                    const content = (
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-16 w-16 rounded-xl">
-                          {p.photo ? (
-                            <AvatarImage src={p.photo} alt={p.name} />
-                          ) : null}
-                          <AvatarFallback className="rounded-xl">{initials}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex items-center gap-3 flex-wrap">
-                          {p.link ? (
-                            <a href={p.link} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">
-                              {p.name}
-                            </a>
-                          ) : (
-                            <span className="font-medium">{p.name}</span>
-                          )}
-                          <span className="text-xs text-muted-foreground font-mono">{`23BCC0${String(idx + 1).padStart(2,'0')}`}</span>
-                        </div>
-                      </div>
-                    )
-                    return (
-                      <li key={p.name} className="list-none">
-                        {content}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-              <div>
-                {/* Other Developers */}
-                <h3 className="font-medium mb-2">{t('theTeam')}</h3>
-                <ul className="space-y-3 mb-6">
-                  {(data.credits?.developers || [])
-                    .filter(p => p.name.toLowerCase() !== 'harikrishna')
-                    .map((p, idx) => {
-                    const initials = p.name.split(' ').map(n => n[0]).join('').toUpperCase()
-                    const roleNumber = `23BCC0${String(idx + 1).padStart(2, '0')}`
-                    const content = (
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-16 w-16 rounded-xl">
-                          {p.photo ? (
-                            <AvatarImage src={p.photo} alt={p.name} />
-                          ) : null}
-                          <AvatarFallback className="rounded-xl">{initials}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex items-center gap-3 flex-wrap">
-                          {p.link ? (
-                            <a href={p.link} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">
-                              {p.name}
-                            </a>
-                          ) : (
-                            <span className="font-medium">{p.name}</span>
-                          )}
-                          <span className="text-xs text-muted-foreground font-mono">{roleNumber}</span>
-                        </div>
-                      </div>
-                    )
-                    return (
-                      <li key={p.name} className="list-none">
-                        {content}
-                      </li>
-                    )
-                  })}
-                </ul>
-
-                {/* App Developer (HariKrishna) last */}
-                <h3 className="font-medium mb-2">{t('appDeveloper') || 'App Developer'}</h3>
-                <ul className="space-y-3">
-                  {(() => {
-                    const list = (data.credits?.developers || [])
-                    const hari = list.find(p => p.name.toLowerCase() === 'harikrishna')
-                    if (!hari) return null
-                    const initials = hari.name.split(' ').map(n => n[0]).join('').toUpperCase()
-                    const roleNumber = `24BCC0${'01'}`
-                    return (
-                      <li key={hari.name} className="list-none">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-16 w-16 rounded-xl">
-                            {hari.photo ? (
-                              <AvatarImage src={hari.photo} alt={hari.name} />
-                            ) : null}
-                            <AvatarFallback className="rounded-xl">{initials}</AvatarFallback>
-                          </Avatar>
-                          <div className="flex items-center gap-3 flex-wrap">
-                            {hari.link ? (
-                              <a href={hari.link} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">
-                                {hari.name}
-                              </a>
-                            ) : (
-                              <span className="font-medium">{hari.name}</span>
-                            )}
-                            <span className="text-xs text-muted-foreground font-mono">{roleNumber}</span>
-                          </div>
-                        </div>
-                      </li>
-                    )
-                  })()}
-                </ul>
-              </div>
+          {/* Board Members Section */}
+          <section className="space-y-4">
+            <h2 className="text-lg font-semibold">{t('boardMembers')}</h2>
+            <div className="grid grid-cols-2 gap-4">
+              {(data.credits?.boardMembers || []).map((p, idx) => {
+                const initials = p.name.split(' ').map(n => n[0]).join('').toUpperCase()
+                return (
+                  <div key={p.name} className="flex flex-col items-center gap-4">
+                    <Avatar className="h-32 w-32 rounded-xl">
+                      {p.photo ? (
+                        <AvatarImage src={p.photo} alt={p.name} />
+                      ) : null}
+                      <AvatarFallback className="rounded-xl text-2xl">{initials}</AvatarFallback>
+                    </Avatar>
+                    <div className="text-center space-y-2">
+                      {p.link ? (
+                        <a href={p.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline block text-base">
+                          {p.name}
+                        </a>
+                      ) : (
+                        <span className="font-semibold block text-base">{p.name}</span>
+                      )}
+                      <span className="text-sm text-muted-foreground font-mono">{`23BCC0${String(idx + 1).padStart(2,'0')}`}</span>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
+          </section>
+
+          {/* The Team Section */}
+          <section className="space-y-4">
+            <h2 className="text-lg font-semibold">{t('theTeam')}</h2>
+            <div className="grid grid-cols-2 gap-4">
+              {(data.credits?.developers || [])
+                .filter(p => p.name.toLowerCase() !== 'harikrishna')
+                .map((p, idx) => {
+                const initials = p.name.split(' ').map(n => n[0]).join('').toUpperCase()
+                const roleNumber = `23BCC0${String(idx + 1).padStart(2, '0')}`
+                return (
+                  <div key={p.name} className="flex flex-col items-center gap-4">
+                    <Avatar className="h-32 w-32 rounded-xl">
+                      {p.photo ? (
+                        <AvatarImage src={p.photo} alt={p.name} />
+                      ) : null}
+                      <AvatarFallback className="rounded-xl text-2xl">{initials}</AvatarFallback>
+                    </Avatar>
+                    <div className="text-center space-y-2">
+                      {p.link ? (
+                        <a href={p.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline block text-base">
+                          {p.name}
+                        </a>
+                      ) : (
+                        <span className="font-semibold block text-base">{p.name}</span>
+                      )}
+                      <span className="text-sm text-muted-foreground font-mono">{roleNumber}</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+
+          {/* App Developer Section */}
+          <section className="space-y-4">
+            <h2 className="text-lg font-semibold">{t('appDeveloper') || 'App Developer'}</h2>
+            <div className="grid grid-cols-2 gap-4">
+              {(() => {
+                const list = (data.credits?.developers || [])
+                const hari = list.find(p => p.name.toLowerCase() === 'harikrishna')
+                if (!hari) return null
+                const initials = hari.name.split(' ').map(n => n[0]).join('').toUpperCase()
+                const roleNumber = `24BCC0${'01'}`
+                return (
+                  <div key={hari.name} className="flex flex-col items-center gap-4">
+                    <Avatar className="h-32 w-32 rounded-xl">
+                      {hari.photo ? (
+                        <AvatarImage src={hari.photo} alt={hari.name} />
+                      ) : null}
+                      <AvatarFallback className="rounded-xl text-2xl">{initials}</AvatarFallback>
+                    </Avatar>
+                    <div className="text-center space-y-2">
+                      {hari.link ? (
+                        <a href={hari.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline block text-base">
+                          {hari.name}
+                        </a>
+                      ) : (
+                        <span className="font-semibold block text-base">{hari.name}</span>
+                      )}
+                      <span className="text-sm text-muted-foreground font-mono">{roleNumber}</span>
+                    </div>
+                  </div>
+                )
+              })()}
+            </div>
+          </section>
+
+          <section className="space-y-3">
             <p className="text-sm text-muted-foreground">{t('thankYouForSupport')}</p>
           </section>
         </>

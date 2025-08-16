@@ -50,6 +50,7 @@ import {
   deleteGalleryItem as deleteGalleryFs,
   getMediaFiles,
   uploadGlobalMedia,
+  deleteMediaFile,
 } from '@/lib/firestoreService';
 import { uploadMedia, deleteMedia } from '@/lib/galleryApi';
 import { getSignedUrl } from '@/lib/galleryApi';
@@ -320,39 +321,79 @@ export const Gallery: React.FC = () => {
   };
 
   const canDelete = user?.role === 'abs-admin' || user?.role === 'institute';
+  
+  const canDeleteItem = (item: GalleryItem) => {
+    if (!canDelete) return false;
+    
+    // Only abs-admin can delete global media
+    if (item.isGlobal || (item.storageKey && item.storageKey.startsWith('global-media/'))) {
+      return user?.role === 'abs-admin';
+    }
+    
+    // Institute and teachers can delete their own institution's media
+    return user?.role === 'abs-admin' || user?.role === 'institute';
+  };
 
   const handleDelete = async (item: GalleryItem) => {
-    if (!canDelete) {
+    if (!canDeleteItem(item)) {
+      const isGlobalMedia = item.isGlobal || (item.storageKey && item.storageKey.startsWith('global-media/'));
       toast({
         title: t('permissionDenied'),
-        description: t('noAccessToDelete'),
+        description: isGlobalMedia 
+          ? (language === 'en' ? 'Only administrators can delete global media' : 'உலகளாவிய ஊடகத்தை நிர்வாகிகள் மட்டுமே நீக்க முடியும்')
+          : t('noAccessToDelete'),
         variant: 'destructive',
       });
       return;
     }
     if (!window.confirm(t('areYouSureDeleteMedia'))) return;
     try {
-      // Delete binaries first to avoid orphans
+      // Handle different types of media deletion
       const keys: (string | undefined)[] = [];
       if (Array.isArray(item.media) && item.media.length) {
         keys.push(...item.media.map((m) => m.storageKey));
       } else if (item.storageKey) {
         keys.push(item.storageKey);
       }
+      
+      // Delete media files from appropriate storage
       for (const key of keys) {
         if (!key) continue;
-        const ok = await deleteMedia(key);
-        if (!ok) {
-          toast({
-            title: t('error'),
-            description: t('failedToDeleteMedia'),
-            variant: 'destructive',
-          });
-          return;
+        
+        // Check if it's a global media file (Firebase Storage)
+        if (key.startsWith('global-media/')) {
+          // Delete from Firebase Storage and media collection
+          const success = await deleteMediaFile(item.id, key);
+          if (!success) {
+            toast({
+              title: t('error'),
+              description: t('failedToDeleteMedia'),
+              variant: 'destructive',
+            });
+            return;
+          }
+        } else {
+          // Delete from Supabase storage
+          const ok = await deleteMedia(key);
+          if (!ok) {
+            toast({
+              title: t('error'),
+              description: t('failedToDeleteMedia'),
+              variant: 'destructive',
+            });
+            return;
+          }
         }
       }
-      // Then delete Firestore metadata
-      await deleteGalleryFs(item.id);
+      
+      // Delete from legacy gallery collection if it exists there
+      try {
+        await deleteGalleryFs(item.id);
+      } catch (err) {
+        // Item might not exist in gallery collection, which is fine
+        console.log('Item not found in gallery collection, skipping');
+      }
+      
       await loadGalleryItems();
       toast({
         title: t('success'),
@@ -360,6 +401,7 @@ export const Gallery: React.FC = () => {
       });
       speakText(t('mediaDeletedSuccessfully'));
     } catch (err) {
+      console.error('Delete error:', err);
       toast({
         title: t('error'),
         description: t('failedToDeleteMedia'),
@@ -646,8 +688,8 @@ export const Gallery: React.FC = () => {
                         uploadedAt: item.uploadedAt,
                         media: mediaArray,
                       } as any}
-                      onDelete={canDelete ? () => handleDelete(item) : undefined}
-                      canDelete={canDelete}
+                      onDelete={canDeleteItem(item) ? () => handleDelete(item) : undefined}
+                      canDelete={canDeleteItem(item)}
                     />
                   </div>
                 );

@@ -103,15 +103,7 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
             </div>
             <h3 className="text-base font-semibold break-words whitespace-pre-wrap">{titleDisplay}</h3>
           </div>
-          <div className="flex items-center gap-2">
-            <IconButton
-              variant="ghost"
-              aria-label="Play notice"
-              onClick={() => speak(`${titleDisplay}. ${contentDisplay}`)}
-              className="h-9 w-9"
-            >
-              <Volume2 className="h-4 w-4" />
-            </IconButton>
+          <div className="flex items-center gap-0.5">
             {canModify && (onEdit || onDelete) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -133,6 +125,14 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            <IconButton
+              variant="ghost"
+              aria-label="Play notice"
+              onClick={() => speak(`${titleDisplay}. ${contentDisplay}`)}
+              className="h-9 w-9"
+            >
+              <Volume2 className="h-4 w-4" />
+            </IconButton>
           </div>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap mt-1.5 pt-1.5 border-t border-border">
@@ -153,15 +153,7 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
         <div className="flex-1 w-px bg-border mt-2"></div>
       </div>
       <div data-component="notice-card" className="flex-1 pb-5 min-w-0 relative bg-card rounded-lg p-5 md:p-6 border min-h-[160px]">
-        <div className="absolute top-2 right-2 flex items-center gap-1">
-          <IconButton
-            variant="ghost"
-            size="icon"
-            aria-label="Play notice"
-            onClick={() => speak(`${titleDisplay}. ${contentDisplay}`)}
-          >
-            <Volume2 className="h-4 w-4" />
-          </IconButton>
+        <div className="absolute top-2 right-2 flex items-center gap-0.5">
           {canModify && (onEdit || onDelete) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -187,6 +179,14 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+          <IconButton
+            variant="ghost"
+            aria-label="Play notice"
+            onClick={() => speak(`${titleDisplay}. ${contentDisplay}`)}
+            className="h-9 w-9"
+          >
+            <Volume2 className="h-4 w-4" />
+          </IconButton>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground mb-3">
           <span className="flex items-center gap-1">

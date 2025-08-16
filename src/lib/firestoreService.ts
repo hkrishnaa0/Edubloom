@@ -29,7 +29,7 @@ import type {
   StudentCategory,
 } from './types';
 import { storage } from './firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
 /**
  * Create a new institution document. Only admins should call this.
@@ -904,6 +904,27 @@ export async function uploadGlobalMedia(file: File, uploaderId: string) {
   } catch (error) {
     console.error('Error uploading global media:', error);
     throw error;
+  }
+}
+
+/**
+ * Delete a media file from both Firebase Storage and Firestore
+ */
+export async function deleteMediaFile(mediaId: string, storageKey?: string): Promise<boolean> {
+  try {
+    // Delete from Firebase Storage if it's a global media file
+    if (storageKey && storageKey.startsWith('global-media/')) {
+      const storageRef = ref(storage, storageKey);
+      await deleteObject(storageRef);
+    }
+    
+    // Delete from Firestore media collection
+    await deleteDoc(doc(db, 'media', mediaId));
+    
+    return true;
+  } catch (error) {
+    console.error('Error deleting media file:', error);
+    return false;
   }
 }
 
