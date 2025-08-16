@@ -39,7 +39,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { dataService } from '@/lib/dataService';
+import { getLessonPlans, upsertLessonPlan, deleteLessonPlan, getStudentCategories } from '@/lib/firestoreService';
+import type { StudentCategory } from '@/lib/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 
@@ -47,7 +48,7 @@ interface LessonPlan {
   id: string;
   title: string;
   subject: string;
-  grade: string;
+  category: string;
   objectives: string[];
   materials: string[];
   activities: string[];
@@ -63,21 +64,21 @@ interface LessonPlan {
 
 export const LessonPlans: React.FC = () => {
   const { user } = useAuth();
-  const [lessonPlans, setLessonPlans] = useState<LessonPlan[]>([]);
+  const [plans, setPlans] = useState<LessonPlan[]>([]);
   const [filteredPlans, setFilteredPlans] = useState<LessonPlan[]>([]);
+  const [categories, setCategories] = useState<StudentCategory[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedSubject, setSelectedSubject] = useState('all');
-  const [selectedGrade, setSelectedGrade] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<LessonPlan | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState('en');
-  const [formData, setFormData] = useState({
+  const [form, setForm] = useState({
     title: '',
     subject: '',
-    grade: '',
+    category: '',
     objectives: [''],
     materials: [''],
     activities: [''],
@@ -87,56 +88,40 @@ export const LessonPlans: React.FC = () => {
   });
 
   useEffect(() => {
-    loadLessonPlans();
-  }, []);
+    loadPlans();
+    loadCategories();
+  }, [user]);
 
   useEffect(() => {
     filterPlans();
-  }, [lessonPlans, searchTerm, selectedSubject, selectedGrade, selectedStatus]);
+  }, [plans, searchTerm, selectedCategory, selectedStatus]);
 
-  const loadLessonPlans = () => {
-    // For now, we'll use mock data since lesson plans aren't in the data service yet
-    const mockPlans: LessonPlan[] = [
-      {
-        id: '1',
-        title: 'Introduction to Algebra',
-        subject: 'Mathematics',
-        grade: '9',
-        objectives: ['Understand basic algebraic concepts', 'Solve simple equations'],
-        materials: ['Whiteboard', 'Markers', 'Worksheets'],
-        activities: ['Group discussion', 'Problem solving', 'Individual practice'],
-        accommodations: ['Provide manipulatives', 'Allow extra response time'],
-        assessment: 'Quiz and homework assignment',
-        date: '2024-01-15',
-        teacherId: user?.id || '',
-        teacherName: user?.name || '',
-        status: 'published',
-        createdAt: '2024-01-10T10:00:00Z',
-        updatedAt: '2024-01-10T10:00:00Z',
-      },
-      {
-        id: '2',
-        title: 'English Literature Analysis',
-        subject: 'English',
-        grade: '10',
-        objectives: ['Analyze literary texts', 'Develop critical thinking'],
-        materials: ['Textbooks', 'Projector', 'Handouts'],
-        activities: ['Reading comprehension', 'Group analysis', 'Essay writing'],
-        accommodations: ['Offer audio versions of texts'],
-        assessment: 'Essay and presentation',
-        date: '2024-01-16',
-        teacherId: user?.id || '',
-        teacherName: user?.name || '',
-        status: 'draft',
-        createdAt: '2024-01-11T10:00:00Z',
-        updatedAt: '2024-01-11T10:00:00Z',
-      },
-    ];
-    setLessonPlans(mockPlans);
+  const loadPlans = async () => {
+    if (!user?.institutionId) return;
+    setIsLoading(true);
+    try {
+      const data = await getLessonPlans(user.institutionId);
+      setPlans(data);
+    } catch (error) {
+      console.error('Error loading lesson plans:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      if (user?.institutionId) {
+        const data = await getStudentCategories(user.institutionId);
+        setCategories(data);
+      }
+    } catch (error) {
+      console.error('Error loading categories:', error);
+    }
   };
 
   const filterPlans = () => {
-    let filtered = lessonPlans;
+    let filtered = plans;
 
     if (searchTerm) {
       filtered = filtered.filter(plan =>
@@ -145,13 +130,10 @@ export const LessonPlans: React.FC = () => {
       );
     }
 
-    if (selectedSubject !== 'all') {
-      filtered = filtered.filter(plan => plan.subject === selectedSubject);
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(plan => plan.category === selectedCategory);
     }
 
-    if (selectedGrade !== 'all') {
-      filtered = filtered.filter(plan => plan.grade === selectedGrade);
-    }
 
     if (selectedStatus !== 'all') {
       filtered = filtered.filter(plan => plan.status === selectedStatus);
@@ -162,38 +144,38 @@ export const LessonPlans: React.FC = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setForm(prev => ({
       ...prev,
       [name]: value
     }));
   };
 
-  const handleArrayChange = (field: keyof typeof formData, index: number, value: string) => {
-    setFormData(prev => ({
+  const handleArrayChange = (field: 'objectives' | 'materials' | 'activities' | 'accommodations', index: number, value: string) => {
+    setForm(prev => ({
       ...prev,
-      [field]: prev[field].map((item, i) => i === index ? value : item)
+      [field]: (prev[field] as string[]).map((item, i) => i === index ? value : item)
     }));
   };
 
-  const addArrayItem = (field: keyof typeof formData) => {
-    setFormData(prev => ({
+  const addArrayItem = (field: 'objectives' | 'materials' | 'activities' | 'accommodations') => {
+    setForm(prev => ({
       ...prev,
-      [field]: [...prev[field], '']
+      [field]: [...(prev[field] as string[]), '']
     }));
   };
 
-  const removeArrayItem = (field: keyof typeof formData, index: number) => {
-    setFormData(prev => ({
+  const removeArrayItem = (field: 'objectives' | 'materials' | 'activities' | 'accommodations', index: number) => {
+    setForm(prev => ({
       ...prev,
-      [field]: prev[field].filter((_, i) => i !== index)
+      [field]: (prev[field] as string[]).filter((_, i) => i !== index)
     }));
   };
 
   const resetForm = () => {
-    setFormData({
+    setForm({
       title: '',
       subject: '',
-      grade: '',
+      category: '',
       objectives: [''],
       materials: [''],
       activities: [''],
@@ -210,8 +192,8 @@ export const LessonPlans: React.FC = () => {
     
     try {
       const lessonPlanData = {
-        ...formData,
-        teacherId: user?.id || '',
+        ...form,
+        createdBy: user.uid || '',
         teacherName: user?.name || '',
         status: 'draft' as const,
         createdAt: new Date().toISOString(),
@@ -220,12 +202,12 @@ export const LessonPlans: React.FC = () => {
 
       if (selectedPlan) {
         // Update existing plan
-        const updatedPlans = lessonPlans.map(plan => 
+        const updatedPlans = plans.map(plan => 
           plan.id === selectedPlan.id 
             ? { ...plan, ...lessonPlanData, updatedAt: new Date().toISOString() }
             : plan
         );
-        setLessonPlans(updatedPlans);
+        setPlans(updatedPlans);
         toast({
           title: language === 'en' ? "Success" : "வெற்றி",
           description: language === 'en' ? "Lesson plan updated successfully" : "பாட திட்டம் வெற்றிகரமாக புதுப்பிக்கப்பட்டது",
@@ -236,8 +218,10 @@ export const LessonPlans: React.FC = () => {
         const newPlan: LessonPlan = {
           id: Date.now().toString(),
           ...lessonPlanData,
+          institutionId: user?.institutionId || '',
+          teacherId: user?.uid || '',
         };
-        setLessonPlans(prev => [...prev, newPlan]);
+        setPlans(prev => [...prev, newPlan]);
         toast({
           title: language === 'en' ? "Success" : "வெற்றி",
           description: language === 'en' ? "Lesson plan created successfully" : "பாட திட்டம் வெற்றிகரமாக உருவாக்கப்பட்டது",
@@ -259,10 +243,10 @@ export const LessonPlans: React.FC = () => {
 
   const handleEdit = (plan: LessonPlan) => {
     setSelectedPlan(plan);
-    setFormData({
+    setForm({
       title: plan.title,
       subject: plan.subject,
-      grade: plan.grade,
+      category: plan.category,
       objectives: plan.objectives,
       materials: plan.materials,
       activities: plan.activities,
@@ -275,7 +259,7 @@ export const LessonPlans: React.FC = () => {
 
   const handleDelete = (plan: LessonPlan) => {
     if (window.confirm(language === 'en' ? "Are you sure you want to delete this lesson plan?" : "இந்த பாட திட்டத்தை நீக்க விரும்புகிறீர்களா?")) {
-      setLessonPlans(prev => prev.filter(p => p.id !== plan.id));
+      setPlans(prev => prev.filter(p => p.id !== plan.id));
       toast({
         title: language === 'en' ? "Success" : "வெற்றி",
         description: language === 'en' ? "Lesson plan deleted successfully" : "பாட திட்டம் வெற்றிகரமாக நீக்கப்பட்டது",
@@ -309,7 +293,7 @@ export const LessonPlans: React.FC = () => {
           <Input
             id="title"
             name="title"
-            value={formData.title}
+            value={form.title}
             onChange={handleInputChange}
             required
             disabled={isLoading}
@@ -317,7 +301,7 @@ export const LessonPlans: React.FC = () => {
         </div>
         <div className="space-y-2">
           <Label htmlFor="subject">{language === 'en' ? 'Subject' : 'பாடம்'} *</Label>
-          <Select value={formData.subject} onValueChange={(value) => setFormData(prev => ({ ...prev, subject: value }))} disabled={isLoading}>
+          <Select value={form.subject} onValueChange={(value) => setForm(prev => ({ ...prev, subject: value }))} disabled={isLoading}>
             <SelectTrigger>
               <SelectValue placeholder={language === 'en' ? 'Select subject' : 'பாடத்தைத் தேர்ந்தெடுக்கவும்'} />
             </SelectTrigger>
@@ -334,16 +318,15 @@ export const LessonPlans: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="grade">{language === 'en' ? 'Grade' : 'தரம்'} *</Label>
-          <Select value={formData.grade} onValueChange={(value) => setFormData(prev => ({ ...prev, grade: value }))} disabled={isLoading}>
+          <Label htmlFor="category">{language === 'en' ? 'Category' : 'வகை'} *</Label>
+          <Select value={form.category} onValueChange={(value) => setForm(prev => ({ ...prev, category: value }))} disabled={isLoading}>
             <SelectTrigger>
-              <SelectValue placeholder={language === 'en' ? 'Select grade' : 'தரத்தைத் தேர்ந்தெடுக்கவும்'} />
+              <SelectValue placeholder={language === 'en' ? 'Select category' : 'வகையைத் தேர்ந்தெடுக்கவும்'} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="9">{language === 'en' ? 'Grade 9' : 'தரம் 9'}</SelectItem>
-              <SelectItem value="10">{language === 'en' ? 'Grade 10' : 'தரம் 10'}</SelectItem>
-              <SelectItem value="11">{language === 'en' ? 'Grade 11' : 'தரம் 11'}</SelectItem>
-              <SelectItem value="12">{language === 'en' ? 'Grade 12' : 'தரம் 12'}</SelectItem>
+              {categories.map(cat => (
+                <SelectItem key={cat.id} value={cat.name}>{cat.displayName}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -353,7 +336,7 @@ export const LessonPlans: React.FC = () => {
             id="date"
             name="date"
             type="date"
-            value={formData.date}
+            value={form.date}
             onChange={handleInputChange}
             required
             disabled={isLoading}
@@ -363,7 +346,7 @@ export const LessonPlans: React.FC = () => {
 
       <div className="space-y-2">
         <Label>{language === 'en' ? 'Learning Objectives' : 'கற்றல் நோக்கங்கள்'}</Label>
-        {formData.objectives.map((objective, index) => (
+        {form.objectives.map((objective, index) => (
           <div key={index} className="flex gap-2">
             <Input
               value={objective}
@@ -394,7 +377,7 @@ export const LessonPlans: React.FC = () => {
 
       <div className="space-y-2">
         <Label>{language === 'en' ? 'Materials Required' : 'தேவையான பொருட்கள்'}</Label>
-        {formData.materials.map((material, index) => (
+        {form.materials.map((material, index) => (
           <div key={index} className="flex gap-2">
             <Input
               value={material}
@@ -425,7 +408,7 @@ export const LessonPlans: React.FC = () => {
 
       <div className="space-y-2">
         <Label>{language === 'en' ? 'Activities' : 'செயல்பாடுகள்'}</Label>
-        {formData.activities.map((activity, index) => (
+        {form.activities.map((activity, index) => (
           <div key={index} className="flex gap-2">
             <Input
               value={activity}
@@ -456,7 +439,7 @@ export const LessonPlans: React.FC = () => {
 
       <div className="space-y-2">
         <Label>{language === 'en' ? 'Accommodations' : 'செருகல்கள்'}</Label>
-        {formData.accommodations.map((item, index) => (
+        {form.accommodations.map((item, index) => (
           <div key={index} className="flex gap-2">
             <Input
               value={item}
@@ -490,7 +473,7 @@ export const LessonPlans: React.FC = () => {
         <Textarea
           id="assessment"
           name="assessment"
-          value={formData.assessment}
+          value={form.assessment}
           onChange={handleInputChange}
           placeholder={language === 'en' ? 'Describe assessment methods...' : 'மதிப்பீட்டு முறைகளை விவரிக்கவும்...'}
           disabled={isLoading}
@@ -559,33 +542,16 @@ export const LessonPlans: React.FC = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="subject-filter">{language === 'en' ? 'Subject' : 'பாடம்'}</Label>
-              <Select value={selectedSubject} onValueChange={setSelectedSubject} disabled={isLoading}>
-                <SelectTrigger>
-                  <SelectValue />
+              <Label htmlFor="category-filter">{language === 'en' ? 'Category' : 'வகை'}</Label>
+              <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={isLoading}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={language === 'en' ? 'All Categories' : 'அனைத்து வகைகளும்'} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{language === 'en' ? 'All Subjects' : 'அனைத்து பாடங்களும்'}</SelectItem>
-                  <SelectItem value="Mathematics">{language === 'en' ? 'Mathematics' : 'கணிதம்'}</SelectItem>
-                  <SelectItem value="English">{language === 'en' ? 'English' : 'ஆங்கிலம்'}</SelectItem>
-                  <SelectItem value="Science">{language === 'en' ? 'Science' : 'அறிவியல்'}</SelectItem>
-                  <SelectItem value="History">{language === 'en' ? 'History' : 'வரலாறு'}</SelectItem>
-                  <SelectItem value="Geography">{language === 'en' ? 'Geography' : 'புவியியல்'}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="grade-filter">{language === 'en' ? 'Grade' : 'தரம்'}</Label>
-              <Select value={selectedGrade} onValueChange={setSelectedGrade} disabled={isLoading}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{language === 'en' ? 'All Grades' : 'அனைத்து தரங்களும்'}</SelectItem>
-                  <SelectItem value="9">{language === 'en' ? 'Grade 9' : 'தரம் 9'}</SelectItem>
-                  <SelectItem value="10">{language === 'en' ? 'Grade 10' : 'தரம் 10'}</SelectItem>
-                  <SelectItem value="11">{language === 'en' ? 'Grade 11' : 'தரம் 11'}</SelectItem>
-                  <SelectItem value="12">{language === 'en' ? 'Grade 12' : 'தரம் 12'}</SelectItem>
+                  <SelectItem value="all">{language === 'en' ? 'All Categories' : 'அனைத்து வகைகளும்'}</SelectItem>
+                  {categories.map(cat => (
+                    <SelectItem key={cat.id} value={cat.name}>{cat.displayName}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -615,7 +581,7 @@ export const LessonPlans: React.FC = () => {
             <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{lessonPlans.length}</div>
+            <div className="text-2xl font-bold">{plans.length}</div>
             <p className="text-xs text-muted-foreground">
               {language === 'en' ? 'Lesson plans created' : 'உருவாக்கப்பட்ட பாட திட்டங்கள்'}
             </p>
@@ -629,7 +595,7 @@ export const LessonPlans: React.FC = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-success">
-              {lessonPlans.filter(p => p.status === 'published').length}
+              {plans.filter(p => p.status === 'published').length}
             </div>
             <p className="text-xs text-muted-foreground">
               {language === 'en' ? 'Active plans' : 'செயலில் உள்ள திட்டங்கள்'}
@@ -644,7 +610,7 @@ export const LessonPlans: React.FC = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-warning">
-              {lessonPlans.filter(p => p.status === 'draft').length}
+              {plans.filter(p => p.status === 'draft').length}
             </div>
             <p className="text-xs text-muted-foreground">
               {language === 'en' ? 'In progress' : 'முன்னேற்றத்தில்'}
@@ -659,7 +625,7 @@ export const LessonPlans: React.FC = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-primary">
-              {lessonPlans.filter(p => {
+              {plans.filter(p => {
                 const planDate = new Date(p.createdAt);
                 const thisMonth = new Date();
                 return planDate.getMonth() === thisMonth.getMonth() && 
@@ -693,7 +659,7 @@ export const LessonPlans: React.FC = () => {
                   <TableRow>
                     <TableHead>{language === 'en' ? 'Title' : 'தலைப்பு'}</TableHead>
                     <TableHead>{language === 'en' ? 'Subject' : 'பாடம்'}</TableHead>
-                    <TableHead>{language === 'en' ? 'Grade' : 'தரம்'}</TableHead>
+                    <TableHead>{language === 'en' ? 'Category' : 'வகை'}</TableHead>
                     <TableHead>{language === 'en' ? 'Date' : 'தேதி'}</TableHead>
                     <TableHead>{language === 'en' ? 'Status' : 'நிலை'}</TableHead>
                     <TableHead className="text-right">{language === 'en' ? 'Actions' : 'செயல்கள்'}</TableHead>
@@ -714,7 +680,9 @@ export const LessonPlans: React.FC = () => {
                         <Badge variant="secondary">{plan.subject}</Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">{language === 'en' ? 'Grade' : 'தரம்'} {plan.grade}</Badge>
+                        <Badge variant="outline" className="text-xs">
+                          {categories.find(cat => cat.name === plan.category)?.displayName || plan.category}
+                        </Badge>
                       </TableCell>
                       <TableCell>
                         <div className="text-sm text-muted-foreground">
@@ -762,7 +730,7 @@ export const LessonPlans: React.FC = () => {
                   {language === 'en' ? 'No lesson plans found' : 'பாட திட்டங்கள் எதுவும் கிடைக்கவில்லை'}
                 </h3>
                 <p className="text-sm">
-                  {searchTerm || selectedSubject !== 'all' || selectedGrade !== 'all' || selectedStatus !== 'all'
+                  {searchTerm || selectedCategory !== 'all' || selectedStatus !== 'all'
                     ? (language === 'en' ? 'Try adjusting your search or filters' : 'உங்கள் தேடல் அல்லது வடிப்பான்களை சரிசெய்ய முயற்சிக்கவும்')
                     : (language === 'en' ? 'No lesson plans have been created yet' : 'இன்னும் பாட திட்டங்கள் எதுவும் உருவாக்கப்படவில்லை')
                   }

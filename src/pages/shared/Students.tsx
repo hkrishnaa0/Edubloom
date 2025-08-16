@@ -36,7 +36,8 @@ import {
   Loader2
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
-import { getStudents as getStudentsFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs, addStudentWithParents } from '@/lib/firestoreService';
+import { getStudents as getStudentsFs, updateStudent as updateStudentFs, deleteStudent as deleteStudentFs, addStudentWithParents, getStudentCategories, addStudentCategory, updateStudentCategory, deleteStudentCategory } from '@/lib/firestoreService';
+import type { StudentCategory } from '@/lib/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
@@ -48,7 +49,7 @@ interface Student {
   studentId: string;
   email: string;
   phone: string;
-  grade: string;
+  category: string;
   gender: string;
   dateOfBirth: string;
   address: string;
@@ -70,14 +71,18 @@ export const Students: React.FC = () => {
   const { t, language, speakText } = useLanguage();
   const [students, setStudents] = useState<Student[]>([]);
   const [filteredStudents, setFilteredStudents] = useState<Student[]>([]);
+  const [categories, setCategories] = useState<StudentCategory[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedGrade, setSelectedGrade] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
+  const [categoryForm, setCategoryForm] = useState({ displayName: '' });
+  const [editingCategory, setEditingCategory] = useState<StudentCategory | null>(null);
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -85,7 +90,7 @@ export const Students: React.FC = () => {
     studentId: '',
     email: '',
     phone: '',
-    grade: '',
+    category: '',
     gender: '',
     dateOfBirth: '',
     address: '',
@@ -101,18 +106,18 @@ export const Students: React.FC = () => {
 
   useEffect(() => {
     loadStudents();
+    loadCategories();
   }, [user]);
 
   useEffect(() => {
     filterStudents();
-  }, [students, searchTerm, selectedGrade, selectedStatus]);
+  }, [students, searchTerm, selectedCategory, selectedStatus]);
 
   const loadStudents = async () => {
     setIsLoading(true);
     try {
       const data = await getStudentsFs(user?.institutionId);
       setStudents(data as unknown as Student[]);
-
     } catch (error) {
       console.error('Error loading students:', error);
       toast({
@@ -122,6 +127,17 @@ export const Students: React.FC = () => {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      if (user?.institutionId) {
+        const data = await getStudentCategories(user.institutionId);
+        setCategories(data);
+      }
+    } catch (error) {
+      console.error('Error loading categories:', error);
     }
   };
 
@@ -138,8 +154,8 @@ export const Students: React.FC = () => {
       );
     }
 
-    if (selectedGrade !== 'all') {
-      filtered = filtered.filter(student => student.grade === selectedGrade);
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(student => student.category === selectedCategory);
     }
 
     if (selectedStatus !== 'all') {
@@ -158,7 +174,7 @@ export const Students: React.FC = () => {
       studentId: '',
       email: '',
       phone: '',
-      grade: '',
+      category: '',
       gender: '',
       dateOfBirth: '',
       address: '',
@@ -173,6 +189,86 @@ export const Students: React.FC = () => {
     });
   };
 
+  const openCategoryDialog = (category?: StudentCategory) => {
+    if (category) {
+      setEditingCategory(category);
+      setCategoryForm({ displayName: category.displayName });
+    } else {
+      setEditingCategory(null);
+      setCategoryForm({ displayName: '' });
+    }
+    setIsCategoryDialogOpen(true);
+  };
+
+  const handleCategorySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user?.institutionId || !categoryForm.displayName) return;
+    
+    setIsLoading(true);
+    try {
+      if (editingCategory) {
+        await updateStudentCategory(user.institutionId, editingCategory.id, {
+          displayName: categoryForm.displayName,
+          updatedAt: new Date().toISOString()
+        });
+        toast({
+          title: language === 'en' ? 'Success' : 'வெற்றி',
+          description: language === 'en' ? 'Category updated successfully' : 'வகை வெற்றிகரமாக புதுப்பிக்கப்பட்டது'
+        });
+      } else {
+        await addStudentCategory(user.institutionId, {
+          displayName: categoryForm.displayName,
+          order: categories.length + 1,
+          isActive: true,
+          createdBy: user.uid || '',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+        toast({
+          title: language === 'en' ? 'Success' : 'வெற்றி',
+          description: language === 'en' ? 'Category created successfully' : 'வகை வெற்றிகரமாக உருவாக்கப்பட்டது'
+        });
+      }
+      
+      loadCategories();
+      setIsCategoryDialogOpen(false);
+      setCategoryForm({ displayName: '' });
+      setEditingCategory(null);
+    } catch (error) {
+      console.error('Error saving category:', error);
+      toast({
+        title: language === 'en' ? 'Error' : 'பிழை',
+        description: language === 'en' ? 'Failed to save category' : 'வகையை சேமிக்க முடியவில்லை',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDeleteCategory = async (categoryId: string) => {
+    if (!user?.institutionId) return;
+    
+    setIsLoading(true);
+    try {
+      await deleteStudentCategory(user.institutionId, categoryId);
+      toast({
+        title: language === 'en' ? 'Success' : 'வெற்றி',
+        description: language === 'en' ? 'Category deleted successfully' : 'வகை வெற்றிகரமாக நீக்கப்பட்டது'
+      });
+      loadCategories();
+    } catch (error) {
+      console.error('Error deleting category:', error);
+      toast({
+        title: language === 'en' ? 'Error' : 'பிழை',
+        description: language === 'en' ? 'Failed to delete category' : 'வகையை நீக்க முடியவில்லை',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -181,7 +277,7 @@ export const Students: React.FC = () => {
         !formData.firstName ||
         !formData.lastName ||
         !formData.studentId ||
-        !formData.grade ||
+        !formData.category ||
         !formData.momName ||
         !formData.momPhone ||
         !formData.dadName ||
@@ -203,7 +299,7 @@ export const Students: React.FC = () => {
         studentId: formData.studentId,
         email: formData.email,
         phone: formData.phone,
-        grade: formData.grade,
+        category: formData.category,
         gender: formData.gender,
         dateOfBirth: formData.dateOfBirth,
         address: formData.address,
@@ -270,7 +366,7 @@ export const Students: React.FC = () => {
         !formData.firstName ||
         !formData.lastName ||
         !formData.studentId ||
-        !formData.grade
+        !formData.category
       ) {
         toast({
           title: "Error",
@@ -356,7 +452,7 @@ export const Students: React.FC = () => {
       studentId: student.studentId,
       email: student.email,
       phone: student.phone,
-      grade: student.grade,
+      category: student.category,
       gender: student.gender,
       dateOfBirth: student.dateOfBirth,
       address: student.address,
@@ -442,6 +538,14 @@ export const Students: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-row flex-wrap gap-2 w-full sm:w-auto">
+          <Button
+            onClick={() => openCategoryDialog()}
+            variant="outline"
+            className="flex-1 sm:flex-none"
+          >
+            <GraduationCap className="w-4 h-4 sm:mr-2" />
+            <span className="hidden sm:inline">{language === 'en' ? 'Manage Categories' : 'வகைகளை நிர்வகிக்கவும்'}</span>
+          </Button>
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
               <Button
@@ -473,17 +577,16 @@ export const Students: React.FC = () => {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="grade-filter" className="text-sm">{t('gradeLevel')}</Label>
-                  <Select value={selectedGrade} onValueChange={setSelectedGrade} disabled={isLoading}>
+                  <Label htmlFor="category-filter" className="text-sm">{t('category') || 'Category'}</Label>
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={isLoading}>
                     <SelectTrigger className="text-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">{t('allGrades')}</SelectItem>
-                      <SelectItem value="9">Grade 9</SelectItem>
-                      <SelectItem value="10">Grade 10</SelectItem>
-                      <SelectItem value="11">Grade 11</SelectItem>
-                      <SelectItem value="12">Grade 12</SelectItem>
+                      <SelectItem value="all">{t('allCategories') || 'All Categories'}</SelectItem>
+                      {categories.map(cat => (
+                        <SelectItem key={cat.id} value={cat.displayName}>{cat.displayName}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -580,16 +683,15 @@ export const Students: React.FC = () => {
           />
         </div>
         <div className="space-y-2">
-                    <Label htmlFor="grade">Grade *</Label>
-                    <Select value={formData.grade} onValueChange={(value) => handleSelectChange('grade', value)} disabled={isLoading}>
+                    <Label htmlFor="category">{t('category') || 'Category'} *</Label>
+                    <Select value={formData.category} onValueChange={(value) => handleSelectChange('category', value)} disabled={isLoading}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select grade" />
+                        <SelectValue placeholder={t('selectCategory') || 'Select category'} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="9">Grade 9</SelectItem>
-                        <SelectItem value="10">Grade 10</SelectItem>
-                        <SelectItem value="11">Grade 11</SelectItem>
-                        <SelectItem value="12">Grade 12</SelectItem>
+                        {categories.map(cat => (
+                          <SelectItem key={cat.id} value={cat.displayName}>{cat.displayName}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
         </div>
@@ -791,7 +893,7 @@ export const Students: React.FC = () => {
           <TableHeader>
             <TableRow>
                     <TableHead className="text-xs md:text-sm">Student</TableHead>
-                    <TableHead className="text-xs md:text-sm">Grade</TableHead>
+                    <TableHead className="text-xs md:text-sm">{t('category') || 'Category'}</TableHead>
                     <TableHead className="text-xs md:text-sm">Contact</TableHead>
                     <TableHead className="text-xs md:text-sm">Attendance</TableHead>
                     <TableHead className="text-xs md:text-sm">Status</TableHead>
@@ -810,7 +912,9 @@ export const Students: React.FC = () => {
                   </div>
                 </TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className="text-xs">Grade {student.grade}</Badge>
+                        <Badge variant="secondary" className="text-xs">
+                          {categories.find(cat => cat.name === student.category)?.displayName || student.category}
+                        </Badge>
                       </TableCell>
                 <TableCell>
                         <div className="text-xs">
@@ -868,7 +972,7 @@ export const Students: React.FC = () => {
                   No students found
                 </h3>
                 <p className="text-sm">
-                  {searchTerm || selectedGrade !== 'all' || selectedStatus !== 'all'
+                  {searchTerm || selectedCategory !== 'all' || selectedStatus !== 'all'
                     ? 'Try adjusting your search or filters'
                     : 'No students have been added yet'
                   }
@@ -937,16 +1041,15 @@ export const Students: React.FC = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-grade">Grade *</Label>
-                <Select value={formData.grade} onValueChange={(value) => handleSelectChange('grade', value)} disabled={isLoading}>
+                <Label htmlFor="edit-category">{t('category') || 'Category'} *</Label>
+                <Select value={formData.category} onValueChange={(value) => handleSelectChange('category', value)} disabled={isLoading}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select grade" />
+                    <SelectValue placeholder={t('selectCategory') || 'Select category'} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="9">Grade 9</SelectItem>
-                    <SelectItem value="10">Grade 10</SelectItem>
-                    <SelectItem value="11">Grade 11</SelectItem>
-                    <SelectItem value="12">Grade 12</SelectItem>
+                    {categories.map(cat => (
+                      <SelectItem key={cat.id} value={cat.displayName}>{cat.displayName}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -1071,6 +1174,95 @@ export const Students: React.FC = () => {
               Update Student
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Category Management Dialog */}
+      <Dialog open={isCategoryDialogOpen} onOpenChange={setIsCategoryDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {editingCategory 
+                ? (language === 'en' ? 'Edit Category' : 'வகையை திருத்தவும்')
+                : (language === 'en' ? 'Add New Category' : 'புதிய வகையை சேர்க்கவும்')
+              }
+            </DialogTitle>
+            <DialogDescription>
+              {language === 'en' 
+                ? 'Create custom categories for your students instead of using Grade 9-12.'
+                : 'கிரேட் 9-12 பயன்படுத்துவதற்கு பதிலாக உங்கள் மாணவர்களுக்கு தனிப்பயன் வகைகளை உருவாக்கவும்.'
+              }
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCategorySubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="category-display">
+                {language === 'en' ? 'Category Name' : 'வகை பெயர்'} *
+              </Label>
+              <Input
+                id="category-display"
+                placeholder={language === 'en' ? 'e.g., Beginner, Intermediate, Advanced' : 'எ.கா., தொடக்க, இடைநிலை, மேம்பட்ட'}
+                value={categoryForm.displayName}
+                onChange={(e) => setCategoryForm(prev => ({ ...prev, displayName: e.target.value }))}
+                required
+                disabled={isLoading}
+              />
+            </div>
+            <DialogFooter>
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => setIsCategoryDialogOpen(false)}
+                disabled={isLoading}
+              >
+                {language === 'en' ? 'Cancel' : 'ரத்து'}
+              </Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                {editingCategory 
+                  ? (language === 'en' ? 'Update' : 'புதுப்பிக்கவும்')
+                  : (language === 'en' ? 'Create' : 'உருவாக்கவும்')
+                }
+              </Button>
+            </DialogFooter>
+          </form>
+          
+          {/* Existing Categories List */}
+          {categories.length > 0 && (
+            <div className="mt-6 border-t pt-4">
+              <h4 className="font-medium mb-3">
+                {language === 'en' ? 'Existing Categories' : 'இருக்கும் வகைகள்'}
+              </h4>
+              <div className="space-y-2 max-h-40 overflow-y-auto">
+                {categories.map((category) => (
+                  <div key={category.id} className="flex items-center justify-between p-2 border rounded">
+                    <div>
+                      <span className="font-medium">{category.displayName}</span>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => openCategoryDialog(category)}
+                        disabled={isLoading}
+                      >
+                        <Edit className="w-3 h-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDeleteCategory(category.id)}
+                        disabled={isLoading}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

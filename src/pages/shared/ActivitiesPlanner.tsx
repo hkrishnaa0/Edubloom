@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { getActivityPlans, upsertActivityPlan, deleteActivityPlan, getActivities, getSkills } from '@/lib/firestoreService';
-import type { ActivityPlan, ActivityItem, Skill } from '@/lib/types';
+import { getActivityPlans, upsertActivityPlan, deleteActivityPlan, getActivities, getSkills, getStudentCategories } from '@/lib/firestoreService';
+import type { ActivityPlan, ActivityItem, Skill, StudentCategory } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 // import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,7 +25,9 @@ export default function ActivitiesPlanner() {
   const [plans, setPlans] = useState<ActivityPlan[]>([]);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [categories, setCategories] = useState<StudentCategory[]>([]);
   const [filterDate, setFilterDate] = useState<string>('');
+  const [filterCategory, setFilterCategory] = useState<string>('all');
 
   // Editor state
   const emptyPlan = useMemo((): Omit<ActivityPlan, 'id'> => ({
@@ -41,6 +43,7 @@ export default function ActivitiesPlanner() {
     customSkillsLocalized: [],
     bandIds: undefined,
     domainIds: undefined,
+    categories: [],
     teacherId: user?.role === 'teacher' ? (user?.uid || '') : (user?.uid || ''),
     createdBy: user?.uid || '',
     createdAt: new Date().toISOString(),
@@ -48,6 +51,7 @@ export default function ActivitiesPlanner() {
   }), [user?.institutionId, user?.role, user?.uid]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [draft, setDraft] = useState(emptyPlan as Omit<ActivityPlan, 'id'>);
 
   const institutionId = user?.institutionId || undefined;
@@ -74,16 +78,18 @@ export default function ActivitiesPlanner() {
       try {
         setLoading(true);
         // Load base data
-        const [p, a, s] = await Promise.all([
+        const [p, a, s, c] = await Promise.all([
           getActivityPlans(institutionId, teacherId),
           getActivities(institutionId),
           getSkills(institutionId),
+          institutionId ? getStudentCategories(institutionId) : Promise.resolve([]),
         ]);
         if (!mounted) return;
         setPlans(p);
         // De-duplicate by id to avoid duplicate buttons (avoid generic call syntax in TSX)
         setActivities(dedupeById(a as ActivityItem[]));
         setSkills(dedupeById(s as Skill[]));
+        setCategories(c);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -114,6 +120,7 @@ export default function ActivitiesPlanner() {
       customSkillsLocalized: [...(p.customSkillsLocalized || [])],
       bandIds: p.bandIds,
       domainIds: p.domainIds,
+      categories: p.categories || [],
       teacherId: p.teacherId,
       createdBy: p.createdBy,
       createdAt: p.createdAt,
@@ -123,6 +130,16 @@ export default function ActivitiesPlanner() {
   };
 
   const saveDraft = async () => {
+    // Validate required fields
+    if (!draft.categories || draft.categories.length === 0) {
+      toast({ 
+        title: language === 'en' ? 'Validation Error' : 'சரிபார்ப்பு பிழை',
+        description: language === 'en' ? 'Please select at least one category' : 'குறைந்தது ஒரு வகையையாவது தேர்ந்தெடுக்கவும்',
+        variant: 'destructive'
+      });
+      return;
+    }
+
     const id = await upsertActivityPlan(editingId, draft);
     // refresh list locally
     setPlans(prev => {
@@ -192,22 +209,30 @@ export default function ActivitiesPlanner() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="plans-date" className="text-sm">{t('date') || 'Date'}</Label>
-                  <div className="relative">
-                    <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="plans-date"
-                      type="date"
-                      value={filterDate}
-                      onChange={async (e) => {
-                        const date = e.target.value;
-                        setFilterDate(date);
-                        const p = await getActivityPlans(institutionId, teacherId, date || undefined);
-                        setPlans(p);
-                      }}
-                      className="pl-10 text-sm"
-                    />
-                  </div>
+                  <Label htmlFor="date-filter" className="text-sm">{t('date')}</Label>
+                  <Input
+                    id="date-filter"
+                    type="date"
+                    value={filterDate}
+                    onChange={(e) => setFilterDate(e.target.value)}
+                    className="text-sm"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="category-filter" className="text-sm">{language === 'en' ? 'Category' : 'வகை'}</Label>
+                  <select
+                    id="category-filter"
+                    value={filterCategory}
+                    onChange={(e) => setFilterCategory(e.target.value)}
+                    className="w-full border rounded px-3 py-2 text-sm bg-background"
+                  >
+                    <option value="all">{language === 'en' ? 'All Categories' : 'அனைத்து வகைகளும்'}</option>
+                    {categories.map(category => (
+                      <option key={category.id} value={category.displayName}>
+                        {category.displayName}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="flex gap-2">
                   <Button 
@@ -452,6 +477,47 @@ export default function ActivitiesPlanner() {
                       );
                     })}
                   </div>
+                </div>
+                {/* Category targeting */}
+                <div className="rounded border p-3">
+                  <div className="font-medium text-sm mb-2 flex items-center gap-2">
+                    <ListChecks className="w-4 h-4" /> 
+                    {language === 'en' ? 'Target Categories' : 'இலக்கு வகைகள்'}
+                    <span className="text-red-500">*</span>
+                  </div>
+                  <div className="text-xs text-muted-foreground mb-2">
+                    {language === 'en' ? 'Select which student categories this activity plan targets' : 'இந்த செயல்பாட்டு திட்டம் எந்த மாணவர் வகைகளை இலக்காகக் கொண்டுள்ளது என்பதைத் தேர்ந்தெடுக்கவும்'}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {categories.map(category => {
+                      const active = draft.categories?.includes(category.displayName) || false;
+                      return (
+                        <button
+                          key={category.id}
+                          type="button"
+                          onClick={() => {
+                            const currentCategories = draft.categories || [];
+                            const newCategories = active 
+                              ? currentCategories.filter(c => c !== category.displayName)
+                              : [...currentCategories, category.displayName];
+                            setDraft(d => ({
+                              ...d,
+                              categories: newCategories,
+                              updatedAt: new Date().toISOString(),
+                            }));
+                          }}
+                          className={`text-xs px-3 py-1 rounded border ${active ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-muted'}`}
+                        >
+                          {category.displayName}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(!categories || categories.length === 0) && (
+                    <div className="text-xs text-muted-foreground italic">
+                      {language === 'en' ? 'No categories available. Create categories in the Students section.' : 'வகைகள் எதுவும் கிடைக்கவில்லை. மாணவர் பிரிவில் வகைகளை உருவாக்கவும்.'}
+                    </div>
+                  )}
                 </div>
               </div>
               <DialogFooter>

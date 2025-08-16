@@ -7,7 +7,7 @@ export interface Student {
   firstName: string;
   lastName: string;
   email: string;
-  grade: string;
+  category: string;
   section: string;
   studentId: string;
   dateOfBirth: string;
@@ -66,7 +66,7 @@ export interface LessonPlan {
   id: string;
   title: string;
   subject: string;
-  grade: string;
+  category: string;
   /** Institution document id this lesson plan belongs to */
   institutionId: string;
   objectives: string[];
@@ -76,6 +76,8 @@ export interface LessonPlan {
   assessment: string;
   date: string;
   teacherId: string;
+  teacherName?: string;
+  status?: 'draft' | 'published' | 'archived';
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -84,28 +86,19 @@ export interface LessonPlan {
 // Activity-first planner replacing traditional lesson plans
 export interface ActivityPlan {
   id: string;
-  /** Institution document id this plan belongs to */
   institutionId: string;
-  /** Plan title (i18n key or free text) */
   title: string;
-  /** Optional description/notes */
   notes?: string;
-  /** ISO date for when the plan runs */
   date: string;
-  /** Planned activities by id (from activities collection) */
   activityIds: string[];
-  /** Target skills (from skills collection) tied to activities */
   skillIds: string[];
-  /** Optional per-plan free-text entries */
   customActivities?: string[];
   customSkills?: string[];
-  /** Localized free-text entries (line-by-line mapping, e.g., index 0 in EN corresponds to index 0 in TA) */
   customActivitiesLocalized?: LocalizedLine[];
   customSkillsLocalized?: LocalizedLine[];
-  /** Optional band/domain targeting for filtering */
   bandIds?: string[];
   domainIds?: string[];
-  /** Ownership & audit */
+  categories: string[];
   teacherId: string;
   createdBy: string;
   createdAt: string;
@@ -152,6 +145,17 @@ export interface Institution {
   admins: string[];
   teachers: string[];
   status?: 'active' | 'pending';
+  categories?: StudentCategory[];
+}
+
+export interface StudentCategory {
+  id: string;
+  displayName: string;
+  order: number;
+  isActive: boolean;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // Shared Notice type for notices feature
