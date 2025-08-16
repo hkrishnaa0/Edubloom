@@ -4,6 +4,8 @@ export interface RouteMap {
   dashboard: string;
   students?: string;
   lessonPlans?: string;
+  activitiesPlanner?: string;
+  childActivities?: string;
   events: string;
   gallery: string;
   notices: string;
@@ -22,6 +24,7 @@ export const routes: Record<Role, RouteMap> = {
     dashboard: '/admin/dashboard',
     students: '/admin/students',
     lessonPlans: '/admin/lesson-plans',
+    activitiesPlanner: '/admin/activities-planner',
     events: '/admin/events',
     gallery: '/admin/gallery',
     notices: '/admin/notices',
@@ -35,6 +38,7 @@ export const routes: Record<Role, RouteMap> = {
     dashboard: '/teacher/dashboard',
     students: '/teacher/students',
     lessonPlans: '/teacher/lesson-plans',
+    activitiesPlanner: '/teacher/activities-planner',
     events: '/teacher/events',
     gallery: '/teacher/gallery',
     notices: '/teacher/notices',
@@ -44,17 +48,20 @@ export const routes: Record<Role, RouteMap> = {
   },
   parent: {
     dashboard: '/parent/dashboard',
+    childActivities: '/parent/child-activities',
     events: '/parent/events',
     gallery: '/parent/gallery',
     notices: '/parent/notices',
     profile: '/parent/profile',
     settings: '/parent/settings',
+    activitiesPlanner: '/parent/activities-planner',
   },
   institute: {
     dashboard: '/institute/dashboard',
     students: '/institute/students',
     teachers: '/institute/teachers',
     lessonPlans: '/institute/lesson-plans',
+    activitiesPlanner: '/institute/activities-planner',
     events: '/institute/events',
     gallery: '/institute/gallery',
     notices: '/institute/notices',

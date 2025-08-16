@@ -56,11 +56,18 @@ const navItems: NavItem[] = [
   },
   // Removed student flows; parent can still view My Attendance via page
   {
-    label: 'lessonPlans',
+    label: 'activitiesPlanner',
     icon: BookOpen,
-    routeKey: 'lessonPlans',
+    routeKey: 'activitiesPlanner',
     roles: ['teacher', 'institute'],
-    description: 'createLessons'
+    description: 'planActivities'
+  },
+  {
+    label: 'childActivities',
+    icon: GraduationCap,
+    routeKey: 'childActivities',
+    roles: ['parent'],
+    description: 'viewYourChildActivities'
   },
   {
     label: 'gallery',

@@ -89,9 +89,12 @@ export const Students: React.FC = () => {
     gender: '',
     dateOfBirth: '',
     address: '',
-    parentName: '',
-    parentPhone: '',
-    parentEmail: '',
+    momName: '',
+    momPhone: '',
+    momEmail: '',
+    dadName: '',
+    dadPhone: '',
+    dadEmail: '',
     medicalConditions: '',
     medications: '',
   });
@@ -108,7 +111,8 @@ export const Students: React.FC = () => {
     setIsLoading(true);
     try {
       const data = await getStudentsFs(user?.institutionId);
-      setStudents(data as Student[]);
+      setStudents(data as unknown as Student[]);
+
     } catch (error) {
       console.error('Error loading students:', error);
       toast({
@@ -158,9 +162,12 @@ export const Students: React.FC = () => {
       gender: '',
       dateOfBirth: '',
       address: '',
-      parentName: '',
-      parentPhone: '',
-      parentEmail: '',
+      momName: '',
+      momPhone: '',
+      momEmail: '',
+      dadName: '',
+      dadPhone: '',
+      dadEmail: '',
       medicalConditions: '',
       medications: '',
     });
@@ -175,12 +182,14 @@ export const Students: React.FC = () => {
         !formData.lastName ||
         !formData.studentId ||
         !formData.grade ||
-        !formData.parentName ||
-        !formData.parentPhone
+        !formData.momName ||
+        !formData.momPhone ||
+        !formData.dadName ||
+        !formData.dadPhone
       ) {
         toast({
           title: "Error",
-          description: "Please fill in all required fields",
+          description: "Please fill in all required fields (including both parents)",
           variant: "destructive",
         });
         return;
@@ -198,9 +207,6 @@ export const Students: React.FC = () => {
         gender: formData.gender,
         dateOfBirth: formData.dateOfBirth,
         address: formData.address,
-        parentName: formData.parentName,
-        parentPhone: formData.parentPhone,
-        parentEmail: formData.parentEmail,
         medicalHistory: {
           conditions: formData.medicalConditions
             ? formData.medicalConditions.split(',').map(s => s.trim()).filter(Boolean)
@@ -216,14 +222,24 @@ export const Students: React.FC = () => {
       };
 
         const institutionId = user?.institutionId || '';
-        const parent = {
-          id: `parent-${Date.now()}`,
-          email: formData.parentEmail || '',
-          name: formData.parentName,
-          phone: formData.parentPhone,
-          institutionId,
-        };
-        await addStudentWithParents({ ...newStudent, userId: '', institutionId }, [parent]);
+        const ts = Date.now();
+        const parents = [
+          {
+            id: `parent-mom-${ts}`,
+            email: formData.momEmail || '',
+            name: formData.momName,
+            phone: formData.momPhone,
+            institutionId,
+          },
+          {
+            id: `parent-dad-${ts}`,
+            email: formData.dadEmail || '',
+            name: formData.dadName,
+            phone: formData.dadPhone,
+            institutionId,
+          },
+        ];
+        await addStudentWithParents({ ...newStudent, userId: '', institutionId }, parents);
       
       toast({
         title: "Success",
@@ -254,9 +270,7 @@ export const Students: React.FC = () => {
         !formData.firstName ||
         !formData.lastName ||
         !formData.studentId ||
-        !formData.grade ||
-        !formData.parentName ||
-        !formData.parentPhone
+        !formData.grade
       ) {
         toast({
           title: "Error",
@@ -346,9 +360,12 @@ export const Students: React.FC = () => {
       gender: student.gender,
       dateOfBirth: student.dateOfBirth,
       address: student.address,
-      parentName: student.parentName,
-      parentPhone: student.parentPhone,
-      parentEmail: student.parentEmail,
+      momName: '',
+      momPhone: '',
+      momEmail: '',
+      dadName: '',
+      dadPhone: '',
+      dadEmail: '',
       medicalConditions: student.medicalHistory?.conditions.join(', ') || '',
       medications: student.medicalHistory?.medications.join(', ') || '',
     });
@@ -609,35 +626,65 @@ export const Students: React.FC = () => {
         />
       </div>
           <div className="space-y-2">
-        <Label htmlFor="parentName">Parent Name</Label>
+        <Label htmlFor="momName">{t('momName')} *</Label>
         <Input
-          id="parentName"
-          value={formData.parentName}
-          onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
+          id="momName"
+          value={formData.momName}
+          onChange={(e) => setFormData(prev => ({ ...prev, momName: e.target.value }))}
           disabled={isLoading}
           required
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="parentPhone">Parent Phone</Label>
+        <Label htmlFor="momPhone">{t('momPhone')} *</Label>
         <Input
-          id="parentPhone"
-          value={formData.parentPhone}
-          onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
+          id="momPhone"
+          value={formData.momPhone}
+          onChange={(e) => setFormData(prev => ({ ...prev, momPhone: e.target.value }))}
           disabled={isLoading}
           required
         />
       </div>
-                  <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="parentEmail">Parent Email</Label>
-          <Input
-                      id="parentEmail"
-                      type="email"
-                      value={formData.parentEmail}
-                      onChange={(e) => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
-                      disabled={isLoading}
-          />
-        </div>
+      <div className="space-y-2 md:col-span-2">
+        <Label htmlFor="momEmail">{t('momEmail')}</Label>
+        <Input
+          id="momEmail"
+          type="email"
+          value={formData.momEmail}
+          onChange={(e) => setFormData(prev => ({ ...prev, momEmail: e.target.value }))}
+          disabled={isLoading}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="dadName">{t('dadName')} *</Label>
+        <Input
+          id="dadName"
+          value={formData.dadName}
+          onChange={(e) => setFormData(prev => ({ ...prev, dadName: e.target.value }))}
+          disabled={isLoading}
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="dadPhone">{t('dadPhone')} *</Label>
+        <Input
+          id="dadPhone"
+          value={formData.dadPhone}
+          onChange={(e) => setFormData(prev => ({ ...prev, dadPhone: e.target.value }))}
+          disabled={isLoading}
+          required
+        />
+      </div>
+      <div className="space-y-2 md:col-span-2">
+        <Label htmlFor="dadEmail">{t('dadEmail')}</Label>
+        <Input
+          id="dadEmail"
+          type="email"
+          value={formData.dadEmail}
+          onChange={(e) => setFormData(prev => ({ ...prev, dadEmail: e.target.value }))}
+          disabled={isLoading}
+        />
+      </div>
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="medicalConditions">Medical Conditions</Label>
           <Input
@@ -662,11 +709,11 @@ export const Students: React.FC = () => {
               </div>
       <DialogFooter>
                 <Button variant="outline" onClick={() => setIsAddDialogOpen(false)} disabled={isLoading}>
-                  Cancel
+                  {t('cancel')}
         </Button>
                 <Button onClick={handleSubmit} disabled={isLoading}>
                   {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-              Add Student
+              {t('addStudent')}
             </Button>
               </DialogFooter>
           </DialogContent>
@@ -936,32 +983,62 @@ export const Students: React.FC = () => {
                 />
               </div>
               <div className="space-y-2">
-        <Label htmlFor="edit-parentName">Parent Name</Label>
+        <Label htmlFor="edit-momName">{t('momName')} *</Label>
         <Input
-          id="edit-parentName"
-          value={formData.parentName}
-          onChange={(e) => setFormData(prev => ({ ...prev, parentName: e.target.value }))}
+          id="edit-momName"
+          value={formData.momName}
+          onChange={(e) => setFormData(prev => ({ ...prev, momName: e.target.value }))}
           disabled={isLoading}
           required
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="edit-parentPhone">Parent Phone</Label>
+        <Label htmlFor="edit-momPhone">{t('momPhone')} *</Label>
         <Input
-          id="edit-parentPhone"
-          value={formData.parentPhone}
-          onChange={(e) => setFormData(prev => ({ ...prev, parentPhone: e.target.value }))}
+          id="edit-momPhone"
+          value={formData.momPhone}
+          onChange={(e) => setFormData(prev => ({ ...prev, momPhone: e.target.value }))}
           disabled={isLoading}
           required
         />
       </div>
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="edit-parentEmail">Parent Email</Label>
+                <Label htmlFor="edit-momEmail">{t('momEmail')}</Label>
                 <Input
-                  id="edit-parentEmail"
+                  id="edit-momEmail"
                   type="email"
-                  value={formData.parentEmail}
-                  onChange={(e) => setFormData(prev => ({ ...prev, parentEmail: e.target.value }))}
+                  value={formData.momEmail}
+                  onChange={(e) => setFormData(prev => ({ ...prev, momEmail: e.target.value }))}
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2">
+        <Label htmlFor="edit-dadName">{t('dadName')} *</Label>
+        <Input
+          id="edit-dadName"
+          value={formData.dadName}
+          onChange={(e) => setFormData(prev => ({ ...prev, dadName: e.target.value }))}
+          disabled={isLoading}
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="edit-dadPhone">{t('dadPhone')} *</Label>
+        <Input
+          id="edit-dadPhone"
+          value={formData.dadPhone}
+          onChange={(e) => setFormData(prev => ({ ...prev, dadPhone: e.target.value }))}
+          disabled={isLoading}
+          required
+        />
+      </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="edit-dadEmail">{t('dadEmail')}</Label>
+                <Input
+                  id="edit-dadEmail"
+                  type="email"
+                  value={formData.dadEmail}
+                  onChange={(e) => setFormData(prev => ({ ...prev, dadEmail: e.target.value }))}
                   disabled={isLoading}
                 />
               </div>
@@ -987,7 +1064,7 @@ export const Students: React.FC = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} disabled={isLoading}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button onClick={handleUpdate} disabled={isLoading}>
               {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}

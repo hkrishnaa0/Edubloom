@@ -7,7 +7,6 @@ import AuthPortal from '@/components/AuthPortal';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { Gallery } from '@/pages/Gallery';
 import { Notices } from '@/pages/Notices';
-import MyAttendance from '@/pages/MyAttendance';
 import NotFound from './pages/NotFound';
 import { routes } from '@/routes';
 import SplashScreen from '@/components/SplashScreen';
@@ -35,6 +34,8 @@ import DevRoleSwitcher from '@/components/DevRoleSwitcher';
 import Settings from '@/pages/Settings';
 import AboutCredits from '@/pages/AboutCredits';
 import About from '@/pages/About';
+import ActivitiesPlanner from '@/pages/shared/ActivitiesPlanner';
+import ChildActivities from '@/pages/parent/ChildActivities';
 
 const ProfilePlaceholder = () => (
   <div className="space-y-6">
@@ -116,6 +117,7 @@ const AppRoutes = () => {
         </Route>
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
+        <Route path="activities-planner" element={<ActivitiesPlanner />} />
         <Route path="events" element={<Notices />} />
         <Route path="profile" element={<Settings />} />
         <Route path="settings" element={<Settings />} />
@@ -129,6 +131,7 @@ const AppRoutes = () => {
         <Route path="dashboard" element={<TeacherDashboard />} />
         <Route path="students" element={<TeacherStudents />} />
         <Route path="lesson-plans" element={<TeacherLessonPlans />} />
+        <Route path="activities-planner" element={<ActivitiesPlanner />} />
         <Route path="events" element={<Notices />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
@@ -150,7 +153,8 @@ const AppRoutes = () => {
         <Route index element={<Navigate to={routes.parent.dashboard} replace />} />
         <Route path="dashboard" element={<ParentDashboard />} />
         <Route path="events" element={<Notices />} />
-        <Route path="my-attendance" element={<MyAttendance />} />
+        <Route path="child-activities" element={<ChildActivities />} />
+        <Route path="my-attendance" element={<Navigate to={routes.parent.childActivities!} replace />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
         <Route path="profile" element={<Settings />} />
@@ -166,6 +170,7 @@ const AppRoutes = () => {
         <Route path="students" element={<TeacherStudents />} />
         <Route path="teachers" element={<InstituteTeachers />} />
         <Route path="lesson-plans" element={<TeacherLessonPlans />} />
+        <Route path="activities-planner" element={<ActivitiesPlanner />} />
         <Route path="events" element={<Notices />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />

@@ -1,0 +1,10 @@
+[
+  { "id": "literacy", "nameKey": "domain.literacy", "order": 1 },
+  { "id": "numeracy", "nameKey": "domain.numeracy", "order": 2 },
+  { "id": "lifeSkills", "nameKey": "domain.lifeSkills", "order": 3 },
+  { "id": "socioEmotional", "nameKey": "domain.socioEmotional", "order": 4 },
+  { "id": "physical", "nameKey": "domain.physical", "order": 5 },
+  { "id": "arts", "nameKey": "domain.arts", "order": 6 },
+  { "id": "digital", "nameKey": "domain.digital", "order": 7 },
+  { "id": "natureScience", "nameKey": "domain.natureScience", "order": 8 }
+]

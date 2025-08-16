@@ -12,7 +12,18 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import type { Institution, Student, User } from './types';
+import type {
+  Institution,
+  Student,
+  User,
+  ActivityDomain,
+  ActivityBand,
+  Skill,
+  ActivityItem,
+  ActivityLog,
+  ActivityPlan,
+  LessonPlan,
+} from './types';
 
 /**
  * Create a new institution document. Only admins should call this.
@@ -35,6 +46,10 @@ export async function createInstitution(
     contactInfo: contactInfo || {},
     settings: settings || {},
     createdAt: new Date().toISOString(),
+    // Satisfy Institution required fields
+    admins: [adminId],
+    teachers: [],
+    status: 'active',
   } as Omit<Institution, 'id'> & { adminId: string; joinCode: string; createdAt: string });
   return { id: ref.id, joinCode };
 }
@@ -262,9 +277,12 @@ export async function addStudentWithParents(
   parents: ParentInput[],
 ): Promise<string> {
   const parentIds = parents.map((p) => p.id);
+
+  // Create student doc referencing parentIds
   const studentRef = doc(collection(db, 'students'));
   await setDoc(studentRef, { ...student, parentIds });
 
+  // Ensure each parent exists and references the child
   for (const parent of parents) {
     const parentRef = doc(db, 'users', parent.id);
     await setDoc(
@@ -276,6 +294,7 @@ export async function addStudentWithParents(
         role: 'parent',
         institutionId: parent.institutionId,
         phone: parent.phone,
+        status: 'active',
       } satisfies User,
       { merge: true },
     );
@@ -494,4 +513,162 @@ export async function updateGalleryItem(id: string, data: any): Promise<void> {
 
 export async function deleteGalleryItem(id: string): Promise<void> {
   await deleteDoc(doc(db, 'gallery', id));
+}
+
+/**
+ * Activity-first data model APIs
+ */
+
+// Domains
+export async function getActivityDomains(institutionId?: string): Promise<ActivityDomain[]> {
+  const ref = collection(db, 'activityDomains');
+  const q = institutionId ? query(ref, where('institutionId', '==', institutionId)) : ref;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActivityDomain) }));
+}
+
+export async function upsertActivityDomain(id: string | null, data: Omit<ActivityDomain, 'id'>): Promise<string> {
+  if (id) {
+    await setDoc(doc(db, 'activityDomains', id), data as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'activityDomains'), data as any);
+  return ref.id;
+}
+
+// Bands
+export async function getActivityBands(institutionId?: string): Promise<ActivityBand[]> {
+  const ref = collection(db, 'activityBands');
+  const q = institutionId ? query(ref, where('institutionId', '==', institutionId)) : ref;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActivityBand) }));
+}
+
+export async function upsertActivityBand(id: string | null, data: Omit<ActivityBand, 'id'>): Promise<string> {
+  if (id) {
+    await setDoc(doc(db, 'activityBands', id), data as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'activityBands'), data as any);
+  return ref.id;
+}
+
+// Skills
+export async function getSkills(institutionId?: string, domainId?: string, bandId?: string): Promise<Skill[]> {
+  let refQ: any = collection(db, 'skills');
+  const filters: any[] = [];
+  if (institutionId) filters.push(where('institutionId', '==', institutionId));
+  if (domainId) filters.push(where('domainId', '==', domainId));
+  if (bandId) filters.push(where('bandId', '==', bandId));
+  const q = filters.length ? query(refQ, ...filters) : refQ;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Skill) }));
+}
+
+export async function upsertSkill(id: string | null, data: Omit<Skill, 'id'>): Promise<string> {
+  if (id) {
+    await setDoc(doc(db, 'skills', id), data as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'skills'), data as any);
+  return ref.id;
+}
+
+// Activities
+export async function getActivities(institutionId?: string, domainId?: string): Promise<ActivityItem[]> {
+  let refQ: any = collection(db, 'activities');
+  const filters: any[] = [];
+  if (institutionId) filters.push(where('institutionId', '==', institutionId));
+  // Firestore cannot query array-contains-any with dynamic list easily; when domainId is provided, filter client-side after fetch
+  const q = filters.length ? query(refQ, ...filters) : refQ;
+  const snap = await getDocs(q);
+  let items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActivityItem) }));
+  if (domainId) items = items.filter((a) => Array.isArray(a.domainIds) && a.domainIds.includes(domainId));
+  return items;
+}
+
+export async function upsertActivity(id: string | null, data: Omit<ActivityItem, 'id'>): Promise<string> {
+  if (id) {
+    await setDoc(doc(db, 'activities', id), data as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'activities'), data as any);
+  return ref.id;
+}
+
+// Activity Logs
+export async function addActivityLog(entry: Omit<ActivityLog, 'id'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'activityLogs'), entry as any);
+  return ref.id;
+}
+
+export async function getActivityLogsByStudent(studentId: string, limitCount = 50): Promise<ActivityLog[]> {
+  const refQ = query(collection(db, 'activityLogs'), where('studentId', '==', studentId));
+  const snap = await getDocs(refQ);
+  // Client-side limit to keep simple and avoid extra import for orderBy
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as ActivityLog) }))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .slice(0, limitCount);
+}
+
+// Activity Plans (rebranded Lesson Plans)
+export async function getActivityPlans(
+  institutionId?: string,
+  teacherId?: string,
+  date?: string,
+): Promise<ActivityPlan[]> {
+  let refQ: any = collection(db, 'activityPlans');
+  const filters: any[] = [];
+  if (institutionId) filters.push(where('institutionId', '==', institutionId));
+  if (teacherId) filters.push(where('teacherId', '==', teacherId));
+  if (date) filters.push(where('date', '==', date));
+  const q = filters.length ? query(refQ, ...filters) : refQ;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActivityPlan) }));
+}
+
+export async function upsertActivityPlan(id: string | null, data: Omit<ActivityPlan, 'id'>): Promise<string> {
+  // Remove undefined fields to satisfy Firestore's constraint (no undefined in writes)
+  const payload = Object.fromEntries(
+    Object.entries(data).filter(([, v]) => v !== undefined),
+  ) as Omit<ActivityPlan, 'id'>;
+
+  if (id) {
+    await setDoc(doc(db, 'activityPlans', id), payload as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'activityPlans'), payload as any);
+  return ref.id;
+}
+
+export async function deleteActivityPlan(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'activityPlans', id));
+}
+
+// Migration helper: best-effort map LessonPlan -> ActivityPlan
+export function mapLessonPlanToActivityPlan(lp: LessonPlan, teacherIdFallback?: string): Omit<ActivityPlan, 'id'> {
+  const combinedNotes = [
+    lp.objectives?.length ? `Objectives: ${lp.objectives.join('; ')}` : '',
+    lp.materials?.length ? `Materials: ${lp.materials.join('; ')}` : '',
+    lp.accommodations?.length ? `Accommodations: ${lp.accommodations.join('; ')}` : '',
+    lp.assessment ? `Assessment: ${lp.assessment}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return {
+    institutionId: lp.institutionId,
+    title: lp.title,
+    notes: combinedNotes || undefined,
+    date: lp.date,
+    activityIds: [], // cannot auto-map string activity titles to ids
+    skillIds: [],
+    bandIds: undefined,
+    domainIds: undefined,
+    teacherId: lp.teacherId || teacherIdFallback || lp.createdBy,
+    createdBy: lp.createdBy,
+    createdAt: lp.createdAt,
+    updatedAt: lp.updatedAt,
+  };
 }

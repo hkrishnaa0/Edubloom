@@ -10,6 +10,21 @@ service cloud.firestore {
       return isSignedIn() && studentId in (userDoc(request.auth.uid).data.childIds);
     }
 
+    // Validation helpers
+    function nonEmptyString(v) {
+      return v is string && v.size() > 0;
+    }
+    function hasParentDetails(d) {
+      return ('parent' in d)
+        && (d.parent is map)
+        && ('mom' in d.parent) && (d.parent.mom is map)
+        && ('dad' in d.parent) && (d.parent.dad is map)
+        && ('name' in d.parent.mom) && nonEmptyString(d.parent.mom.name)
+        && ('phone' in d.parent.mom) && nonEmptyString(d.parent.mom.phone)
+        && ('name' in d.parent.dad) && nonEmptyString(d.parent.dad.name)
+        && ('phone' in d.parent.dad) && nonEmptyString(d.parent.dad.phone);
+    }
+
     match /users/{uid} {
       allow read: if isSignedIn() && (hasRole('abs-admin') || request.auth.uid == uid);
       // Self can create their user profile but cannot set abs-admin role
@@ -33,18 +48,36 @@ service cloud.firestore {
       allow delete: if hasRole('abs-admin');
     }
 
+    // Categories: created and managed by teachers and institute admins (scoped by institution)
+    match /categories/{categoryId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && ('institutionId' in request.resource.data)
+        && (
+          hasRole('abs-admin') ||
+          (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)) ||
+          (hasRole('institute') && sameInstitution(request.resource.data.institutionId))
+        );
+      allow update, delete: if isSignedIn()
+        && ('institutionId' in resource.data) && ('institutionId' in request.resource.data)
+        && sameInstitution(resource.data.institutionId) && sameInstitution(request.resource.data.institutionId)
+        && (
+          hasRole('abs-admin') || hasRole('teacher') || hasRole('institute')
+        );
+    }
+
     match /students/{docId} {
       allow read: if isSignedIn() && (
             hasRole('abs-admin') ||
             (hasRole('teacher') && sameInstitution(resource.data.institutionId)) ||
             (hasRole('parent') && request.auth.uid in resource.data.parentIds)
         );
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && hasParentDetails(request.resource.data) && (
             hasRole('abs-admin') ||
             (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)) ||
             (hasRole('institute') && sameInstitution(request.resource.data.institutionId))
         );
-      allow update: if isSignedIn() && (
+      allow update: if isSignedIn() && hasParentDetails(request.resource.data) && (
             hasRole('abs-admin') ||
             (hasRole('teacher') && sameInstitution(resource.data.institutionId) && sameInstitution(request.resource.data.institutionId)) ||
             (hasRole('institute') && sameInstitution(resource.data.institutionId) && sameInstitution(request.resource.data.institutionId))
@@ -67,6 +100,96 @@ service cloud.firestore {
             (hasRole('teacher') && sameInstitution(resource.data.institutionId) && sameInstitution(request.resource.data.institutionId)) ||
             (hasRole('institute') && sameInstitution(resource.data.institutionId) && sameInstitution(request.resource.data.institutionId))
         );
+    }
+
+    // Activity-first model collections
+    // Activity Domains
+    match /activityDomains/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && ('institutionId' in request.resource.data) && (
+        hasRole('abs-admin') ||
+        (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(request.resource.data.institutionId))
+      );
+      allow update, delete: if isSignedIn() && ('institutionId' in resource.data) && sameInstitution(resource.data.institutionId) && (
+        hasRole('abs-admin') || hasRole('teacher') || hasRole('institute')
+      );
+    }
+
+    // Activity Bands (age/grade-light groupings)
+    match /activityBands/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && ('institutionId' in request.resource.data) && (
+        hasRole('abs-admin') ||
+        (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(request.resource.data.institutionId))
+      );
+      allow update, delete: if isSignedIn() && ('institutionId' in resource.data) && sameInstitution(resource.data.institutionId) && (
+        hasRole('abs-admin') || hasRole('teacher') || hasRole('institute')
+      );
+    }
+
+    // Skills
+    match /skills/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && ('institutionId' in request.resource.data) && (
+        hasRole('abs-admin') ||
+        (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(request.resource.data.institutionId))
+      );
+      allow update, delete: if isSignedIn() && ('institutionId' in resource.data) && sameInstitution(resource.data.institutionId) && (
+        hasRole('abs-admin') || hasRole('teacher') || hasRole('institute')
+      );
+    }
+
+    // Activities
+    match /activities/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && ('institutionId' in request.resource.data) && (
+        hasRole('abs-admin') ||
+        (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(request.resource.data.institutionId))
+      );
+      allow update, delete: if isSignedIn() && ('institutionId' in resource.data) && sameInstitution(resource.data.institutionId) && (
+        hasRole('abs-admin') || hasRole('teacher') || hasRole('institute')
+      );
+    }
+
+    // Activity Logs - parents can read their child logs
+    match /activityLogs/{id} {
+      allow read: if isSignedIn() && (
+        hasRole('abs-admin') ||
+        (hasRole('teacher') && sameInstitution(resource.data.institutionId)) ||
+        (hasRole('parent') && isParentOf(resource.data.studentId))
+      );
+      allow create: if isSignedIn() && ('institutionId' in request.resource.data) && (
+        hasRole('abs-admin') ||
+        (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(request.resource.data.institutionId))
+      );
+      allow update, delete: if isSignedIn() && ('institutionId' in resource.data) && sameInstitution(resource.data.institutionId) && (
+        hasRole('abs-admin') || hasRole('teacher') || hasRole('institute')
+      );
+    }
+
+    // Activity Plans (rebranded lesson plans)
+    match /activityPlans/{id} {
+      allow read: if isSignedIn() && (
+        hasRole('abs-admin') ||
+        (hasRole('teacher') && sameInstitution(resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(resource.data.institutionId))
+      );
+      allow create: if isSignedIn() && ('institutionId' in request.resource.data) && (
+        hasRole('abs-admin') ||
+        (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(request.resource.data.institutionId))
+      );
+      // Teachers can update their own plans within same institution; institute/admin can update any
+      allow update, delete: if isSignedIn() && (
+        hasRole('abs-admin') ||
+        (hasRole('institute') && sameInstitution(resource.data.institutionId)) ||
+        (hasRole('teacher') && sameInstitution(resource.data.institutionId) && resource.data.teacherId == request.auth.uid)
+      );
     }
 
     match /institutions/{id}/{coll}/{doc} {
