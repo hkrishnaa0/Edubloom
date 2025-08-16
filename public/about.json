@@ -4,14 +4,14 @@
   "missionBody": "Edubloom is a student-led social initiative from GRD SCIB to make school communication, attendance, and updates more accessible for parents and staff.",
   "credits": {
     "boardMembers": [
-      { "name": "Nandhana Sunil", "role": "Board Member", "photo": "/icon.png", "link": "#" },
-      { "name": "Aswin S.", "role": "Board Member", "photo": "/icon.png", "link": "#" }
+      { "name": "Nandhana Sunil", "role": "Board Member", "photo": "/team/nandhana.png", "link": "#", "rollNo": "23BCC032" },
+      { "name": "Aswin S.", "role": "Board Member", "photo": "/team/team.jpeg", "link": "#", "rollNo": "23BCC002" }
     ],
     "developers": [
-      { "name": "Joel", "role": "App Developer", "photo": "/icon.png", "link": "#" },
-      { "name": "Vishnu", "role": "App Developer", "photo": "/icon.png", "link": "#" },
-      { "name": "Harshan", "role": "App Developer", "photo": "/icon.png", "link": "#" },
-      { "name": "HariKrishna", "role": "App Developer", "photo": "/icon.png", "link": "#" }
+      { "name": "Joel", "role": "App Developer", "photo": "/team/team.jpeg", "link": "#", "rollNo": "23BCC001" },
+      { "name": "Vishnu", "role": "App Developer", "photo": "/team/team.jpeg", "link": "#", "rollNo": "23BCC002" },
+      { "name": "Harshan", "role": "App Developer", "photo": "/team/team.jpeg", "link": "#", "rollNo": "23BCC003" },
+      { "name": "HariKrishna", "role": "App Developer", "photo": "/team/team.jpeg", "link": "#", "rollNo": "24BCC013" }
     ]
   }
 }

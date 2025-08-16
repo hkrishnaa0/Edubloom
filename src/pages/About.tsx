@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 
-type Person = { name: string; role?: string; photo?: string; link?: string }
+type Person = { name: string; role?: string; photo?: string; link?: string; rollNo?: string }
 type AboutData = {
   socialInitiative?: boolean
   byline?: string
@@ -43,9 +43,8 @@ export default function About() {
     <div className="max-w-3xl mx-auto space-y-8">
       <header className="space-y-3">
         <h1 className="text-2xl font-bold">{t('about')}</h1>
-        <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 text-sm">
-          <span>{t('socialInitiative')}</span>
-          <span className="opacity-70">{t('byStudentsOfGrdScib')}</span>
+        <div className="inline-flex items-center rounded-full bg-primary/10 text-primary px-3 py-1 text-sm">
+          <span>{t('socialInitiative')} {t('byStudentsOfGrdScib')}</span>
         </div>
         <p className="text-muted-foreground">{t('aboutSubtitle')}</p>
       </header>
@@ -70,7 +69,7 @@ export default function About() {
                 const initials = p.name.split(' ').map(n => n[0]).join('').toUpperCase()
                 return (
                   <div key={p.name} className="flex flex-col items-center gap-4">
-                    <Avatar className="h-32 w-32 rounded-xl">
+                    <Avatar className="h-36 w-32 rounded-xl">
                       {p.photo ? (
                         <AvatarImage src={p.photo} alt={p.name} />
                       ) : null}
@@ -84,7 +83,7 @@ export default function About() {
                       ) : (
                         <span className="font-semibold block text-base">{p.name}</span>
                       )}
-                      <span className="text-sm text-muted-foreground font-mono">{`23BCC0${String(idx + 1).padStart(2,'0')}`}</span>
+                      <p className="text-sm text-muted-foreground">{p.rollNo || p.role}</p>
                     </div>
                   </div>
                 )
@@ -100,10 +99,9 @@ export default function About() {
                 .filter(p => p.name.toLowerCase() !== 'harikrishna')
                 .map((p, idx) => {
                 const initials = p.name.split(' ').map(n => n[0]).join('').toUpperCase()
-                const roleNumber = `23BCC0${String(idx + 1).padStart(2, '0')}`
                 return (
                   <div key={p.name} className="flex flex-col items-center gap-4">
-                    <Avatar className="h-32 w-32 rounded-xl">
+                    <Avatar className="h-36 w-32 rounded-xl">
                       {p.photo ? (
                         <AvatarImage src={p.photo} alt={p.name} />
                       ) : null}
@@ -117,7 +115,7 @@ export default function About() {
                       ) : (
                         <span className="font-semibold block text-base">{p.name}</span>
                       )}
-                      <span className="text-sm text-muted-foreground font-mono">{roleNumber}</span>
+                      <p className="text-sm text-muted-foreground">{p.rollNo || p.role}</p>
                     </div>
                   </div>
                 )
@@ -134,10 +132,9 @@ export default function About() {
                 const hari = list.find(p => p.name.toLowerCase() === 'harikrishna')
                 if (!hari) return null
                 const initials = hari.name.split(' ').map(n => n[0]).join('').toUpperCase()
-                const roleNumber = `24BCC0${'01'}`
                 return (
                   <div key={hari.name} className="flex flex-col items-center gap-4">
-                    <Avatar className="h-32 w-32 rounded-xl">
+                    <Avatar className="h-36 w-32 rounded-xl">
                       {hari.photo ? (
                         <AvatarImage src={hari.photo} alt={hari.name} />
                       ) : null}
@@ -151,7 +148,7 @@ export default function About() {
                       ) : (
                         <span className="font-semibold block text-base">{hari.name}</span>
                       )}
-                      <span className="text-sm text-muted-foreground font-mono">{roleNumber}</span>
+                      <p className="text-sm text-muted-foreground">{hari.rollNo || hari.role}</p>
                     </div>
                   </div>
                 )

@@ -212,12 +212,6 @@ export const DashboardLayout = () => {
                 alt="Edubloom"
                 className="h-10 w-auto object-contain"
               />
-              <Badge
-                variant="secondary"
-                className="mt-1 h-5 px-2 py-0 text-[10px] leading-5"
-              >
-                Beta
-              </Badge>
               <p className="text-sm text-sidebar-foreground/70">by GRD SCIB</p>
             </div>
           )}
@@ -354,12 +348,6 @@ export const DashboardLayout = () => {
                     alt="Edubloom"
                     className="h-6 w-auto object-contain"
                   />
-                  <Badge
-                    variant="secondary"
-                    className="mt-1 h-5 px-2 py-0 text-[10px] leading-5"
-                  >
-                    Beta
-                  </Badge>
                 </div>
               </div>
               <span className="text-muted-foreground">/</span>

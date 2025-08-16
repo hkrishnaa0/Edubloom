@@ -176,6 +176,34 @@ export interface Notice {
   mediaType?: 'image' | 'video';
 }
 
+// Person type for About page credits
+export interface Person {
+  name: string;
+  role: string;
+  photo?: string;
+  link?: string;
+  rollNo?: string;
+}
+
+// Feedback system types
+export interface Feedback {
+  id: string;
+  parentId: string;
+  parentName: string;
+  studentId?: string;
+  studentName?: string;
+  category: 'general' | 'academic' | 'facilities' | 'staff' | 'suggestion';
+  subject: string;
+  message: string;
+  rating?: 1 | 2 | 3 | 4 | 5;
+  isAnonymous: boolean;
+  status: 'pending' | 'reviewed' | 'responded';
+  adminResponse?: string;
+  createdAt: string;
+  updatedAt: string;
+  institutionId: string;
+}
+
 // Activity-first model (for syllabus-less daily activities)
 export interface ActivityDomain {
   id: string; // Firestore doc id

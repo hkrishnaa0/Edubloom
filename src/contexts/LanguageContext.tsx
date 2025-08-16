@@ -268,7 +268,7 @@ const translations = {
     'about': 'About',
     'socialInitiative': 'Social initiative',
     'byStudentsOfGrdScib': 'by the students of GRD SCIB',
-    'aboutSubtitle': 'An education support app built with care for our community.',
+    'aboutSubtitle': 'An education support app built with care for schools designed for specially abled students.',
     'ourMission': 'Our mission',
     'aboutBody': 'Edubloom is a student-led social initiative from GRD SCIB to make school communication, attendance, and updates more accessible for parents and staff.',
     
