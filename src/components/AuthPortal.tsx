@@ -154,13 +154,13 @@ const AuthPortal: React.FC = () => {
   }
 
   return (
-    <div className="safe-area-top min-h-[100svh] bg-gradient-primary flex items-center justify-center p-4">
+    <div className="safe-area-top min-h-[100svh] bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="flex justify-end">
-          <div className="flex items-center gap-2 bg-white/10 rounded-lg p-2">
-            <Globe className="h-4 w-4 text-white" />
+          <div className="flex items-center gap-2 bg-muted/50 rounded-lg p-2">
+            <Globe className="h-4 w-4 text-foreground" />
             <Select value={language} onValueChange={handleLanguageChange}>
-              <SelectTrigger className="w-20 h-8 bg-transparent border-white/20 text-white">
+              <SelectTrigger className="w-20 h-8 bg-transparent border-border text-foreground">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -170,12 +170,24 @@ const AuthPortal: React.FC = () => {
             </Select>
           </div>
         </div>
-        <div className="text-center text-white">
+        <div className="text-center text-foreground">
           <div className="flex justify-center mb-4">
-            <div className="bg-white/20 p-4 rounded-full"><GraduationCap size={48} /></div>
+            <div className="relative">
+              <img
+                src="/logo.png"
+                alt="Edubloom Logo"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.src = '/logo.jpg';
+                }}
+                className="h-16 md:h-20 w-auto object-contain"
+              />
+              <span className="absolute -inset-2 rounded-xl bg-primary/10 blur-lg" aria-hidden />
+            </div>
           </div>
-          <h1 className="text-3xl font-bold mb-2">Edubloom</h1>
-          <p className="text-white/90">{language === 'en' ? 'Educational Resource Planning System' : 'கல்வி வள மேலாண்மை அமைப்பு'}</p>
+          <h1 className="text-3xl font-bold mb-1">Edubloom</h1>
+          <p className="text-sm text-muted-foreground mb-2">by GRD SCIB</p>
+          <p className="text-foreground/80">{language === 'en' ? 'Educational Resource Planning system for specially abled children' : 'சிறப்பு திறன் கொண்ட குழந்தைகளுக்கான கல்வி வள மேலாண்மை அமைப்பு'}</p>
         </div>
         <Card className="border-0 shadow-xl">
           <CardHeader className="space-y-1">

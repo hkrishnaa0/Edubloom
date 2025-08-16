@@ -71,6 +71,24 @@ const AppRoutes = () => {
   const { user, loading } = useAuth();
   const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
   const navigate = useNavigate();
+  const [showSplash, setShowSplash] = React.useState(true);
+  const [minSplashTimeElapsed, setMinSplashTimeElapsed] = React.useState(false);
+
+  useEffect(() => {
+    // Ensure splash screen shows for minimum 3 seconds
+    const timer = setTimeout(() => {
+      setMinSplashTimeElapsed(true);
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    // Hide splash screen only when both loading is done AND minimum time has elapsed
+    if (!loading && minSplashTimeElapsed) {
+      setShowSplash(false);
+    }
+  }, [loading, minSplashTimeElapsed]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -87,7 +105,7 @@ const AppRoutes = () => {
     };
   }, [navigate]);
 
-  if (loading) return <SplashScreen />;
+  if (showSplash) return <SplashScreen />;
   if (!user && !BYPASS_AUTH) {
     return <AuthPortal />;
   }
