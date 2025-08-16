@@ -84,6 +84,13 @@ const navItems: NavItem[] = [
     description: 'announcements'
   },
   {
+    label: 'feedbackManagement',
+    icon: Megaphone,
+    routeKey: 'feedbacks',
+    roles: ['abs-admin'],
+    description: 'reviewAndRespond'
+  },
+  {
     label: 'settings',
     icon: Settings,
     routeKey: 'settings',
@@ -112,6 +119,13 @@ const navItems: NavItem[] = [
     routeKey: 'teachers',
     roles: ['institute'],
     description: 'manageTeachers'
+  },
+  {
+    label: 'parentFeedback',
+    icon: Megaphone,
+    routeKey: 'feedback',
+    roles: ['parent'],
+    description: 'submitFeedback'
   },
 ];
 

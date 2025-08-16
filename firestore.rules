@@ -209,6 +209,40 @@ service cloud.firestore {
       );
     }
 
+    // Parent Feedback collection
+    match /feedbacks/{id} {
+      function isValidFeedbackCreate() {
+        return
+          // required fields on create
+          nonEmptyString(request.resource.data.institutionId) &&
+          nonEmptyString(request.resource.data.parentId) &&
+          nonEmptyString(request.resource.data.category) &&
+          nonEmptyString(request.resource.data.subject) &&
+          nonEmptyString(request.resource.data.message) &&
+          nonEmptyString(request.resource.data.status) &&
+          nonEmptyString(request.resource.data.createdAt) &&
+          nonEmptyString(request.resource.data.updatedAt);
+      }
+
+      allow read: if isSignedIn() && (
+        hasRole('abs-admin') ||
+        (hasRole('institute') && sameInstitution(resource.data.institutionId))
+      );
+
+      // Parents can create feedbacks for their own institution; lock parentId to self
+      allow create: if isSignedIn() && hasRole('parent') && isValidFeedbackCreate() &&
+        sameInstitution(request.resource.data.institutionId) &&
+        request.resource.data.parentId == request.auth.uid;
+
+      // Admins/institute can update status/adminResponse within same institution
+      allow update: if isSignedIn() && (
+        hasRole('abs-admin') || (hasRole('institute') && sameInstitution(resource.data.institutionId))
+      );
+
+      // Only admins can delete (optional, can be restricted further or disallowed)
+      allow delete: if hasRole('abs-admin');
+    }
+
     match /institutions/{id}/{coll}/{doc} {
       allow read: if hasRole('abs-admin') || (hasRole('institute') && sameInstitution(id));
       allow write: if hasRole('abs-admin') || (hasRole('institute') && sameInstitution(id));

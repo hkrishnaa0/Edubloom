@@ -17,6 +17,10 @@ export interface RouteMap {
   joinInstitution?: string;
   requests?: string;
   teachers?: string;
+  /** Parent feedback submission page */
+  feedback?: string;
+  /** Admin feedback management page */
+  feedbacks?: string;
 }
 
 export const routes: Record<Role, RouteMap> = {
@@ -33,6 +37,7 @@ export const routes: Record<Role, RouteMap> = {
     institutions: '/admin/institutions',
     institutionNew: '/admin/institutions/new',
     institutionEdit: (id: string) => `/admin/institutions/${id}/edit`,
+    feedbacks: '/admin/feedbacks',
   },
   teacher: {
     dashboard: '/teacher/dashboard',
@@ -55,6 +60,7 @@ export const routes: Record<Role, RouteMap> = {
     profile: '/parent/profile',
     settings: '/parent/settings',
     activitiesPlanner: '/parent/activities-planner',
+    feedback: '/parent/feedback',
   },
   institute: {
     dashboard: '/institute/dashboard',

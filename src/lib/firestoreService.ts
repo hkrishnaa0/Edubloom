@@ -27,6 +27,7 @@ import type {
   ActivityPlan,
   LessonPlan,
   StudentCategory,
+  Feedback,
 } from './types';
 import { storage } from './firebase';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -58,6 +59,59 @@ export async function createInstitution(
     status: 'active',
   } as Omit<Institution, 'id'> & { adminId: string; joinCode: string; createdAt: string });
   return { id: ref.id, joinCode };
+}
+
+/**
+ * Feedback management (parents -> admins)
+ */
+export async function addFeedback(entry: Omit<Feedback, 'id'>): Promise<string> {
+  // Firestore disallows undefined values
+  const payload = Object.fromEntries(
+    Object.entries(entry).filter(([, v]) => v !== undefined),
+  ) as Omit<Feedback, 'id'>;
+  const ref = await addDoc(collection(db, 'feedbacks'), payload as any);
+  return ref.id;
+}
+
+export async function updateFeedback(id: string, updates: Partial<Feedback>): Promise<void> {
+  const payload = Object.fromEntries(
+    Object.entries(updates).filter(([, v]) => v !== undefined),
+  ) as Partial<Feedback>;
+  await updateDoc(doc(db, 'feedbacks', id), payload as any);
+}
+
+export async function getFeedbacks(
+  institutionId?: string,
+  opts?: { status?: Feedback['status'] | 'all'; category?: Feedback['category'] | 'all' }
+): Promise<Feedback[]> {
+  const refCol = collection(db, 'feedbacks');
+  const constraints: any[] = [];
+  if (institutionId) constraints.push(where('institutionId', '==', institutionId));
+  if (opts?.status && opts.status !== 'all') constraints.push(where('status', '==', opts.status));
+  if (opts?.category && opts.category !== 'all') constraints.push(where('category', '==', opts.category));
+  const snap = await getDocs(constraints.length ? query(refCol, ...constraints) : refCol);
+  const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Feedback, 'id'>) } as Feedback));
+  // Sort client-side by createdAt desc to avoid index requirements
+  return items.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+}
+
+export function subscribeFeedbacks(
+  institutionId: string | undefined,
+  opts: { status?: Feedback['status'] | 'all'; category?: Feedback['category'] | 'all' } | undefined,
+  onData: (items: Feedback[]) => void,
+): () => void {
+  const refCol = collection(db, 'feedbacks');
+  const constraints: any[] = [];
+  if (institutionId) constraints.push(where('institutionId', '==', institutionId));
+  if (opts?.status && opts.status !== 'all') constraints.push(where('status', '==', opts.status));
+  if (opts?.category && opts.category !== 'all') constraints.push(where('category', '==', opts.category));
+  const qy = constraints.length ? query(refCol, ...constraints) : refCol;
+  return onSnapshot(qy, (snap) => {
+    const items = snap.docs
+      .map((d) => ({ id: d.id, ...(d.data() as Omit<Feedback, 'id'>) } as Feedback))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    onData(items);
+  });
 }
 
 export async function getInstitutions(): Promise<Institution[]> {
@@ -701,6 +755,7 @@ export function mapLessonPlanToActivityPlan(lp: LessonPlan, teacherIdFallback?: 
     date: lp.date,
     activityIds: [], // cannot auto-map string activity titles to ids
     skillIds: [],
+    categories: [],
     bandIds: undefined,
     domainIds: undefined,
     teacherId: lp.teacherId || teacherIdFallback || lp.createdBy,

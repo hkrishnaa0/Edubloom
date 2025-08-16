@@ -24,6 +24,8 @@ import { LessonPlans as TeacherLessonPlans } from '@/pages/teacher/LessonPlans';
 import { Events as TeacherEvents } from '@/pages/teacher/Events';
 import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
 import { Events as ParentEvents } from '@/pages/parent/Events';
+import FeedbackPage from '@/pages/Feedback';
+import FeedbackManagement from '@/pages/FeedbackManagement';
 import { JoinInstitution } from '@/pages/JoinInstitution';
 import InstituteTeachers from '@/pages/institute/Teachers';
 import { Dashboard as InstituteDashboard } from '@/pages/institute/Dashboard';
@@ -137,6 +139,7 @@ const AppRoutes = () => {
         <Route path="notices" element={<Notices />} />
         <Route path="activities-planner" element={<ActivitiesPlanner />} />
         <Route path="events" element={<Notices />} />
+        <Route path="feedbacks" element={<FeedbackManagement />} />
         <Route path="profile" element={<Settings />} />
         <Route path="settings" element={<Settings />} />
       </Route>
@@ -153,6 +156,7 @@ const AppRoutes = () => {
         <Route path="events" element={<Notices />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
+        <Route path="feedback" element={<FeedbackPage />} />
         <Route path="profile" element={<Settings />} />
         <Route path="settings" element={<Settings />} />
       </Route>
@@ -175,6 +179,7 @@ const AppRoutes = () => {
         <Route path="my-attendance" element={<Navigate to={routes.parent.childActivities!} replace />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
+        <Route path="feedback" element={<FeedbackPage />} />
         <Route path="profile" element={<Settings />} />
         <Route path="settings" element={<Settings />} />
       </Route>

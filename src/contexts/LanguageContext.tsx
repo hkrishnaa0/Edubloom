@@ -79,7 +79,7 @@ const translations = {
     'abs-admin': 'Abs. Admin',
     'institute': 'Institute',
     'teacher': 'Teacher',
-    'student': 'Student',
+    'studentLabel': 'Student',
     'parent': 'Parent',
     
     // Dashboard
@@ -127,7 +127,7 @@ const translations = {
     'gradeLevel': 'Grade Level',
     'allGrades': 'All Grades',
     'status': 'Status',
-    'allStatus': 'All Status',
+    'allFeedbackStatuses': 'All Status',
 
     // Messages
     'loggedOut': 'Logged Out',
@@ -278,7 +278,57 @@ const translations = {
     'boardMembers': 'Board members',
     'theTeam': 'Team',
     'appDeveloper': 'App developer',
-    'thankYouForSupport': 'Thank you for your support.'
+    'thankYouForSupport': 'Thank you for your support.',
+
+    // Feedback (Parent)
+    'parentFeedback': 'Parent Feedback',
+    'shareYourThoughts': 'Share your thoughts, suggestions, or concerns with the school administration.',
+    'submitFeedback': 'Submit Feedback',
+    'feedbackHelpsImprove': 'Your feedback helps us improve our services and create a better learning environment.',
+    'selectFeedbackCategory': 'Select feedback category',
+    'studentNameOptional': 'Student Name (Optional)',
+    'enterStudentNameIfSpecific': 'Enter student name if feedback is specific to a student',
+    'subject': 'Subject',
+    'briefSubjectPlaceholder': 'Brief subject of your feedback',
+    'message': 'Message',
+    'detailedFeedbackPlaceholder': 'Please provide detailed feedback...',
+    'overallRatingOptional': 'Overall Rating (Optional)',
+    'outOfFiveStars': 'out of 5 stars',
+    'submitAnonymously': 'Submit anonymously (your name will not be shown to administrators)',
+    'submitting': 'Submitting...',
+    'feedbackSubmitted': 'Feedback Submitted Successfully!',
+    'feedbackSubmittedThanks': 'Thank you for your feedback. We will review it and get back to you if needed.',
+    'submitAnotherFeedback': 'Submit Another Feedback',
+
+    // Feedback (Admin)
+    'feedbackManagement': 'Feedback Management',
+    'loadingFeedbacks': 'Loading feedbacks...',
+    'reviewAndRespond': 'Review and respond to parent feedback submissions.',
+    'filterByStatus': 'Filter by Status',
+    'filterByCategory': 'Filter by Category',
+    'allStatusDeprecated': 'All Status',
+    'pending': 'Pending',
+    'reviewed': 'Reviewed',
+    'responded': 'Responded',
+    'general': 'General',
+    'academic': 'Academic',
+    'facilities': 'Facilities',
+    'staff': 'Staff',
+    'suggestion': 'Suggestions',
+    'noFeedbackFound': 'No feedback found matching the current filters.',
+    'viewDetails': 'View Details',
+    'from': 'From',
+    'studentInFeedback': 'Student',
+    'adminResponse': 'Admin Response',
+    'addResponse': 'Add Response',
+    'typeYourResponse': 'Type your response to the parent...',
+    'markAsReviewed': 'Mark as Reviewed',
+    'sendResponse': 'Send Response',
+    'accessDenied': 'Access Denied',
+    'noPermissionForPage': "You don't have permission to view this page. This page is only accessible to administrators.",
+    'noInstitutionAssigned': 'No institution assigned',
+    'pleaseAssignInstitution': "Your account doesn't have an institution yet. Please contact an administrator to assign one.",
+    'viewingAllInstitutions': 'Showing feedback across all institutions'
   },
   ta: {
     // Navigation
@@ -337,7 +387,7 @@ const translations = {
     'abs-admin': 'Abs. Admin',
     'institute': 'நிறுவனம்',
     'teacher': 'ஆசிரியர்',
-    'student': 'மாணவர்',
+    'studentLabel': 'மாணவர்',
     'parent': 'பெற்றோர்',
     
     // Dashboard
@@ -385,7 +435,7 @@ const translations = {
     'gradeLevel': 'தர நிலை',
     'allGrades': 'அனைத்து தரங்களும்',
     'status': 'நிலை',
-    'allStatus': 'அனைத்து நிலைகள்',
+    'allFeedbackStatuses': 'அனைத்து நிலைகள்',
 
     // Messages
     'loggedOut': 'வெளியேறியது',
@@ -536,7 +586,57 @@ const translations = {
     'theTeam': 'அணி',
     'appDeveloper': 'பயன்பாட்டு வடிவமைப்பாளர்',
     'thankYouForSupport': 'உங்கள் ஆதரவுக்கு நன்றி.',
-  },
+
+    // Feedback (Parent)
+    'parentFeedback': 'பெற்றோர் கருத்து',
+    'shareYourThoughts': 'உங்கள் கருத்துகள், பரிந்துரைகள் அல்லது கவலைகளை நிர்வாகத்துடன் பகிரவும்.',
+    'submitFeedback': 'கருத்தை சமர்ப்பிக்கவும்',
+    'feedbackHelpsImprove': 'உங்கள் கருத்துகள் எங்கள் சேவைகளை மேம்படுத்த உதவுகின்றன.',
+    'selectFeedbackCategory': 'கருத்து வகையைத் தேர்ந்தெடுக்கவும்',
+    'studentNameOptional': 'மாணவர் பெயர் (விருப்பம்)',
+    'enterStudentNameIfSpecific': 'மாணவர் குறித்து குறிப்பிட்ட கருத்து என்றால் பெயரை உள்ளிடவும்',
+    'subject': 'தலைப்பு',
+    'briefSubjectPlaceholder': 'உங்கள் கருத்தின் சுருக்கத்தை எழுதவும்',
+    'message': 'செய்தி',
+    'detailedFeedbackPlaceholder': 'தயவுசெய்து விரிவான கருத்தை வழங்கவும்...',
+    'overallRatingOptional': 'மொத்த மதிப்பீடு (விருப்பம்)',
+    'outOfFiveStars': '5 நட்சத்திரங்களில்',
+    'submitAnonymously': 'அடையாளம் காட்டாமல் சமர்ப்பிக்கவும் (உங்கள் பெயர் நிர்வாகத்திற்கு காண்பிக்கப்படாது)',
+    'submitting': 'சமர்ப்பிக்கிறது...',
+    'feedbackSubmitted': 'கருத்து வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது!',
+    'feedbackSubmittedThanks': 'உங்கள் கருத்துக்கு நன்றி. தேவையானால் உங்களுக்கு பதில் தரப்படும்.',
+    'submitAnotherFeedback': 'மற்றொரு கருத்தை சமர்ப்பிக்கவும்',
+
+    // Feedback (Admin)
+    'feedbackManagement': 'கருத்து மேலாண்மை',
+    'loadingFeedbacks': 'கருத்துகளை ஏற்றுகிறது...',
+    'reviewAndRespond': 'பெற்றோர் கருத்துகளை மதிப்பாய்வு செய்து பதிலளிக்கவும்.',
+    'filterByStatus': 'நிலையால் வடிகட்டு',
+    'filterByCategory': 'வகையால் வடிகட்டு',
+    'allStatusDeprecated': 'அனைத்து நிலைகள்',
+    'pending': 'நிலுவையில்',
+    'reviewed': 'மதிப்பாய்வு செய்யப்பட்டது',
+    'responded': 'பதில் அளிக்கப்பட்டது',
+    'general': 'பொது',
+    'academic': 'கல்வி',
+    'facilities': 'வசதிகள்',
+    'staff': 'பணியாளர்கள்',
+    'suggestion': 'பரிந்துரைகள்',
+    'noFeedbackFound': 'தற்போதைய வடிகட்டல்களுக்கு பொருந்தும் கருத்துகள் இல்லை.',
+    'viewDetails': 'விவரங்களை காண்க',
+    'from': 'அனுப்பியவர்',
+    'studentInFeedback': 'மாணவர்',
+    'adminResponse': 'நிர்வாகி பதில்',
+    'addResponse': 'பதிலைச் சேர்',
+    'typeYourResponse': 'பெற்றோருக்கான உங்கள் பதிலை எழுதவும்...',
+    'markAsReviewed': 'மதிப்பாய்வாக குறி',
+    'sendResponse': 'பதிலை அனுப்பு',
+    'accessDenied': 'அணுகல் மறுக்கப்பட்டது',
+    'noPermissionForPage': 'இந்தப் பக்கத்தைப் பார்க்க உங்களுக்கு அனுமதி இல்லை. இது நிர்வாகிகளுக்கே.',
+    'noInstitutionAssigned': 'நிறுவனம் ஒதுக்கப்படவில்லை',
+    'pleaseAssignInstitution': 'உங்கள் கணக்குக்கு இன்னும் நிறுவனம் ஒதுக்கப்படவில்லை. நிர்வாகியுடன் தொடர்புகொண்டு ஒதுக்குமாறு கேட்டுக்கொள்ளவும்.',
+    'viewingAllInstitutions': 'அனைத்து நிறுவனங்களின் கருத்துகள் காட்டப்படுகின்றன'
+  }
 };
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
