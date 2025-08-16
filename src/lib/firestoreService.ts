@@ -28,6 +28,8 @@ import type {
   LessonPlan,
   StudentCategory,
 } from './types';
+import { storage } from './firebase';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 /**
  * Create a new institution document. Only admins should call this.
@@ -814,4 +816,133 @@ export async function deleteStudentCategory(
   await updateDoc(doc(db, 'institutions', institutionId), {
     categories
   });
+}
+
+/**
+ * Get admin statistics for the admin dashboard
+ */
+export async function getAdminStats() {
+  try {
+    // Get all institutions
+    const institutionsSnapshot = await getDocs(collection(db, 'institutions'));
+    const institutions = institutionsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
+    
+    // Get all students across all institutions
+    const studentsSnapshot = await getDocs(collection(db, 'students'));
+    const students = studentsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
+    
+    // Get all teachers
+    const teachersSnapshot = await getDocs(query(collection(db, 'users'), where('role', '==', 'teacher')));
+    const teachers = teachersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
+    
+    // Get global media count
+    const globalMediaSnapshot = await getDocs(query(collection(db, 'media'), where('isGlobal', '==', true)));
+    const globalMediaCount = globalMediaSnapshot.size;
+    
+    const totalInstitutions = institutions.length;
+    const totalStudents = students.length;
+    const totalTeachers = teachers.length;
+    const activeInstitutions = institutions.filter((inst: any) => inst.status === 'active').length;
+    const pendingInstitutions = institutions.filter((inst: any) => inst.status === 'pending').length;
+    const averageStudentsPerInstitution = totalInstitutions > 0 ? totalStudents / totalInstitutions : 0;
+    
+    return {
+      totalInstitutions,
+      totalStudents,
+      averageStudentsPerInstitution,
+      activeInstitutions,
+      pendingInstitutions,
+      totalTeachers,
+      globalMediaCount,
+    };
+  } catch (error) {
+    console.error('Error getting admin stats:', error);
+    return {
+      totalInstitutions: 0,
+      totalStudents: 0,
+      averageStudentsPerInstitution: 0,
+      activeInstitutions: 0,
+      pendingInstitutions: 0,
+      totalTeachers: 0,
+      globalMediaCount: 0,
+    };
+  }
+}
+
+/**
+ * Upload global media that will be visible to all institutions
+ */
+export async function uploadGlobalMedia(file: File, uploaderId: string) {
+  try {
+    const timestamp = Date.now();
+    const fileName = `${timestamp}_${file.name}`;
+    const storageRef = ref(storage, `global-media/${fileName}`);
+    
+    // Upload file to storage
+    const snapshot = await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(snapshot.ref);
+    
+    // Create media document in Firestore
+    const mediaDoc = {
+      fileName: file.name,
+      originalName: file.name,
+      url: downloadURL,
+      storageKey: `global-media/${fileName}`, // Store the storage path for reference
+      type: file.type.startsWith('image/') ? 'image' : 'video',
+      size: file.size,
+      uploaderId,
+      uploaderName: 'Admin', // You might want to get actual admin name
+      isGlobal: true,
+      institutionId: null, // Global media has no specific institution
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    
+    await addDoc(collection(db, 'media'), mediaDoc);
+    
+    return { success: true, url: downloadURL };
+  } catch (error) {
+    console.error('Error uploading global media:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get media files with visibility rules
+ * - Admin uploads are visible to all institutions (isGlobal: true)
+ * - Institution/teacher uploads are only visible to their institution
+ */
+export async function getMediaFiles(institutionId?: string, includeGlobal: boolean = true) {
+  try {
+    const queries = [];
+    
+    // Always include global media (uploaded by admin)
+    if (includeGlobal) {
+      queries.push(query(collection(db, 'media'), where('isGlobal', '==', true)));
+    }
+    
+    // Include institution-specific media if institutionId is provided
+    if (institutionId) {
+      queries.push(query(collection(db, 'media'), where('institutionId', '==', institutionId)));
+    }
+    
+    const allMedia = [];
+    for (const q of queries) {
+      const snapshot = await getDocs(q);
+      const media = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
+      allMedia.push(...media);
+    }
+    
+    // Remove duplicates and sort by creation date
+    const uniqueMedia = allMedia.filter((media, index, self) => 
+      index === self.findIndex(m => m.id === media.id)
+    );
+    
+    return uniqueMedia.sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  } catch (error) {
+    console.error('Error getting media files:', error);
+    return [];
+  }
 }

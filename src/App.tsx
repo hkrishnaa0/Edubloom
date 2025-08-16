@@ -11,7 +11,7 @@ import NotFound from './pages/NotFound';
 import { routes } from '@/routes';
 import SplashScreen from '@/components/SplashScreen';
 import { useAuth } from '@/contexts/AuthContext';
-import { Dashboard as AdminDashboard } from '@/pages/admin/Dashboard';
+import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { Students as AdminStudents } from '@/pages/admin/Students';
 import { LessonPlans as AdminLessonPlans } from '@/pages/admin/LessonPlans';
 import { Events as AdminEvents } from '@/pages/admin/Events';

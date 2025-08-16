@@ -14,11 +14,12 @@ import { routes } from '@/routes'
 import { LoadingScreen } from '@/components/LoadingScreen'
 
 type Mode = 'signin' | 'signup'
-type SignupRole = 'institute' | 'teacher'
+type SignupRole = 'institute' | 'teacher' | 'abs-admin'
 
 const AuthPortal: React.FC = () => {
   const [mode, setMode] = useState<Mode>('signin')
-  const [loginRole, setLoginRole] = useState<'staff' | 'parent' | 'institute'>('staff')
+  const [loginRole, setLoginRole] = useState<'staff' | 'parent' | 'institute' | 'admin'>('staff')
+  const ALLOW_ADMIN_AUTH = (import.meta as any).env?.VITE_ALLOW_ADMIN_AUTH === 'true'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -98,10 +99,11 @@ const AuthPortal: React.FC = () => {
             return
           }
           const resolvedRole = r.role || user?.role
-          const allowedBySelection: Record<'staff' | 'institute' | 'parent', Array<'abs-admin' | 'institute' | 'teacher' | 'parent'>> = {
-            staff: ['abs-admin', 'teacher', 'institute'],
+          const allowedBySelection: Record<'staff' | 'institute' | 'parent' | 'admin', Array<'abs-admin' | 'institute' | 'teacher' | 'parent'>> = {
+            staff: ['teacher', 'institute'],
             institute: ['institute'],
             parent: ['parent'],
+            admin: ['abs-admin'],
           }
           if (resolvedRole && !allowedBySelection[loginRole].includes(resolvedRole)) {
             const roleLabel = resolvedRole.replace('-', ' ')
@@ -203,10 +205,13 @@ const AuthPortal: React.FC = () => {
 
               <TabsContent value="signin">
                 <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <Button type="button" variant={loginRole === 'staff' ? 'default' : 'outline'} onClick={() => setLoginRole('staff')} className="flex-1" disabled={isSubmitting}>{language === 'en' ? 'Staff' : 'பணியாளர்'}</Button>
                     <Button type="button" variant={loginRole === 'institute' ? 'default' : 'outline'} onClick={() => setLoginRole('institute')} className="flex-1" disabled={isSubmitting}>{language === 'en' ? 'Institution' : 'நிறுவனம்'}</Button>
                     <Button type="button" variant={loginRole === 'parent' ? 'default' : 'outline'} onClick={() => setLoginRole('parent')} className="flex-1" disabled={isSubmitting}>{t('parent')}</Button>
+                    {ALLOW_ADMIN_AUTH && (
+                      <Button type="button" variant={loginRole === 'admin' ? 'default' : 'outline'} onClick={() => setLoginRole('admin')} className="flex-1" disabled={isSubmitting}>Admin</Button>
+                    )}
                   </div>
                   {loginRole === 'parent' ? (
                     <>
@@ -290,6 +295,9 @@ const AuthPortal: React.FC = () => {
                       <SelectContent>
                         <SelectItem value="teacher">{t('teacher')}</SelectItem>
                         <SelectItem value="institute">Institute</SelectItem>
+                        {(import.meta as any).env?.VITE_ALLOW_ADMIN_AUTH === 'true' && (
+                          <SelectItem value="abs-admin">Admin</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>

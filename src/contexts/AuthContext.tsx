@@ -54,6 +54,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
+  const ALLOW_ADMIN_AUTH = (import.meta as any).env?.VITE_ALLOW_ADMIN_AUTH === 'true';
 
   useEffect(() => {
     if (BYPASS_AUTH) {
@@ -204,8 +205,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true };
     }
     try {
-      if (userData.role === 'abs-admin') {
-        throw new Error('Abs. Admin signups are not allowed');
+      if (userData.role === 'abs-admin' && !ALLOW_ADMIN_AUTH) {
+        throw new Error('Admin signups are not allowed');
       }
       const cred = await createUserWithEmailAndPassword(auth, userData.email, userData.password);
 

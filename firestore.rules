@@ -192,6 +192,23 @@ service cloud.firestore {
       );
     }
 
+    // Media collection for global and institution-specific media
+    match /media/{docId} {
+      allow read: if isSignedIn() && (
+        hasRole('abs-admin') ||
+        resource.data.isGlobal == true ||
+        (resource.data.institutionId != null && sameInstitution(resource.data.institutionId))
+      );
+      allow create: if isSignedIn() && (
+        hasRole('abs-admin') ||
+        (request.resource.data.institutionId != null && sameInstitution(request.resource.data.institutionId))
+      );
+      allow update, delete: if isSignedIn() && (
+        hasRole('abs-admin') ||
+        (resource.data.institutionId != null && sameInstitution(resource.data.institutionId))
+      );
+    }
+
     match /institutions/{id}/{coll}/{doc} {
       allow read: if hasRole('abs-admin') || (hasRole('institute') && sameInstitution(id));
       allow write: if hasRole('abs-admin') || (hasRole('institute') && sameInstitution(id));
