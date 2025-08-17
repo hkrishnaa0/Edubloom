@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
@@ -38,6 +38,7 @@ interface AuthContextType {
   loading: boolean;
   reloadUser: () => Promise<void>;
   setDevRole: (role: User['role']) => void;
+  resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -128,6 +129,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error?.code === 'auth/invalid-email') {
         message = 'Invalid email address';
       }
+      return { success: false, error: message };
+    }
+  };
+
+  const resetPassword = async (email: string): Promise<{ success: boolean; error?: string }> => {
+    if (BYPASS_AUTH) {
+      // Dev bypass: pretend the email was sent
+      return { success: true };
+    }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      return { success: true };
+    } catch (error: any) {
+      let message = 'Failed to send password reset email';
+      if (error?.code === 'auth/invalid-email') message = 'Invalid email address';
+      if (error?.code === 'auth/user-not-found') message = 'No user found with this email';
       return { success: false, error: message };
     }
   };
@@ -288,6 +305,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logout,
     loading,
     reloadUser,
+    resetPassword,
     setDevRole: (role: User['role']) => {
       if (!BYPASS_AUTH) return;
       const roleName: Record<User['role'], string> = {

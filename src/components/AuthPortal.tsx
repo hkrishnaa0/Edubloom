@@ -33,7 +33,7 @@ const AuthPortal: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showBlockingLoading, setShowBlockingLoading] = useState(false)
 
-  const { login, signup, parentLogin, user, logout } = useAuth()
+  const { login, signup, parentLogin, user, logout, resetPassword } = useAuth()
   const { language, setLanguage, t, speakText } = useLanguage()
   const navigate = useNavigate()
 
@@ -78,7 +78,7 @@ const AuthPortal: React.FC = () => {
           const r = await parentLogin(studentId, parentPhone)
           if (r.success) {
             speakText(t('welcomeBack'))
-            toast({ title: 'Edubloom', description: t('welcomeBack') })
+            toast({ title: t('success'), description: t('welcomeBack') })
           } else {
             toast({ title: t('error'), description: r.error || t('invalidCredentials'), variant: 'destructive' })
           }
@@ -112,7 +112,7 @@ const AuthPortal: React.FC = () => {
             return
           }
           speakText(t('welcomeBack'))
-          toast({ title: 'Edubloom', description: t('welcomeBack') })
+          toast({ title: t('success'), description: t('welcomeBack') })
         } finally {
           setIsSubmitting(false)
           setShowBlockingLoading(false)
@@ -132,7 +132,7 @@ const AuthPortal: React.FC = () => {
           } else {
             navigate(routes[role].dashboard)
             speakText(t('welcomeBack'))
-            toast({ title: 'Edubloom', description: t('welcomeBack') })
+            toast({ title: t('success'), description: t('welcomeBack') })
           }
         } else {
           toast({ title: t('error'), description: r.error || t('error'), variant: 'destructive' })
@@ -175,7 +175,7 @@ const AuthPortal: React.FC = () => {
             <div className="relative">
               <img
                 src="/logo.png"
-                alt="Edubloom Logo"
+                alt="App Logo"
                 onError={(e) => {
                   const target = e.target as HTMLImageElement;
                   target.src = '/logo.jpg';
@@ -185,7 +185,7 @@ const AuthPortal: React.FC = () => {
               <span className="absolute -inset-2 rounded-xl bg-primary/10 blur-lg" aria-hidden />
             </div>
           </div>
-          <h1 className="text-3xl font-bold mb-1">Edubloom</h1>
+          {/* App name removed; keep byline */}
           <p className="text-sm text-muted-foreground mb-2">by GRD SCIB</p>
           <p className="text-foreground/80">{language === 'en' ? 'Educational Resource Planning system for specially abled children' : 'சிறப்பு திறன் கொண்ட குழந்தைகளுக்கான கல்வி வள மேலாண்மை அமைப்பு'}</p>
         </div>
@@ -246,7 +246,34 @@ const AuthPortal: React.FC = () => {
                           <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button>
                         </div>
                         {passwordError && <p className="text-xs text-destructive">{passwordError}</p>}
-                        <Button type="button" variant="link" className="px-0 h-auto text-xs">{t('forgotPassword') || 'Forgot password?'}</Button>
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="px-0 h-auto text-xs"
+                          onClick={async () => {
+                            if (!email) {
+                              toast({ title: t('error'), description: t('enterYourEmail') || 'Please enter your email first', variant: 'destructive' });
+                              return;
+                            }
+                            if (/.+@.+\..+/.test(email) === false) {
+                              toast({ title: t('error'), description: t('invalidEmail') || 'Enter a valid email', variant: 'destructive' });
+                              return;
+                            }
+                            try {
+                              const r = await resetPassword(email);
+                              if (r.success) {
+                                toast({ title: t('success'), description: t('passwordResetEmailSent') || 'Password reset email sent. Please check your inbox.' });
+                              } else {
+                                toast({ title: t('error'), description: t('passwordResetEmailFailed') || r.error || 'Failed to send password reset email', variant: 'destructive' });
+                              }
+                            } catch (e) {
+                              toast({ title: t('error'), description: t('passwordResetEmailFailed') || 'Failed to send password reset email', variant: 'destructive' });
+                            }
+                          }}
+                          disabled={isSubmitting}
+                        >
+                          {t('forgotPassword') || 'Forgot password?'}
+                        </Button>
                       </div>
                     </>
                   )}
