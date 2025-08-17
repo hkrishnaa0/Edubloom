@@ -1,4 +1,5 @@
-export type Role = 'abs-admin' | 'institute' | 'teacher' | 'parent';
+// Supported roles
+export type Role = 'abs-admin' | 'institute' | 'parent';
 
 export interface RouteMap {
   dashboard: string;
@@ -16,7 +17,6 @@ export interface RouteMap {
   institutionEdit?: (id: string) => string;
   joinInstitution?: string;
   requests?: string;
-  teachers?: string;
   /** Parent feedback submission page */
   feedback?: string;
   /** Admin feedback management page */
@@ -39,18 +39,6 @@ export const routes: Record<Role, RouteMap> = {
     institutionEdit: (id: string) => `/admin/institutions/${id}/edit`,
     feedbacks: '/admin/feedbacks',
   },
-  teacher: {
-    dashboard: '/teacher/dashboard',
-    students: '/teacher/students',
-    lessonPlans: '/teacher/lesson-plans',
-    activitiesPlanner: '/teacher/activities-planner',
-    events: '/teacher/events',
-    gallery: '/teacher/gallery',
-    notices: '/teacher/notices',
-    profile: '/teacher/profile',
-    settings: '/teacher/settings',
-    joinInstitution: '/join-institution',
-  },
   parent: {
     dashboard: '/parent/dashboard',
     childActivities: '/parent/child-activities',
@@ -65,7 +53,6 @@ export const routes: Record<Role, RouteMap> = {
   institute: {
     dashboard: '/institute/dashboard',
     students: '/institute/students',
-    teachers: '/institute/teachers',
     lessonPlans: '/institute/lesson-plans',
     activitiesPlanner: '/institute/activities-planner',
     events: '/institute/events',

@@ -114,7 +114,7 @@ export interface User {
   email: string;
   /** Optional phone number for the user */
   phone?: string;
-  role: 'abs-admin' | 'institute' | 'teacher' | 'parent';
+  role: 'abs-admin' | 'institute' | 'parent';
   /** Institution document id the user belongs to */
   institutionId?: string;
   profilePicture?: string;
@@ -251,6 +251,6 @@ export interface ActivityLog {
   evidenceUrl?: string;
   skillIds: string[];
   rating?: 1 | 2 | 3 | 4 | 5;
-  createdBy: string; // uid of teacher
+  createdBy: string; // uid of institute user
   institutionId?: string;
 }

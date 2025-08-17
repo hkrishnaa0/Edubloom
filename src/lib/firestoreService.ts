@@ -175,6 +175,7 @@ export async function rejectInstituteUser(userId: string): Promise<void> {
  * Join a teacher to an institution by join code.
  * Updates the teacher user document's institutionId.
  */
+// DEPRECATED: Teacher role removed. Kept for backward compatibility to only attach institutionId.
 export async function joinInstitutionAsTeacher(
   uid: string,
   joinCode: string,
@@ -190,8 +191,7 @@ export async function joinInstitutionAsTeacher(
   const institution = snap.docs[0];
   await updateDoc(doc(db, 'users', uid), {
     institutionId: institution.id,
-    role: 'teacher',
-  });
+  } as Partial<User>);
   return institution.id;
 }
 
@@ -267,6 +267,7 @@ export async function updateUserProfile(uid: string, data: Partial<User>): Promi
   await updateDoc(doc(db, 'users', uid), data as any)
 }
 
+// DEPRECATED: Teacher role removed. This will only set institutionId and status.
 export async function approveJoinRequest(
   teacherId: string,
   institutionId: string,
@@ -274,7 +275,6 @@ export async function approveJoinRequest(
   // Update teacher user doc
   await updateDoc(doc(db, 'users', teacherId), {
     institutionId,
-    role: 'teacher',
     status: 'active',
   } as Partial<User>);
 
@@ -309,9 +309,10 @@ export async function denyJoinRequest(
   );
 }
 
+// NOTE: Teacher role removed; return institute users as stand-in for staff listing
 export async function getTeachers(institutionId?: string): Promise<User[]> {
   const ref = collection(db, 'users');
-  const constraints = [where('role', '==', 'teacher')];
+  const constraints = [where('role', '==', 'institute')];
   if (institutionId) {
     constraints.push(where('institutionId', '==', institutionId));
   }
@@ -886,17 +887,12 @@ export async function getAdminStats() {
     const studentsSnapshot = await getDocs(collection(db, 'students'));
     const students = studentsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
     
-    // Get all teachers
-    const teachersSnapshot = await getDocs(query(collection(db, 'users'), where('role', '==', 'teacher')));
-    const teachers = teachersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
-    
     // Get global media count
     const globalMediaSnapshot = await getDocs(query(collection(db, 'media'), where('isGlobal', '==', true)));
     const globalMediaCount = globalMediaSnapshot.size;
     
     const totalInstitutions = institutions.length;
     const totalStudents = students.length;
-    const totalTeachers = teachers.length;
     const activeInstitutions = institutions.filter((inst: any) => inst.status === 'active').length;
     const pendingInstitutions = institutions.filter((inst: any) => inst.status === 'pending').length;
     const averageStudentsPerInstitution = totalInstitutions > 0 ? totalStudents / totalInstitutions : 0;
@@ -907,7 +903,6 @@ export async function getAdminStats() {
       averageStudentsPerInstitution,
       activeInstitutions,
       pendingInstitutions,
-      totalTeachers,
       globalMediaCount,
     };
   } catch (error) {
@@ -918,7 +913,6 @@ export async function getAdminStats() {
       averageStudentsPerInstitution: 0,
       activeInstitutions: 0,
       pendingInstitutions: 0,
-      totalTeachers: 0,
       globalMediaCount: 0,
     };
   }

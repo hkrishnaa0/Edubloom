@@ -29,7 +29,6 @@ interface AdminStats {
   averageStudentsPerInstitution: number;
   activeInstitutions: number;
   pendingInstitutions: number;
-  totalTeachers: number;
   globalMediaCount: number;
 }
 
@@ -44,7 +43,6 @@ export const AdminDashboard: React.FC = () => {
     averageStudentsPerInstitution: 0,
     activeInstitutions: 0,
     pendingInstitutions: 0,
-    totalTeachers: 0,
     globalMediaCount: 0,
   });
   const [isUploading, setIsUploading] = useState(false);
@@ -126,13 +124,6 @@ export const AdminDashboard: React.FC = () => {
       description: 'Awaiting approval',
       color: 'text-warning',
       path: '/admin/institutions?filter=pending'
-    },
-    {
-      title: 'Total Teachers',
-      value: stats.totalTeachers,
-      icon: Users,
-      description: 'Registered teachers',
-      color: 'text-secondary'
     },
     {
       title: 'Global Media',
@@ -336,10 +327,6 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className="text-sm">Global Media Files</span>
                 <Badge variant="default">{stats.globalMediaCount}</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm">Total Teachers</span>
-                <Badge variant="secondary">{stats.totalTeachers}</Badge>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm">Total Students</span>

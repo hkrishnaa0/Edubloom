@@ -12,7 +12,6 @@ import {
   Image,
   Megaphone,
   Building2,
-  UserCheck,
   Bell,
   Plus,
   ChevronLeft,
@@ -44,14 +43,14 @@ const navItems: NavItem[] = [
     label: 'dashboard',
     icon: Home,
     routeKey: 'dashboard',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'parent', 'institute'],
     description: 'overview'
   },
   {
     label: 'students',
     icon: Users,
     routeKey: 'students',
-    roles: ['teacher', 'institute'],
+    roles: ['institute'],
     description: 'manageStudents'
   },
   // Removed student flows; parent can still view My Attendance via page
@@ -59,7 +58,7 @@ const navItems: NavItem[] = [
     label: 'activitiesPlanner',
     icon: BookOpen,
     routeKey: 'activitiesPlanner',
-    roles: ['teacher', 'institute'],
+    roles: ['institute'],
     description: 'planActivities'
   },
   {
@@ -73,14 +72,14 @@ const navItems: NavItem[] = [
     label: 'gallery',
     icon: Image,
     routeKey: 'gallery',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'parent', 'institute'],
     description: 'photoGallery'
   },
   {
     label: 'notices',
     icon: Megaphone,
     routeKey: 'notices',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'parent', 'institute'],
     description: 'announcements'
   },
   {
@@ -94,7 +93,7 @@ const navItems: NavItem[] = [
     label: 'settings',
     icon: Settings,
     routeKey: 'settings',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'parent', 'institute'],
     description: 'profileAndSettings'
   },
   // Static About route (common across roles)
@@ -102,7 +101,7 @@ const navItems: NavItem[] = [
     label: 'about',
     icon: Info,
     routeKey: 'settings', // placeholder, fullPath used below
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'parent', 'institute'],
     description: 'about',
     fullPath: '/about',
   },
@@ -112,13 +111,6 @@ const navItems: NavItem[] = [
     routeKey: 'institutions',
     roles: ['abs-admin'],
     description: 'manageInstitutions'
-  },
-  {
-    label: 'teachers',
-    icon: UserCheck,
-    routeKey: 'teachers',
-    roles: ['institute'],
-    description: 'manageTeachers'
   },
   {
     label: 'parentFeedback',
@@ -173,7 +165,7 @@ export const DashboardLayout = () => {
   const filteredNavItems = navItems
     .filter(item => item.roles.includes(user?.role || ''))
     .map(item => {
-      const role = (user?.role || 'teacher') as Role;
+      const role = (user?.role || 'institute') as Role;
       const routeValue = item.fullPath ?? routes[role][item.routeKey];
       const fullPath = typeof routeValue === 'function' ? '' : (routeValue || '');
       return { ...item, fullPath };
@@ -191,7 +183,6 @@ export const DashboardLayout = () => {
   const getRoleColor = (role: string) => {
     switch (role) {
       case 'abs-admin': return 'bg-destructive';
-      case 'teacher': return 'bg-primary';
       case 'parent': return 'bg-warning';
       case 'institute': return 'bg-secondary';
       default: return 'bg-muted';
@@ -199,7 +190,7 @@ export const DashboardLayout = () => {
   };
 
   const currentItem = filteredNavItems.find(item => item.fullPath === location.pathname);
-  const roleForBreadcrumb = (user?.role || 'teacher') as Role;
+  const roleForBreadcrumb = (user?.role || 'institute') as Role;
   const noticesItem = filteredNavItems.find(i => i.label === 'notices');
   const settingsItem = filteredNavItems.find(i => i.label === 'settings');
   const pth = location.pathname;
@@ -247,7 +238,7 @@ export const DashboardLayout = () => {
             {filteredNavItems.map((item) => {
               const Icon = item.icon;
               const p = location.pathname;
-              const role = (user?.role || 'teacher') as Role;
+              const role = (user?.role || 'institute') as Role;
               let isActive = p === item.fullPath;
               if (item.label === 'settings') {
                 const settingsPath = routes[role].settings as string;
@@ -300,7 +291,7 @@ export const DashboardLayout = () => {
             {filteredNavItems.map((item) => {
               const Icon = item.icon;
               const p = location.pathname;
-              const role = (user?.role || 'teacher') as Role;
+              const role = (user?.role || 'institute') as Role;
               let isActive = p === item.fullPath;
               if (item.label === 'settings') {
                 const settingsPath = routes[role].settings as string;
@@ -409,7 +400,7 @@ export const DashboardLayout = () => {
                 {mobileMenuItems.map((item) => {
                   const Icon = item.icon;
                   const p = location.pathname;
-                const role = (user?.role || 'teacher') as Role;
+                const role = (user?.role || 'institute') as Role;
                 let isActive = p === item.fullPath;
                 if (item.label === 'notices') {
                   const noticesPath = (routes[role].notices) as string;

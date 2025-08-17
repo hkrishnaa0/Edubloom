@@ -27,7 +27,7 @@ export default function MobileNavBar() {
   const studentPath =
     role === 'parent'
       ? routes.parent.childActivities!
-      : routes[role].students || routes[role].teachers || routes[role].dashboard
+      : routes[role].students || routes[role].dashboard
 
   const noticesPath = routes[role].notices
   const eventsPath = routes[role].events

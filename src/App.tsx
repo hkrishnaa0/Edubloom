@@ -18,19 +18,17 @@ import { Events as AdminEvents } from '@/pages/admin/Events';
 import InstitutionsList from '@/pages/admin/Institutions/List';
 import InstitutionsCreate from '@/pages/admin/Institutions/Create';
 import InstitutionsEdit from '@/pages/admin/Institutions/Edit';
-import { Dashboard as TeacherDashboard } from '@/pages/teacher/Dashboard';
-import { Students as TeacherStudents } from '@/pages/teacher/Students';
-import { LessonPlans as TeacherLessonPlans } from '@/pages/teacher/LessonPlans';
-import { Events as TeacherEvents } from '@/pages/teacher/Events';
+// Teacher pages removed as role no longer exists
 import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
 import { Events as ParentEvents } from '@/pages/parent/Events';
 import FeedbackPage from '@/pages/Feedback';
 import FeedbackManagement from '@/pages/FeedbackManagement';
-import { JoinInstitution } from '@/pages/JoinInstitution';
-import InstituteTeachers from '@/pages/institute/Teachers';
+// JoinInstitution removed for teacher role
 import { Dashboard as InstituteDashboard } from '@/pages/institute/Dashboard';
 import InstituteSettings from '@/pages/institute/Settings';
 import { Events as SharedEvents } from '@/pages/shared/Events';
+import { Students as SharedStudents } from '@/pages/shared/Students';
+import { LessonPlans as SharedLessonPlans } from '@/pages/shared/LessonPlans';
 import PendingApproval from '@/pages/PendingApproval';
 import DevRoleSwitcher from '@/components/DevRoleSwitcher';
 import Settings from '@/pages/Settings';
@@ -112,9 +110,7 @@ const AppRoutes = () => {
     return <AuthPortal />;
   }
 
-  if (user.role === 'teacher' && !user.institutionId) {
-    return <JoinInstitution />;
-  }
+  // Teacher role removed
 
   if (user.role === 'institute' && user.status === 'pending') {
     return <PendingApproval />;
@@ -144,27 +140,7 @@ const AppRoutes = () => {
         <Route path="settings" element={<Settings />} />
       </Route>
 
-      <Route
-        path="/teacher/*"
-        element={<ProtectedRoute roles={['teacher']}><DashboardLayout /></ProtectedRoute>}
-      >
-        <Route index element={<Navigate to={routes.teacher.dashboard} replace />} />
-        <Route path="dashboard" element={<TeacherDashboard />} />
-        <Route path="students" element={<TeacherStudents />} />
-        <Route path="lesson-plans" element={<TeacherLessonPlans />} />
-        <Route path="activities-planner" element={<ActivitiesPlanner />} />
-        <Route path="events" element={<Notices />} />
-        <Route path="gallery" element={<Gallery />} />
-        <Route path="notices" element={<Notices />} />
-        <Route path="feedback" element={<FeedbackPage />} />
-        <Route path="profile" element={<Settings />} />
-        <Route path="settings" element={<Settings />} />
-      </Route>
-
-      <Route
-        path={routes.teacher.joinInstitution}
-        element={<ProtectedRoute roles={['teacher']}><JoinInstitution /></ProtectedRoute>}
-      />
+      {/* Teacher role routes removed */}
 
       {/* Student role removed */}
 
@@ -190,9 +166,8 @@ const AppRoutes = () => {
       >
         <Route index element={<Navigate to={routes['institute'].dashboard} replace />} />
         <Route path="dashboard" element={<InstituteDashboard />} />
-        <Route path="students" element={<TeacherStudents />} />
-        <Route path="teachers" element={<InstituteTeachers />} />
-        <Route path="lesson-plans" element={<TeacherLessonPlans />} />
+        <Route path="students" element={<SharedStudents />} />
+        <Route path="lesson-plans" element={<SharedLessonPlans />} />
         <Route path="activities-planner" element={<ActivitiesPlanner />} />
         <Route path="events" element={<Notices />} />
         <Route path="gallery" element={<Gallery />} />
@@ -207,7 +182,7 @@ const AppRoutes = () => {
       <Route
         path="/about/*"
         element={
-          <ProtectedRoute roles={['abs-admin','teacher','parent','institute']}>
+          <ProtectedRoute roles={['abs-admin','parent','institute']}>
             <DashboardLayout />
           </ProtectedRoute>
         }

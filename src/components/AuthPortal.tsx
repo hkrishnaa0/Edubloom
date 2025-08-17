@@ -14,11 +14,11 @@ import { routes } from '@/routes'
 import { LoadingScreen } from '@/components/LoadingScreen'
 
 type Mode = 'signin' | 'signup'
-type SignupRole = 'institute' | 'teacher' | 'abs-admin'
+type SignupRole = 'institute' | 'abs-admin'
 
 const AuthPortal: React.FC = () => {
   const [mode, setMode] = useState<Mode>('signin')
-  const [loginRole, setLoginRole] = useState<'staff' | 'parent' | 'institute' | 'admin'>('staff')
+  const [loginRole, setLoginRole] = useState<'parent' | 'institute' | 'admin'>('institute')
   const ALLOW_ADMIN_AUTH = (import.meta as any).env?.VITE_ALLOW_ADMIN_AUTH === 'true'
 
   const [email, setEmail] = useState('')
@@ -26,7 +26,7 @@ const AuthPortal: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false)
 
   const [name, setName] = useState('')
-  const [role, setRole] = useState<SignupRole>('teacher')
+  const [role, setRole] = useState<SignupRole>('institute')
 
   const [studentId, setStudentId] = useState('')
   const [parentPhone, setParentPhone] = useState('')
@@ -52,8 +52,8 @@ const AuthPortal: React.FC = () => {
 
   const resetForm = () => {
     setEmail(''); setPassword(''); setShowPassword(false)
-    setName(''); setRole('teacher')
-    setLoginRole('staff'); setStudentId(''); setParentPhone('')
+    setName(''); setRole('institute')
+    setLoginRole('institute'); setStudentId(''); setParentPhone('')
   }
 
   const submitDisabled = useMemo(() => {
@@ -99,8 +99,7 @@ const AuthPortal: React.FC = () => {
             return
           }
           const resolvedRole = r.role || user?.role
-          const allowedBySelection: Record<'staff' | 'institute' | 'parent' | 'admin', Array<'abs-admin' | 'institute' | 'teacher' | 'parent'>> = {
-            staff: ['teacher', 'institute'],
+          const allowedBySelection: Record<'institute' | 'parent' | 'admin', Array<'abs-admin' | 'institute' | 'parent'>> = {
             institute: ['institute'],
             parent: ['parent'],
             admin: ['abs-admin'],
@@ -127,8 +126,7 @@ const AuthPortal: React.FC = () => {
       try {
         const r = await signup({ email, password, name, role, institutionId: undefined, institutionName: undefined })
         if (r.success) {
-          if (role === 'teacher') navigate(routes.teacher.joinInstitution)
-          else if (role === 'institute') {
+          if (role === 'institute') {
             navigate('/pending-approval')
             toast({ title: t('signupSuccess'), description: 'Your institution request is pending approval.' })
           } else {
@@ -206,7 +204,6 @@ const AuthPortal: React.FC = () => {
               <TabsContent value="signin">
                 <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Button type="button" variant={loginRole === 'staff' ? 'default' : 'outline'} onClick={() => setLoginRole('staff')} className="flex-1" disabled={isSubmitting}>{language === 'en' ? 'Staff' : 'பணியாளர்'}</Button>
                     <Button type="button" variant={loginRole === 'institute' ? 'default' : 'outline'} onClick={() => setLoginRole('institute')} className="flex-1" disabled={isSubmitting}>{language === 'en' ? 'Institution' : 'நிறுவனம்'}</Button>
                     <Button type="button" variant={loginRole === 'parent' ? 'default' : 'outline'} onClick={() => setLoginRole('parent')} className="flex-1" disabled={isSubmitting}>{t('parent')}</Button>
                     {ALLOW_ADMIN_AUTH && (
@@ -293,7 +290,6 @@ const AuthPortal: React.FC = () => {
                         <SelectValue placeholder={language === 'en' ? 'Select your role' : 'உங்கள் பங்கைத் தேர்ந்தெடுக்கவும்'} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="teacher">{t('teacher')}</SelectItem>
                         <SelectItem value="institute">Institute</SelectItem>
                         {(import.meta as any).env?.VITE_ALLOW_ADMIN_AUTH === 'true' && (
                           <SelectItem value="abs-admin">Admin</SelectItem>

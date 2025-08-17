@@ -7,7 +7,7 @@ export interface User {
   uid: string;
   email: string | null;
   name: string;
-  role: 'abs-admin' | 'institute' | 'teacher' | 'parent';
+  role: 'abs-admin' | 'institute' | 'parent';
   institutionId: string;
   childIds?: string[];
   status?: 'active' | 'pending';
@@ -213,12 +213,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       let resolvedInstitutionId = userData.institutionId || '';
       let status: 'active' | 'pending' = 'active';
 
-      // Teachers must join via join code later → set pending without institution
-      if (userData.role === 'teacher') {
-        status = 'pending';
-        resolvedInstitutionId = '';
-      }
-
       // Institute signup: set pending without institution; abs-admin will create/assign institution
       if (userData.role === 'institute') {
         status = 'pending';
@@ -299,7 +293,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const roleName: Record<User['role'], string> = {
         'abs-admin': 'Dev Admin',
         'institute': 'Dev Institute',
-        'teacher': 'Dev Teacher',
         'parent': 'Dev Parent',
       };
       setUser({
@@ -307,9 +300,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: `dev+${role}@example.com`,
         name: roleName[role],
         role,
-        institutionId: role === 'teacher' ? '' : 'grd',
+        institutionId: role === 'institute' ? '' : 'grd',
         childIds: [],
-        status: role === 'teacher' ? 'pending' : 'active',
+        status: role === 'institute' ? 'pending' : 'active',
         phone: '0000000000',
       });
     }
