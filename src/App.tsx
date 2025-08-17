@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -11,6 +11,7 @@ import NotFound from './pages/NotFound';
 import { routes } from '@/routes';
 import SplashScreen from '@/components/SplashScreen';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { Students as AdminStudents } from '@/pages/admin/Students';
 import { LessonPlans as AdminLessonPlans } from '@/pages/admin/LessonPlans';
@@ -36,6 +37,8 @@ import AboutCredits from '@/pages/AboutCredits';
 import About from '@/pages/About';
 import ActivitiesPlanner from '@/pages/shared/ActivitiesPlanner';
 import ChildActivities from '@/pages/parent/ChildActivities';
+import { subscribeToUserNotifications, type NotificationDoc } from '@/lib/firestoreService';
+import { tryLocalNotify } from '@/utils/capNotifications';
 
 const ProfilePlaceholder = () => (
   <div className="space-y-6">
@@ -69,10 +72,12 @@ const SettingsPlaceholder = () => (
 
 const AppRoutes = () => {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
   const navigate = useNavigate();
   const [showSplash, setShowSplash] = React.useState(true);
   const [minSplashTimeElapsed, setMinSplashTimeElapsed] = React.useState(false);
+  const lastSeenNotif = useRef<string | null>(null);
 
   useEffect(() => {
     // Ensure splash screen shows for minimum 3 seconds
@@ -89,6 +94,45 @@ const AppRoutes = () => {
       setShowSplash(false);
     }
   }, [loading, minSplashTimeElapsed]);
+
+  // Background notifications: mobile via Capacitor LocalNotifications, web via Web Notifications API
+  useEffect(() => {
+    if (!user?.uid || user.role !== 'parent') return;
+    const unsub = subscribeToUserNotifications(
+      user.uid,
+      (docs: NotificationDoc[]) => {
+        if (!docs || docs.length === 0) return;
+        const newest = docs[0];
+        // Initialize lastSeen on first run to avoid spamming existing items
+        if (!lastSeenNotif.current) {
+          lastSeenNotif.current = newest.createdAt || null;
+          return;
+        }
+        if (newest.createdAt && lastSeenNotif.current && newest.createdAt > lastSeenNotif.current) {
+          lastSeenNotif.current = newest.createdAt;
+          const title = newest.title || t('notification');
+          const body = newest.body || '';
+          if (Capacitor.isNativePlatform()) {
+            tryLocalNotify(title, body);
+          } else if (typeof window !== 'undefined' && 'Notification' in window) {
+            try {
+              if (Notification.permission === 'granted') {
+                new Notification(title, { body });
+              } else if (Notification.permission !== 'denied') {
+                Notification.requestPermission().then((perm) => {
+                  if (perm === 'granted') new Notification(title, { body });
+                });
+              }
+            } catch {}
+          }
+        }
+      },
+      true // onlyUnread
+    );
+    return () => {
+      try { unsub?.(); } catch {}
+    };
+  }, [user?.uid, user?.role, t]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;

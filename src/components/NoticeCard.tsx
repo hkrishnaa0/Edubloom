@@ -20,6 +20,7 @@ export interface TimelineNoticeProps {
   onEdit?: () => void;
   onDelete?: () => void;
   variant?: 'full' | 'mini';
+  enableDynamicTranslate?: boolean;
 }
 
 function formatLabel(label: string): string {
@@ -55,12 +56,16 @@ function getPriorityIcon(priority: Notice['priority']): React.ReactNode {
   }
 }
 
-export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
+// Cache translations per notice id to avoid repeated async work on list re-renders
+const translationCache = new Map<string, { title: string; content: string }>();
+
+const TimelineNoticeInner: React.FC<TimelineNoticeProps> = ({
   notice,
   canModify = false,
   onEdit,
   onDelete,
   variant = 'full',
+  enableDynamicTranslate = true,
 }) => {
   const { language, t } = useLanguage();
   const baseTitle = (language === 'ta' && (notice as any)?.title_ta) ? (notice as any).title_ta : notice.title;
@@ -71,9 +76,19 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
   useEffect(() => {
     let mounted = true;
     (async () => {
-      if (language === 'ta') {
+      if (language === 'ta' && enableDynamicTranslate) {
+        const cacheKey = notice.id;
+        const cached = cacheKey ? translationCache.get(cacheKey) : undefined;
+        if (cached) {
+          if (mounted) {
+            setTitleDisplay(cached.title);
+            setContentDisplay(cached.content);
+          }
+          return;
+        }
         const titleTa = await translateIfTamilMissing(notice.title, 'ta', (notice as any)?.title_ta);
         const contentTa = await translateIfTamilMissing(notice.content, 'ta', (notice as any)?.content_ta);
+        if (cacheKey) translationCache.set(cacheKey, { title: titleTa, content: contentTa });
         if (mounted) {
           setTitleDisplay(titleTa);
           setContentDisplay(contentTa);
@@ -86,10 +101,14 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
       }
     })();
     return () => { mounted = false; };
-  }, [language, notice.title, notice.content, (notice as any)?.title_ta, (notice as any)?.content_ta]);
+  }, [language, enableDynamicTranslate, notice.id, notice.title, notice.content, (notice as any)?.title_ta, (notice as any)?.content_ta]);
   if (variant === 'mini') {
     return (
-      <div data-component="notice-card" className="min-w-[200px] w-[200px] sm:min-w-[220px] sm:w-[220px] md:min-w-[240px] md:w-[240px] p-2 sm:p-3 border rounded-md hover:shadow-sm transition-shadow bg-background flex flex-col h-auto">
+      <div
+        data-component="notice-card"
+        className="min-w-[200px] w-[200px] sm:min-w-[220px] sm:w-[220px] md:min-w-[240px] md:w-[240px] p-2 sm:p-3 border rounded-md hover:shadow-sm transition-shadow bg-background flex flex-col h-auto"
+        style={{ contentVisibility: 'auto', containIntrinsicSize: '240px' }}
+      >
         <div className="flex items-start justify-between gap-3 flex-grow">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 mb-0.5">
@@ -145,7 +164,7 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
   }
 
   return (
-    <div className="flex gap-6 w-full">
+    <div className="flex gap-6 w-full" style={{ contentVisibility: 'auto', containIntrinsicSize: '240px' }}>
       <div className="flex flex-col items-center">
         <div className={`w-12 h-12 rounded-full flex items-center justify-center ${getPriorityColor(notice.priority)}`}>
           {getPriorityIcon(notice.priority)}
@@ -217,5 +236,21 @@ export const TimelineNotice: React.FC<TimelineNoticeProps> = ({
     </div>
   );
 };
+
+// Memoize to reduce re-renders of all cards when one item changes.
+const TimelineNotice = React.memo(TimelineNoticeInner, (prev, next) => {
+  // Ignore function prop identity; compare core data used for render
+  const sameNotice = prev.notice.id === next.notice.id
+    && prev.notice.title === next.notice.title
+    && prev.notice.content === next.notice.content
+    && prev.notice.priority === next.notice.priority
+    && prev.notice.category === next.notice.category
+    && prev.notice.mediaUrl === next.notice.mediaUrl
+    && prev.notice.mediaType === next.notice.mediaType;
+  return sameNotice
+    && prev.canModify === next.canModify
+    && prev.variant === next.variant
+    && prev.enableDynamicTranslate === next.enableDynamicTranslate;
+});
 
 export default TimelineNotice;

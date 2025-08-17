@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +24,26 @@ import {
   SheetTitle,
   SheetTrigger
 } from '@/components/ui/sheet';
-import { 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Label } from '@/components/ui/label';
+import { getNotices as getNoticesFs, addNotice as addNoticeFs, updateNotice as updateNoticeFs, deleteNotice as deleteNoticeFs, notifyParentsOfNotice } from '@/lib/firestoreService';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -33,15 +52,8 @@ import {
   DialogTrigger,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { getNotices as getNoticesFs, addNotice as addNoticeFs, updateNotice as updateNoticeFs, deleteNotice as deleteNoticeFs } from '@/lib/firestoreService';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { useVirtualizer } from '@tanstack/react-virtual';
 
 import type { Notice } from '@/lib/types';
 import TimelineNotice from '@/components/NoticeCard';
@@ -64,8 +76,6 @@ export const Notices: React.FC = () => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [notices, setNotices] = useState<Notice[]>([]);
-  const [filteredNotices, setFilteredNotices] = useState<Notice[]>([]);
-  const [visibleCount, setVisibleCount] = useState(10);
   const [selectedNotice, setSelectedNotice] = useState<Notice | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -76,6 +86,8 @@ export const Notices: React.FC = () => {
   const [selectedPriority, setSelectedPriority] = useState('all');
   const [isLoading, setIsLoading] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [enableDynamicTranslate, setEnableDynamicTranslate] = useState(true);
   const [noticeData, setNoticeData] = useState({
     title: '',
     content: '',
@@ -88,17 +100,30 @@ export const Notices: React.FC = () => {
   const categories = ['General', 'Academic', 'Sports', 'Administrative', 'Other'];
   const priorities = ['low', 'medium', 'high', 'urgent'];
   // targeting removed
-  const canCreateNotices = user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute';
+  const canCreateNotices = user?.role === 'abs-admin' || user?.role === 'institute';
+
+  // Derived filtered list via useMemo to avoid extra render cycles
+  const filteredNotices = useMemo(() => {
+    let filtered = notices;
+    if (searchTerm) {
+      const q = searchTerm.toLowerCase();
+      filtered = filtered.filter(n => n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q));
+    }
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(n => n.category === selectedCategory);
+    }
+    if (selectedPriority !== 'all') {
+      filtered = filtered.filter(n => n.priority === selectedPriority);
+    }
+    return filtered;
+  }, [notices, searchTerm, selectedCategory, selectedPriority]);
 
   // Effects
   useEffect(() => {
     loadNotices();
   }, [user?.institutionId]);
 
-  useEffect(() => {
-    filterNotices();
-    setVisibleCount(10);
-  }, [notices, searchTerm, selectedCategory, selectedPriority]);
+  // remove extra effect; filtering handled by useMemo above
 
   // Data Functions
   const loadNotices = async () => {
@@ -112,26 +137,18 @@ export const Notices: React.FC = () => {
     }
   };
 
-  const filterNotices = () => {
-    let filtered = notices;
+  // Virtualization setup
+  const parentRef = useRef<HTMLDivElement | null>(null);
+  const rowVirtualizer = useVirtualizer({
+    count: filteredNotices.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 240, // average card height
+    overscan: 5,
+    // measure dynamic height when available
+    measureElement: (el) => el ? (el as HTMLElement).getBoundingClientRect().height : 240,
+  });
 
-    if (searchTerm) {
-      filtered = filtered.filter(notice =>
-        notice.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        notice.content.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(notice => notice.category === selectedCategory);
-    }
-
-    if (selectedPriority !== 'all') {
-      filtered = filtered.filter(notice => notice.priority === selectedPriority);
-    }
-
-    setFilteredNotices(filtered);
-  };
+  // removed filterNotices state setter; handled via useMemo
 
   const handleCreate = async () => {
     if (!noticeData.title || !noticeData.content || !noticeData.category) {
@@ -152,7 +169,17 @@ export const Notices: React.FC = () => {
       isPublished: true,
       // tags/targeting removed
     };
-    await addNoticeFs(payload, user?.institutionId || '');
+    const newId = await addNoticeFs(payload, user?.institutionId || '');
+    // Fire-and-forget notification to parents in the institution
+    if (user?.institutionId) {
+      void notifyParentsOfNotice(
+        user.institutionId,
+        newId,
+        noticeData.title,
+        noticeData.content,
+        noticeData.priority,
+      );
+    }
     await loadNotices();
     
     setIsCreateOpen(false);
@@ -182,9 +209,39 @@ export const Notices: React.FC = () => {
   };
 
   const handleDelete = async (noticeId: string) => {
-    await deleteNoticeFs(noticeId);
-    await loadNotices();
-    toast({ title: t('success'), description: t('noticeDeletedSuccessfully') });
+    // Optimistic update to avoid long freezes
+    setIsDeleting(true);
+    const prev = notices;
+    React.startTransition(() => {
+      setNotices((ns) => ns.filter((n) => n.id !== noticeId));
+    });
+    try {
+      // Defer the remote delete to idle time to let the UI settle
+      await new Promise<void>((resolve, reject) => {
+        const run = async () => {
+          try {
+            await deleteNoticeFs(noticeId);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        };
+        const ric = (window as any).requestIdleCallback as undefined | ((cb: () => void) => number);
+        if (ric) {
+          ric(() => { void run(); });
+        } else {
+          setTimeout(() => { void run(); }, 0);
+        }
+      });
+    } catch (e) {
+      // Revert on failure
+      React.startTransition(() => {
+        setNotices(prev);
+      });
+      toast({ title: t('error'), description: t('somethingWentWrong'), variant: 'destructive' });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const getPriorityColor = (priority: string) => {
@@ -215,7 +272,11 @@ export const Notices: React.FC = () => {
           <h1 className="text-2xl font-bold font-exo2">{t('notices')}</h1>
           <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2 pr-2 border-r">
+            <Label htmlFor="dyn-trans-switch" className="text-sm whitespace-nowrap">Dynamic Translate</Label>
+            <Switch id="dyn-trans-switch" checked={enableDynamicTranslate} onCheckedChange={setEnableDynamicTranslate} />
+          </div>
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
@@ -300,7 +361,7 @@ export const Notices: React.FC = () => {
                 <Button
                   variant="primary"
                   size="icon"
-                  className="sm:hidden fixed bottom-16 right-4 rounded-full h-14 w-14"
+                  className="sm:hidden fixed bottom-16 right-4 rounded-full h-14 w-14 z-50 shadow-lg"
                 >
                   <Plus className="h-6 w-6" />
                 </Button>
@@ -374,35 +435,51 @@ export const Notices: React.FC = () => {
         </div>
       </div>
 
-      {/* Notices List */}
-      <div className="space-y-6">
+      {/* Notices List (virtualized) */}
+      <div className="space-y-3">
         {isLoading && (
           <Spinner label={t('loading')} size="md" className="py-12" />
         )}
-        {!isLoading && filteredNotices.slice(0, visibleCount).map((notice) => (
-          <TimelineNotice
-            key={notice.id}
-            notice={notice}
-            canModify={canCreateNotices}
-            onEdit={canCreateNotices ? () => {
-              setSelectedNotice(notice);
-              setNoticeData({
-                title: notice.title,
-                content: notice.content,
-                category: notice.category,
-                priority: notice.priority,
-
-              });
-              setIsEditOpen(true);
-            } : undefined}
-            onDelete={canCreateNotices ? () => setDeleteId(notice.id) : undefined}
-          />
-        ))}
-        {!isLoading && visibleCount < filteredNotices.length && (
-          <div className="flex justify-center">
-            <Button variant="secondary" onClick={() => setVisibleCount(v => v + 10)}>
-              {t('loadMore')}
-            </Button>
+        {!isLoading && filteredNotices.length > 0 && (
+          <div ref={parentRef} className="h-[70vh] overflow-auto">
+            <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
+              {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                const notice = filteredNotices[virtualRow.index];
+                return (
+                  <div
+                    key={notice.id}
+                    data-index={virtualRow.index}
+                    ref={isDeleting ? undefined : rowVirtualizer.measureElement}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      transform: `translateY(${virtualRow.start}px)`,
+                    }}
+                  >
+                    <div className="py-3">
+                      <TimelineNotice
+                        notice={notice}
+                        canModify={canCreateNotices}
+                        onEdit={canCreateNotices ? () => {
+                          setSelectedNotice(notice);
+                          setNoticeData({
+                            title: notice.title,
+                            content: notice.content,
+                            category: notice.category,
+                            priority: notice.priority,
+                          });
+                          setIsEditOpen(true);
+                        } : undefined}
+                        onDelete={canCreateNotices ? () => setDeleteId(notice.id) : undefined}
+                        enableDynamicTranslate={enableDynamicTranslate}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
         {!isLoading && filteredNotices.length === 0 && (
@@ -425,19 +502,35 @@ export const Notices: React.FC = () => {
 
       {/* Notice viewer removed */}
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
-        <DialogContent className="max-w-full w-full sm:max-w-sm md:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('delete')}</DialogTitle>
-            <DialogDescription>{t('areYouSure') || 'Are you sure you want to delete this notice?'}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex flex-col sm:flex-row gap-2">
-            <Button variant="secondary" onClick={() => setDeleteId(null)}>{t('cancel')}</Button>
-            <Button variant="destructive" onClick={async () => { if (deleteId) { await handleDelete(deleteId); setDeleteId(null); } }}>{t('delete')}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteId} onOpenChange={(o) => { if (!o && !isDeleting) setDeleteId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('delete')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('areYouSure') || 'Are you sure you want to delete this notice?'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting} onClick={() => setDeleteId(null)}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeleting}
+              onClick={() => {
+                if (deleteId && !isDeleting) {
+                  const id = deleteId;
+                  void handleDelete(id);
+                }
+              }}
+            >
+              {isDeleting ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner size="sm" /> {t('deleting')}
+                </span>
+              ) : t('delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Edit Notice Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>

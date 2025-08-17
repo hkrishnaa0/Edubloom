@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { getActivityPlans, upsertActivityPlan, deleteActivityPlan, getActivities, getSkills, getStudentCategories } from '@/lib/firestoreService';
+import { getActivityPlans, upsertActivityPlan, deleteActivityPlan, getActivities, getSkills, getStudentCategories, notifyParentsOfActivityPlan } from '@/lib/firestoreService';
 import type { ActivityPlan, ActivityItem, Skill, StudentCategory } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,18 +44,18 @@ export default function ActivitiesPlanner() {
     bandIds: undefined,
     domainIds: undefined,
     categories: [],
-    teacherId: user?.role === 'teacher' ? (user?.uid || '') : (user?.uid || ''),
+    teacherId: user?.uid || '',
     createdBy: user?.uid || '',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-  }), [user?.institutionId, user?.role, user?.uid]);
+  }), [user?.institutionId, user?.uid]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [draft, setDraft] = useState(emptyPlan as Omit<ActivityPlan, 'id'>);
 
   const institutionId = user?.institutionId || undefined;
-  const teacherId = user?.role === 'teacher' ? user.uid : undefined;
+  const teacherId = undefined; // teacher role removed; default to all plans for institution
 
   const todayISO = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [searchTerm, setSearchTerm] = useState('');
@@ -141,6 +141,16 @@ export default function ActivitiesPlanner() {
     }
 
     const id = await upsertActivityPlan(editingId, draft);
+    // Notify parents only when creating a new plan
+    if (!editingId && user?.institutionId) {
+      void notifyParentsOfActivityPlan(
+        user.institutionId,
+        id,
+        draft.title || t('activitiesPlanner'),
+        draft.date,
+        draft.categories,
+      );
+    }
     // refresh list locally
     setPlans(prev => {
       const without = prev.filter(p => p.id !== (editingId || id));
@@ -252,7 +262,7 @@ export default function ActivitiesPlanner() {
               </div>
             </SheetContent>
           </Sheet>
-          {(user?.role === 'teacher' || user?.role === 'abs-admin' || user?.role === 'institute') && (
+          {(user?.role === 'abs-admin' || user?.role === 'institute') && (
             <>
               <Button variant="outline" onClick={openCreate} className="w-full sm:w-auto shrink-0 whitespace-nowrap">
                 <Plus className="w-4 h-4 mr-2" />

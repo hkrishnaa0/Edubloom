@@ -61,6 +61,33 @@ export async function createInstitution(
   return { id: ref.id, joinCode };
 }
 
+// Realtime subscriptions and mutations for notifications
+export interface NotificationDoc extends NotificationPayload { id: string }
+
+export function subscribeToUserNotifications(
+  userId: string,
+  onChange: (items: NotificationDoc[]) => void,
+  onlyUnread = false,
+): () => void {
+  const ref = collection(db, 'notifications');
+  const constraints: any[] = [where('userId', '==', userId)];
+  if (onlyUnread) constraints.push(where('read', '==', false));
+  constraints.push(orderBy('createdAt', 'desc'));
+  return onSnapshot(query(ref, ...constraints), (snap) => {
+    const items: NotificationDoc[] = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+    onChange(items);
+  });
+}
+
+export async function markNotificationRead(id: string): Promise<void> {
+  await updateDoc(doc(db, 'notifications', id), { read: true });
+}
+
+export async function markAllNotificationsRead(userId: string): Promise<void> {
+  const snap = await getDocs(query(collection(db, 'notifications'), where('userId', '==', userId), where('read', '==', false)));
+  await Promise.all(snap.docs.map((d) => updateDoc(d.ref, { read: true })));
+}
+
 /**
  * Feedback management (parents -> admins)
  */
@@ -528,6 +555,83 @@ export async function updateNotice(id: string, data: any): Promise<void> {
 
 export async function deleteNotice(id: string): Promise<void> {
   await deleteDoc(doc(db, 'notices', id));
+}
+
+/**
+ * Notifications (basic): write per-parent notification docs when new content is created
+ */
+interface NotificationPayload {
+  userId: string;
+  title: string;
+  body: string;
+  type: 'notice' | 'activity_plan';
+  refType: 'notice' | 'activity_plan';
+  refId: string;
+  institutionId: string;
+  createdAt: string;
+  read: boolean;
+}
+
+async function getParentUserIdsByInstitution(institutionId: string): Promise<string[]> {
+  const snap = await getDocs(
+    query(collection(db, 'users'), where('role', '==', 'parent'), where('institutionId', '==', institutionId))
+  );
+  return snap.docs.map((d) => d.id);
+}
+
+export async function notifyParentsOfNotice(
+  institutionId: string,
+  noticeId: string,
+  title: string,
+  body: string,
+  priority?: string,
+): Promise<number> {
+  if (!institutionId) return 0;
+  const parentIds = await getParentUserIdsByInstitution(institutionId);
+  if (parentIds.length === 0) return 0;
+  const now = new Date().toISOString();
+  const items: NotificationPayload[] = parentIds.map((uid) => ({
+    userId: uid,
+    title,
+    body: priority ? `${body}\n(${priority})` : body,
+    type: 'notice',
+    refType: 'notice',
+    refId: noticeId,
+    institutionId,
+    createdAt: now,
+    read: false,
+  }));
+  await Promise.all(items.map((it) => addDoc(collection(db, 'notifications'), it as any)));
+  return items.length;
+}
+
+export async function notifyParentsOfActivityPlan(
+  institutionId: string,
+  planId: string,
+  title: string,
+  dateISO: string,
+  categories?: string[],
+): Promise<number> {
+  if (!institutionId) return 0;
+  const parentIds = await getParentUserIdsByInstitution(institutionId);
+  if (parentIds.length === 0) return 0;
+  const now = new Date().toISOString();
+  const bodyLines = [dateISO, categories && categories.length ? `Categories: ${categories.join(', ')}` : '']
+    .filter(Boolean)
+    .join(' | ');
+  const items: NotificationPayload[] = parentIds.map((uid) => ({
+    userId: uid,
+    title,
+    body: bodyLines,
+    type: 'activity_plan',
+    refType: 'activity_plan',
+    refId: planId,
+    institutionId,
+    createdAt: now,
+    read: false,
+  }));
+  await Promise.all(items.map((it) => addDoc(collection(db, 'notifications'), it as any)));
+  return items.length;
 }
 
 /**
