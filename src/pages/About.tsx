@@ -9,6 +9,10 @@ type AboutData = {
   missionBody?: string
   credits?: {
     boardMembers?: Person[]
+    // simple schema
+    developer?: Person
+    team?: Person[]
+    // legacy fallback
     developers?: Person[]
   }
 }
@@ -95,31 +99,61 @@ export default function About() {
           <section className="space-y-4">
             <h2 className="text-lg font-semibold">{t('theTeam')}</h2>
             <div className="grid grid-cols-2 gap-4">
-              {(data.credits?.developers || [])
-                .filter(p => p.name.toLowerCase() !== 'harikrishna')
-                .map((p, idx) => {
-                const initials = p.name.split(' ').map(n => n[0]).join('').toUpperCase()
-                return (
-                  <div key={p.name} className="flex flex-col items-center gap-4">
-                    <Avatar className="h-36 w-32 rounded-xl">
-                      {p.photo ? (
-                        <AvatarImage src={p.photo} alt={p.name} />
-                      ) : null}
-                      <AvatarFallback className="rounded-xl text-2xl">{initials}</AvatarFallback>
-                    </Avatar>
-                    <div className="text-center space-y-2">
-                      {p.link ? (
-                        <a href={p.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline block text-base">
-                          {p.name}
-                        </a>
-                      ) : (
-                        <span className="font-semibold block text-base">{p.name}</span>
-                      )}
-                      <p className="text-sm text-muted-foreground">{p.rollNo || p.role}</p>
-                    </div>
-                  </div>
-                )
-              })}
+              {(() => {
+                // new schema preferred
+                const team = data.credits?.team
+                if (team && team.length) {
+                  return team.map((p) => {
+                    const initials = p.name.split(' ').map(n => n[0]).join('').toUpperCase()
+                    return (
+                      <div key={p.name} className="flex flex-col items-center gap-4">
+                        <Avatar className="h-36 w-32 rounded-xl">
+                          {p.photo ? (
+                            <AvatarImage src={p.photo} alt={p.name} />
+                          ) : null}
+                          <AvatarFallback className="rounded-xl text-2xl">{initials}</AvatarFallback>
+                        </Avatar>
+                        <div className="text-center space-y-2">
+                          {p.link ? (
+                            <a href={p.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline block text-base">
+                              {p.name}
+                            </a>
+                          ) : (
+                            <span className="font-semibold block text-base">{p.name}</span>
+                          )}
+                          <p className="text-sm text-muted-foreground">{p.rollNo || p.role}</p>
+                        </div>
+                      </div>
+                    )
+                  })
+                }
+                // legacy fallback
+                return (data.credits?.developers || [])
+                  .filter(p => p.name.toLowerCase() !== 'harikrishna')
+                  .map((p) => {
+                    const initials = p.name.split(' ').map(n => n[0]).join('').toUpperCase()
+                    return (
+                      <div key={p.name} className="flex flex-col items-center gap-4">
+                        <Avatar className="h-36 w-32 rounded-xl">
+                          {p.photo ? (
+                            <AvatarImage src={p.photo} alt={p.name} />
+                          ) : null}
+                          <AvatarFallback className="rounded-xl text-2xl">{initials}</AvatarFallback>
+                        </Avatar>
+                        <div className="text-center space-y-2">
+                          {p.link ? (
+                            <a href={p.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline block text-base">
+                              {p.name}
+                            </a>
+                          ) : (
+                            <span className="font-semibold block text-base">{p.name}</span>
+                          )}
+                          <p className="text-sm text-muted-foreground">{p.rollNo || p.role}</p>
+                        </div>
+                      </div>
+                    )
+                  })
+              })()}
             </div>
           </section>
 
@@ -128,27 +162,32 @@ export default function About() {
             <h2 className="text-lg font-semibold">{t('appDeveloper') || 'App Developer'}</h2>
             <div className="grid grid-cols-2 gap-4">
               {(() => {
-                const list = (data.credits?.developers || [])
-                const hari = list.find(p => p.name.toLowerCase() === 'harikrishna')
-                if (!hari) return null
-                const initials = hari.name.split(' ').map(n => n[0]).join('').toUpperCase()
+                // new schema
+                let appDev: Person | undefined = data.credits?.developer
+                // legacy fallback
+                if (!appDev) {
+                  const list = (data.credits?.developers || [])
+                  appDev = list.find(p => p.name.toLowerCase() === 'harikrishna')
+                }
+                if (!appDev) return null
+                const initials = appDev.name.split(' ').map(n => n[0]).join('').toUpperCase()
                 return (
-                  <div key={hari.name} className="flex flex-col items-center gap-4">
+                  <div key={appDev.name} className="flex flex-col items-center gap-4">
                     <Avatar className="h-36 w-32 rounded-xl">
-                      {hari.photo ? (
-                        <AvatarImage src={hari.photo} alt={hari.name} />
+                      {appDev.photo ? (
+                        <AvatarImage src={appDev.photo} alt={appDev.name} />
                       ) : null}
                       <AvatarFallback className="rounded-xl text-2xl">{initials}</AvatarFallback>
                     </Avatar>
                     <div className="text-center space-y-2">
-                      {hari.link ? (
-                        <a href={hari.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline block text-base">
-                          {hari.name}
+                      {appDev.link ? (
+                        <a href={appDev.link} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline block text-base">
+                          {appDev.name}
                         </a>
                       ) : (
-                        <span className="font-semibold block text-base">{hari.name}</span>
+                        <span className="font-semibold block text-base">{appDev.name}</span>
                       )}
-                      <p className="text-sm text-muted-foreground">{hari.rollNo || hari.role}</p>
+                      <p className="text-sm text-muted-foreground">{appDev.rollNo || appDev.role}</p>
                     </div>
                   </div>
                 )
