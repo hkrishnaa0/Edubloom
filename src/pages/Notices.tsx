@@ -434,7 +434,18 @@ export const Notices: React.FC = () => {
           </DialogHeader>
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
             <Button variant="secondary" onClick={() => setDeleteId(null)}>{t('cancel')}</Button>
-            <Button variant="destructive" onClick={async () => { if (deleteId) { await handleDelete(deleteId); setDeleteId(null); } }}>{t('delete')}</Button>
+            <Button
+              variant="destructive"
+              onClick={async () => {
+                if (deleteId) {
+                  const id = deleteId;
+                  setDeleteId(null);
+                  await handleDelete(id);
+                }
+              }}
+            >
+              {t('delete')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
