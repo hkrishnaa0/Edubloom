@@ -56,7 +56,7 @@ import { Switch } from '@/components/ui/switch';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
 import type { Notice } from '@/lib/types';
-import TimelineNotice from '@/components/NoticeCard';
+import TimelineNotice, { clearNoticeTranslationCache } from '@/components/NoticeCard';
 import { formatDate } from '@/lib/utils';
 
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -87,7 +87,7 @@ export const Notices: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [enableDynamicTranslate, setEnableDynamicTranslate] = useState(false);
+  const [enableDynamicTranslate, setEnableDynamicTranslate] = useState(true);
   const [noticeData, setNoticeData] = useState({
     title: '',
     content: '',
@@ -216,6 +216,7 @@ export const Notices: React.FC = () => {
     const prev = notices;
     React.startTransition(() => {
       setNotices((ns) => ns.filter((n) => n.id !== noticeId));
+      clearNoticeTranslationCache(noticeId);
     });
     try {
       // Defer the remote delete to idle time to let the UI settle
