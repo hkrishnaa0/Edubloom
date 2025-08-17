@@ -171,7 +171,7 @@ const TimelineNoticeInner: React.FC<TimelineNoticeProps> = ({
         </div>
         <div className="flex-1 w-px bg-border mt-2"></div>
       </div>
-      <div data-component="notice-card" className="flex-1 pb-5 min-w-0 relative bg-card rounded-lg p-5 md:p-6 border min-h-[160px]">
+      <div data-component="notice-card" className="flex-1 pb-5 min-w-0 relative bg-card rounded-lg p-5 md:p-6 border min-h-[200px]">
         <div className="absolute top-2 right-2 flex items-center gap-0.5">
           {canModify && (onEdit || onDelete) && (
             <DropdownMenu>
@@ -221,6 +221,7 @@ const TimelineNoticeInner: React.FC<TimelineNoticeProps> = ({
             <video
               src={notice.mediaUrl}
               controls
+              preload="metadata"
               className="mt-5 w-full rounded-md max-h-96 object-cover"
             />
           ) : (
@@ -228,6 +229,7 @@ const TimelineNoticeInner: React.FC<TimelineNoticeProps> = ({
               src={notice.mediaUrl}
               alt={notice.title || 'Notice media'}
               loading="lazy"
+              decoding="async"
               className="mt-5 w-full rounded-md object-cover max-h-96"
             />
           )
