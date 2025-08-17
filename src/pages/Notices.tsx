@@ -502,35 +502,19 @@ export const Notices: React.FC = () => {
 
       {/* Notice viewer removed */}
 
-      {/* Delete Confirmation */}
-      <AlertDialog open={!!deleteId} onOpenChange={(o) => { if (!o && !isDeleting) setDeleteId(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('delete')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('areYouSure') || 'Are you sure you want to delete this notice?'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting} onClick={() => setDeleteId(null)}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isDeleting}
-              onClick={() => {
-                if (deleteId && !isDeleting) {
-                  const id = deleteId;
-                  void handleDelete(id);
-                }
-              }}
-            >
-              {isDeleting ? (
-                <span className="inline-flex items-center gap-2">
-                  <Spinner size="sm" /> {t('deleting')}
-                </span>
-              ) : t('delete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
+        <DialogContent className="max-w-full w-full sm:max-w-sm md:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('delete')}</DialogTitle>
+            <DialogDescription>{t('areYouSure') || 'Are you sure you want to delete this notice?'}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex flex-col sm:flex-row gap-2">
+            <Button variant="secondary" onClick={() => setDeleteId(null)}>{t('cancel')}</Button>
+            <Button variant="destructive" onClick={async () => { if (deleteId) { await handleDelete(deleteId); setDeleteId(null); } }}>{t('delete')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Notice Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
