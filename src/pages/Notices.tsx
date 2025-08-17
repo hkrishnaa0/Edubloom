@@ -148,7 +148,8 @@ export const Notices: React.FC = () => {
     estimateSize: () => 240, // fixed average height to avoid layout reads
     overscan: 6,
   });
-  const useVirtual = deferredNotices.length > 60;
+  // Always virtualize to minimize DOM work during insertions/deletions
+  const useVirtual = true;
 
   // removed filterNotices state setter; handled via useMemo
 
@@ -211,40 +212,38 @@ export const Notices: React.FC = () => {
   };
 
   const handleDelete = async (noticeId: string) => {
-    // Optimistic update to avoid long freezes
+    // Non-blocking, optimistic UI update
     setIsDeleting(true);
-    const prev = notices;
+    const prevNotices = notices;
     React.startTransition(() => {
       setNotices((ns) => ns.filter((n) => n.id !== noticeId));
       clearNoticeTranslationCache(noticeId);
     });
-    try {
-      // Defer the remote delete to idle time to let the UI settle
-      await new Promise<void>((resolve, reject) => {
-        const run = async () => {
-          try {
-            await deleteNoticeFs(noticeId);
-            resolve();
-          } catch (err) {
-            reject(err);
-          }
-        };
-        const ric = (window as any).requestIdleCallback as undefined | ((cb: () => void) => number);
-        if (ric) {
-          ric(() => { void run(); });
-        } else {
-          setTimeout(() => { void run(); }, 0);
-        }
-      });
-    } catch (e) {
-      // Revert on failure
-      React.startTransition(() => {
-        setNotices(prev);
-      });
-      toast({ title: t('error'), description: t('somethingWentWrong'), variant: 'destructive' });
-    } finally {
-      setIsDeleting(false);
-    }
+
+    // Fire-and-forget delete; rollback on failure
+    void (async () => {
+      try {
+        await deleteNoticeFs(noticeId);
+        // Force full app reload to ensure everything is reset
+        window.location.reload();
+        toast({
+          title: t('success'),
+          description: t('noticeDeletedSuccessfully') || 'Notice deleted successfully',
+        });
+      } catch (error) {
+        console.error('Error deleting notice:', error);
+        React.startTransition(() => {
+          setNotices(prevNotices);
+        });
+        toast({
+          title: t('error'),
+          description: t('somethingWentWrong') || 'Failed to delete notice',
+          variant: 'destructive',
+        });
+      } finally {
+        setIsDeleting(false);
+      }
+    })();
   };
 
   const getPriorityColor = (priority: string) => {
@@ -443,12 +442,14 @@ export const Notices: React.FC = () => {
         {isLoading && (
           <Spinner label={t('loading')} size="md" className="py-12" />
         )}
-        {!isLoading && filteredNotices.length > 0 && (
+        {!isLoading && deferredNotices.length > 0 && (
           useVirtual ? (
             <div ref={parentRef} className="h-[70vh] overflow-auto">
               <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
                 {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                   const notice = deferredNotices[virtualRow.index];
+                  // Guard against transient undefined item during list mutations
+                  if (!notice) return null;
                   return (
                     <div
                       key={notice.id}
@@ -485,7 +486,7 @@ export const Notices: React.FC = () => {
                             const id = notice.id;
                             return () => setDeleteId(id);
                           })() : undefined}
-                          enableDynamicTranslate={enableDynamicTranslate}
+                          enableDynamicTranslate={enableDynamicTranslate && !isDeleting}
                         />
                       </div>
                     </div>
@@ -526,7 +527,7 @@ export const Notices: React.FC = () => {
             </div>
           )
         )}
-        {!isLoading && filteredNotices.length === 0 && (
+        {!isLoading && deferredNotices.length === 0 && (
           <Card>
             <CardContent className="text-center py-12">
               <div className="text-muted-foreground">
@@ -555,7 +556,18 @@ export const Notices: React.FC = () => {
           </DialogHeader>
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
             <Button variant="secondary" onClick={() => setDeleteId(null)}>{t('cancel')}</Button>
-            <Button variant="destructive" onClick={async () => { if (deleteId) { await handleDelete(deleteId); setDeleteId(null); } }}>{t('delete')}</Button>
+            <Button 
+              variant="destructive" 
+              disabled={isDeleting}
+              onClick={async () => { 
+                if (deleteId) { 
+                  setDeleteId(null); // Close dialog immediately
+                  await handleDelete(deleteId); 
+                } 
+              }}
+            >
+              {isDeleting ? t('deleting') || 'Deleting...' : t('delete')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
