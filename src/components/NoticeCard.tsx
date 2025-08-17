@@ -59,6 +59,14 @@ function getPriorityIcon(priority: Notice['priority']): React.ReactNode {
 // Cache translations per notice id to avoid repeated async work on list re-renders
 const translationCache = new Map<string, { title: string; content: string }>();
 
+/**
+ * Remove cached translations for a notice. If no id is provided, clear all cached values.
+ */
+export function clearNoticeTranslationCache(id?: string) {
+  if (id) translationCache.delete(id);
+  else translationCache.clear();
+}
+
 const TimelineNoticeInner: React.FC<TimelineNoticeProps> = ({
   notice,
   canModify = false,
