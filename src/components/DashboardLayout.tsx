@@ -253,7 +253,7 @@ export const DashboardLayout = () => {
                     className={`w-full ${
                       isSidebarCollapsed
                         ? 'justify-center h-10'
-                        : 'justify-start gap-3 px-4 py-3'
+                        : 'items-start justify-start gap-3 px-4 py-3 h-auto min-h-10'
                     } ${
                       isActive
                         ? 'bg-sidebar-accent text-sidebar-accent-foreground'
@@ -264,11 +264,11 @@ export const DashboardLayout = () => {
                     aria-current={isActive ? 'page' : undefined}
                     title={t(item.label)}
                   >
-                    <Icon className="h-5 w-5 flex-shrink-0" />
+                    <Icon className="h-5 w-5 flex-shrink-0 mt-0.5" />
                     {!isSidebarCollapsed && (
-                      <div className="flex-1 text-left">
-                        <div className="font-medium text-base">{t(item.label)}</div>
-                        <div className="text-xs text-sidebar-foreground/70 truncate">
+                      <div className="flex-1 text-left whitespace-normal">
+                        <div className="font-medium text-base leading-tight">{t(item.label)}</div>
+                        <div className="text-xs text-sidebar-foreground/70 leading-snug">
                           {t(item.description)}
                         </div>
                       </div>

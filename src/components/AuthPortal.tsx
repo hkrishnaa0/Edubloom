@@ -12,6 +12,7 @@ import { toast } from '@/hooks/use-toast'
 import { useNavigate } from 'react-router-dom'
 import { routes } from '@/routes'
 import { LoadingScreen } from '@/components/LoadingScreen'
+import aboutData from '@/data/about'
 
 type Mode = 'signin' | 'signup'
 type SignupRole = 'institute' | 'abs-admin'
@@ -185,8 +186,8 @@ const AuthPortal: React.FC = () => {
               <span className="absolute -inset-2 rounded-xl bg-primary/10 blur-lg" aria-hidden />
             </div>
           </div>
-          {/* App name removed; keep byline */}
-          <p className="text-sm text-muted-foreground mb-2">by GRD SCIB</p>
+          {/* App name removed; keep centralized byline */}
+          <p className="text-sm text-muted-foreground mb-2">{(language === 'ta' ? aboutData.bylineTa : aboutData.byline) || aboutData.byline}</p>
           <p className="text-foreground/80">{language === 'en' ? 'Educational Resource Planning system for specially abled children' : 'சிறப்பு திறன் கொண்ட குழந்தைகளுக்கான கல்வி வள மேலாண்மை அமைப்பு'}</p>
         </div>
         <Card className="border-0 shadow-xl">
