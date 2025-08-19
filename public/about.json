@@ -1,0 +1,17 @@
+{
+  "socialInitiative": true,
+  "byline": "by GRD SCIB",
+  "missionBody": "Edubloom is a student-led social initiative from GRD SCIB to make school communication, attendance, and updates more accessible for parents and staff.",
+  "credits": {
+    "boardMembers": [
+      { "name": "Nandhana Sunil", "role": "Board Member", "photo": "/team/nandhana.png", "link": "#", "rollNo": "23BCC032" },
+      { "name": "Aswin S.", "role": "Board Member", "photo": "/team/team.jpeg", "link": "#", "rollNo": "23BCC002" }
+    ],
+    "developer": { "name": "G.HariKrishna", "role": "App Developer", "photo": "/team/team.jpeg", "link": "#", "rollNo": "24BCC013" },
+    "team": [
+      { "name": "Joel", "role": "Team", "photo": "/team/team.jpeg", "link": "#", "rollNo": "23BCC001" },
+      { "name": "Vishnu", "role": "Team", "photo": "/team/team.jpeg", "link": "#", "rollNo": "23BCC002" },
+      { "name": "Harshan", "role": "Team", "photo": "/team/team.jpeg", "link": "#", "rollNo": "23BCC003" }
+    ]
+  }
+}

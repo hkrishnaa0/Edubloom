@@ -30,7 +30,6 @@ export const DevRoleSwitcher: React.FC = () => {
     >
       <Button size="sm" variant="secondary" onClick={() => handlePick('abs-admin')}>Admin</Button>
       <Button size="sm" variant="secondary" onClick={() => handlePick('institute')}>Institute</Button>
-      <Button size="sm" variant="secondary" onClick={() => handlePick('teacher')}>Teacher</Button>
       <Button size="sm" variant="secondary" onClick={() => handlePick('parent')}>Parent</Button>
     </div>
   );

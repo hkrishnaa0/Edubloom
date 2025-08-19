@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, useDeferredValue } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +24,26 @@ import {
   SheetTitle,
   SheetTrigger
 } from '@/components/ui/sheet';
-import { 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Label } from '@/components/ui/label';
+import { getNotices as getNoticesFs, addNotice as addNoticeFs, updateNotice as updateNoticeFs, deleteNotice as deleteNoticeFs, notifyParentsOfNotice } from '@/lib/firestoreService';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -33,18 +52,11 @@ import {
   DialogTrigger,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { getNotices as getNoticesFs, addNotice as addNoticeFs, updateNotice as updateNoticeFs, deleteNotice as deleteNoticeFs } from '@/lib/firestoreService';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { useVirtualizer } from '@tanstack/react-virtual';
 
 import type { Notice } from '@/lib/types';
-import TimelineNotice from '@/components/NoticeCard';
+import TimelineNotice, { clearNoticeTranslationCache } from '@/components/NoticeCard';
 import { formatDate } from '@/lib/utils';
 
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -64,8 +76,6 @@ export const Notices: React.FC = () => {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [notices, setNotices] = useState<Notice[]>([]);
-  const [filteredNotices, setFilteredNotices] = useState<Notice[]>([]);
-  const [visibleCount, setVisibleCount] = useState(10);
   const [selectedNotice, setSelectedNotice] = useState<Notice | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -76,6 +86,8 @@ export const Notices: React.FC = () => {
   const [selectedPriority, setSelectedPriority] = useState('all');
   const [isLoading, setIsLoading] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [enableDynamicTranslate, setEnableDynamicTranslate] = useState(true);
   const [noticeData, setNoticeData] = useState({
     title: '',
     content: '',
@@ -88,17 +100,31 @@ export const Notices: React.FC = () => {
   const categories = ['General', 'Academic', 'Sports', 'Administrative', 'Other'];
   const priorities = ['low', 'medium', 'high', 'urgent'];
   // targeting removed
-  const canCreateNotices = user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute';
+  const canCreateNotices = user?.role === 'abs-admin' || user?.role === 'institute';
+
+  // Derived filtered list via useMemo to avoid extra render cycles
+  const filteredNotices = useMemo(() => {
+    let filtered = notices;
+    if (searchTerm) {
+      const q = searchTerm.toLowerCase();
+      filtered = filtered.filter(n => n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q));
+    }
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(n => n.category === selectedCategory);
+    }
+    if (selectedPriority !== 'all') {
+      filtered = filtered.filter(n => n.priority === selectedPriority);
+    }
+    return filtered;
+  }, [notices, searchTerm, selectedCategory, selectedPriority]);
+  const deferredNotices = useDeferredValue(filteredNotices);
 
   // Effects
   useEffect(() => {
     loadNotices();
   }, [user?.institutionId]);
 
-  useEffect(() => {
-    filterNotices();
-    setVisibleCount(10);
-  }, [notices, searchTerm, selectedCategory, selectedPriority]);
+  // remove extra effect; filtering handled by useMemo above
 
   // Data Functions
   const loadNotices = async () => {
@@ -112,26 +138,20 @@ export const Notices: React.FC = () => {
     }
   };
 
-  const filterNotices = () => {
-    let filtered = notices;
+  // Virtualization setup
+  const parentRef = useRef<HTMLDivElement | null>(null);
+  const getItemKey = useCallback((index: number) => deferredNotices[index]?.id ?? index, [deferredNotices]);
+  const rowVirtualizer = useVirtualizer({
+    count: deferredNotices.length,
+    getScrollElement: () => parentRef.current,
+    getItemKey,
+    estimateSize: () => 240, // fixed average height to avoid layout reads
+    overscan: 6,
+  });
+  // Always virtualize to minimize DOM work during insertions/deletions
+  const useVirtual = true;
 
-    if (searchTerm) {
-      filtered = filtered.filter(notice =>
-        notice.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        notice.content.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(notice => notice.category === selectedCategory);
-    }
-
-    if (selectedPriority !== 'all') {
-      filtered = filtered.filter(notice => notice.priority === selectedPriority);
-    }
-
-    setFilteredNotices(filtered);
-  };
+  // removed filterNotices state setter; handled via useMemo
 
   const handleCreate = async () => {
     if (!noticeData.title || !noticeData.content || !noticeData.category) {
@@ -152,7 +172,17 @@ export const Notices: React.FC = () => {
       isPublished: true,
       // tags/targeting removed
     };
-    await addNoticeFs(payload, user?.institutionId || '');
+    const newId = await addNoticeFs(payload, user?.institutionId || '');
+    // Fire-and-forget notification to parents in the institution
+    if (user?.institutionId) {
+      void notifyParentsOfNotice(
+        user.institutionId,
+        newId,
+        noticeData.title,
+        noticeData.content,
+        noticeData.priority,
+      );
+    }
     await loadNotices();
     
     setIsCreateOpen(false);
@@ -182,9 +212,38 @@ export const Notices: React.FC = () => {
   };
 
   const handleDelete = async (noticeId: string) => {
-    await deleteNoticeFs(noticeId);
-    await loadNotices();
-    toast({ title: t('success'), description: t('noticeDeletedSuccessfully') });
+    // Non-blocking, optimistic UI update
+    setIsDeleting(true);
+    const prevNotices = notices;
+    React.startTransition(() => {
+      setNotices((ns) => ns.filter((n) => n.id !== noticeId));
+      clearNoticeTranslationCache(noticeId);
+    });
+
+    // Fire-and-forget delete; rollback on failure
+    void (async () => {
+      try {
+        await deleteNoticeFs(noticeId);
+        // Force full app reload to ensure everything is reset
+        window.location.reload();
+        toast({
+          title: t('success'),
+          description: t('noticeDeletedSuccessfully') || 'Notice deleted successfully',
+        });
+      } catch (error) {
+        console.error('Error deleting notice:', error);
+        React.startTransition(() => {
+          setNotices(prevNotices);
+        });
+        toast({
+          title: t('error'),
+          description: t('somethingWentWrong') || 'Failed to delete notice',
+          variant: 'destructive',
+        });
+      } finally {
+        setIsDeleting(false);
+      }
+    })();
   };
 
   const getPriorityColor = (priority: string) => {
@@ -215,7 +274,11 @@ export const Notices: React.FC = () => {
           <h1 className="text-2xl font-bold font-exo2">{t('notices')}</h1>
           <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2 pr-2 border-r">
+            <Label htmlFor="dyn-trans-switch" className="text-sm whitespace-nowrap">Dynamic Translate</Label>
+            <Switch id="dyn-trans-switch" checked={enableDynamicTranslate} onCheckedChange={setEnableDynamicTranslate} />
+          </div>
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
               <Button variant="secondary" className="sm:w-auto">
@@ -242,9 +305,9 @@ export const Notices: React.FC = () => {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="category">{t('category')}</Label>
+                  <Label htmlFor="filter-category">{t('category')}</Label>
                   <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                    <SelectTrigger>
+                    <SelectTrigger id="filter-category">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -256,9 +319,9 @@ export const Notices: React.FC = () => {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="priority">{t('priority')}</Label>
+                  <Label htmlFor="filter-priority">{t('priority')}</Label>
                   <Select value={selectedPriority} onValueChange={setSelectedPriority}>
-                    <SelectTrigger>
+                    <SelectTrigger id="filter-priority">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -300,7 +363,7 @@ export const Notices: React.FC = () => {
                 <Button
                   variant="primary"
                   size="icon"
-                  className="sm:hidden fixed bottom-16 right-4 rounded-full h-14 w-14"
+                  className="sm:hidden fixed bottom-16 right-4 rounded-full h-14 w-14 z-50 shadow-lg"
                 >
                   <Plus className="h-6 w-6" />
                 </Button>
@@ -332,9 +395,9 @@ export const Notices: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="category">{t('category')} *</Label>
+                      <Label htmlFor="create-category">{t('category')} *</Label>
                       <Select value={noticeData.category} onValueChange={(value) => setNoticeData(prev => ({ ...prev, category: value }))}>
-                        <SelectTrigger>
+                        <SelectTrigger id="create-category">
                           <SelectValue placeholder={t('selectCategory')} />
                         </SelectTrigger>
                         <SelectContent>
@@ -345,9 +408,9 @@ export const Notices: React.FC = () => {
                       </Select>
                     </div>
                     <div>
-                      <Label htmlFor="priority">{t('priority')}</Label>
+                      <Label htmlFor="create-priority">{t('priority')}</Label>
                       <Select value={noticeData.priority} onValueChange={(value: Notice['priority']) => setNoticeData(prev => ({ ...prev, priority: value }))}>
-                        <SelectTrigger>
+                        <SelectTrigger id="create-priority">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -374,38 +437,97 @@ export const Notices: React.FC = () => {
         </div>
       </div>
 
-      {/* Notices List */}
-      <div className="space-y-6">
+      {/* Notices List (virtualized) */}
+      <div className="space-y-3">
         {isLoading && (
           <Spinner label={t('loading')} size="md" className="py-12" />
         )}
-        {!isLoading && filteredNotices.slice(0, visibleCount).map((notice) => (
-          <TimelineNotice
-            key={notice.id}
-            notice={notice}
-            canModify={canCreateNotices}
-            onEdit={canCreateNotices ? () => {
-              setSelectedNotice(notice);
-              setNoticeData({
-                title: notice.title,
-                content: notice.content,
-                category: notice.category,
-                priority: notice.priority,
-
-              });
-              setIsEditOpen(true);
-            } : undefined}
-            onDelete={canCreateNotices ? () => setDeleteId(notice.id) : undefined}
-          />
-        ))}
-        {!isLoading && visibleCount < filteredNotices.length && (
-          <div className="flex justify-center">
-            <Button variant="secondary" onClick={() => setVisibleCount(v => v + 10)}>
-              {t('loadMore')}
-            </Button>
-          </div>
+        {!isLoading && deferredNotices.length > 0 && (
+          useVirtual ? (
+            <div ref={parentRef} className="h-[70vh] overflow-auto">
+              <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
+                {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                  const notice = deferredNotices[virtualRow.index];
+                  // Guard against transient undefined item during list mutations
+                  if (!notice) return null;
+                  return (
+                    <div
+                      key={notice.id}
+                      data-index={virtualRow.index}
+                      // no measureElement to avoid layout reads during deletes/scroll
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        transform: `translateY(${virtualRow.start}px)`,
+                        willChange: 'transform',
+                      }}
+                    >
+                      <div className="py-3">
+                        <TimelineNotice
+                          notice={notice}
+                          canModify={canCreateNotices}
+                          onEdit={canCreateNotices ? (() => {
+                            // create a stable callback per item without recreating large closures
+                            const n = notice;
+                            return () => {
+                              setSelectedNotice(n);
+                              setNoticeData({
+                                title: n.title,
+                                content: n.content,
+                                category: n.category,
+                                priority: n.priority,
+                              });
+                              setIsEditOpen(true);
+                            };
+                          })() : undefined}
+                          onDelete={canCreateNotices ? (() => {
+                            const id = notice.id;
+                            return () => setDeleteId(id);
+                          })() : undefined}
+                          enableDynamicTranslate={enableDynamicTranslate && !isDeleting}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="max-h-[70vh] overflow-auto">
+              <div className="relative">
+                {deferredNotices.map((notice) => (
+                  <div key={notice.id} className="py-3">
+                    <TimelineNotice
+                      notice={notice}
+                      canModify={canCreateNotices}
+                      onEdit={canCreateNotices ? (() => {
+                        const n = notice;
+                        return () => {
+                          setSelectedNotice(n);
+                          setNoticeData({
+                            title: n.title,
+                            content: n.content,
+                            category: n.category,
+                            priority: n.priority,
+                          });
+                          setIsEditOpen(true);
+                        };
+                      })() : undefined}
+                      onDelete={canCreateNotices ? (() => {
+                        const id = notice.id;
+                        return () => setDeleteId(id);
+                      })() : undefined}
+                      enableDynamicTranslate={enableDynamicTranslate}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )
         )}
-        {!isLoading && filteredNotices.length === 0 && (
+        {!isLoading && deferredNotices.length === 0 && (
           <Card>
             <CardContent className="text-center py-12">
               <div className="text-muted-foreground">
@@ -434,7 +556,18 @@ export const Notices: React.FC = () => {
           </DialogHeader>
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
             <Button variant="secondary" onClick={() => setDeleteId(null)}>{t('cancel')}</Button>
-            <Button variant="destructive" onClick={async () => { if (deleteId) { await handleDelete(deleteId); setDeleteId(null); } }}>{t('delete')}</Button>
+            <Button 
+              variant="destructive" 
+              disabled={isDeleting}
+              onClick={async () => { 
+                if (deleteId) { 
+                  setDeleteId(null); // Close dialog immediately
+                  await handleDelete(deleteId); 
+                } 
+              }}
+            >
+              {isDeleting ? t('deleting') || 'Deleting...' : t('delete')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -470,7 +603,7 @@ export const Notices: React.FC = () => {
               <div>
                 <Label htmlFor="edit-category">{t('category')} *</Label>
                 <Select value={noticeData.category} onValueChange={(value) => setNoticeData(prev => ({ ...prev, category: value }))}>
-                  <SelectTrigger>
+                  <SelectTrigger id="edit-category">
                     <SelectValue placeholder={t('selectCategory')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -482,8 +615,8 @@ export const Notices: React.FC = () => {
               </div>
               <div>
                 <Label htmlFor="edit-priority">{t('priority')}</Label>
-                      <Select value={noticeData.priority} onValueChange={(value: Notice['priority']) => setNoticeData(prev => ({ ...prev, priority: value }))}>
-                  <SelectTrigger>
+                <Select value={noticeData.priority} onValueChange={(value: Notice['priority']) => setNoticeData(prev => ({ ...prev, priority: value }))}>
+                  <SelectTrigger id="edit-priority">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

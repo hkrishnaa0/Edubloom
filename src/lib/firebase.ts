@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { browserLocalPersistence, getAuth, indexedDBLocalPersistence, setPersistence } from 'firebase/auth';
 import { getFirestore, initializeFirestore } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 import { getFirebaseEnvVars, validateFirebaseEnvVars } from './env';
 import { Capacitor } from '@capacitor/core';
 
@@ -26,6 +27,7 @@ export const db = (() => {
     return getFirestore(app);
   }
 })();
+export const storage = getStorage(app);
 export default app;
 
 // Configure persistence for web and native app sessions

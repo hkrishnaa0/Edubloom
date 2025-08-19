@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -7,34 +7,38 @@ import AuthPortal from '@/components/AuthPortal';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { Gallery } from '@/pages/Gallery';
 import { Notices } from '@/pages/Notices';
-import MyAttendance from '@/pages/MyAttendance';
 import NotFound from './pages/NotFound';
 import { routes } from '@/routes';
 import SplashScreen from '@/components/SplashScreen';
 import { useAuth } from '@/contexts/AuthContext';
-import { Dashboard as AdminDashboard } from '@/pages/admin/Dashboard';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { Students as AdminStudents } from '@/pages/admin/Students';
 import { LessonPlans as AdminLessonPlans } from '@/pages/admin/LessonPlans';
 import { Events as AdminEvents } from '@/pages/admin/Events';
 import InstitutionsList from '@/pages/admin/Institutions/List';
 import InstitutionsCreate from '@/pages/admin/Institutions/Create';
 import InstitutionsEdit from '@/pages/admin/Institutions/Edit';
-import { Dashboard as TeacherDashboard } from '@/pages/teacher/Dashboard';
-import { Students as TeacherStudents } from '@/pages/teacher/Students';
-import { LessonPlans as TeacherLessonPlans } from '@/pages/teacher/LessonPlans';
-import { Events as TeacherEvents } from '@/pages/teacher/Events';
+// Teacher pages removed as role no longer exists
 import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
 import { Events as ParentEvents } from '@/pages/parent/Events';
-import { JoinInstitution } from '@/pages/JoinInstitution';
-import InstituteTeachers from '@/pages/institute/Teachers';
+import FeedbackPage from '@/pages/Feedback';
+import FeedbackManagement from '@/pages/FeedbackManagement';
+// JoinInstitution removed for teacher role
 import { Dashboard as InstituteDashboard } from '@/pages/institute/Dashboard';
 import InstituteSettings from '@/pages/institute/Settings';
 import { Events as SharedEvents } from '@/pages/shared/Events';
+import { Students as SharedStudents } from '@/pages/shared/Students';
+import { LessonPlans as SharedLessonPlans } from '@/pages/shared/LessonPlans';
 import PendingApproval from '@/pages/PendingApproval';
 import DevRoleSwitcher from '@/components/DevRoleSwitcher';
 import Settings from '@/pages/Settings';
 import AboutCredits from '@/pages/AboutCredits';
 import About from '@/pages/About';
+import ActivitiesPlanner from '@/pages/shared/ActivitiesPlanner';
+import ChildActivities from '@/pages/parent/ChildActivities';
+import { subscribeToUserNotifications, type NotificationDoc } from '@/lib/firestoreService';
+import { tryLocalNotify } from '@/utils/capNotifications';
 
 const ProfilePlaceholder = () => (
   <div className="space-y-6">
@@ -68,8 +72,67 @@ const SettingsPlaceholder = () => (
 
 const AppRoutes = () => {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
   const navigate = useNavigate();
+  const [showSplash, setShowSplash] = React.useState(true);
+  const [minSplashTimeElapsed, setMinSplashTimeElapsed] = React.useState(false);
+  const lastSeenNotif = useRef<string | null>(null);
+
+  useEffect(() => {
+    // Ensure splash screen shows for minimum 3 seconds
+    const timer = setTimeout(() => {
+      setMinSplashTimeElapsed(true);
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    // Hide splash screen only when both loading is done AND minimum time has elapsed
+    if (!loading && minSplashTimeElapsed) {
+      setShowSplash(false);
+    }
+  }, [loading, minSplashTimeElapsed]);
+
+  // Background notifications: mobile via Capacitor LocalNotifications, web via Web Notifications API
+  useEffect(() => {
+    if (!user?.uid || user.role !== 'parent') return;
+    const unsub = subscribeToUserNotifications(
+      user.uid,
+      (docs: NotificationDoc[]) => {
+        if (!docs || docs.length === 0) return;
+        const newest = docs[0];
+        // Initialize lastSeen on first run to avoid spamming existing items
+        if (!lastSeenNotif.current) {
+          lastSeenNotif.current = newest.createdAt || null;
+          return;
+        }
+        if (newest.createdAt && lastSeenNotif.current && newest.createdAt > lastSeenNotif.current) {
+          lastSeenNotif.current = newest.createdAt;
+          const title = newest.title || t('notification');
+          const body = newest.body || '';
+          if (Capacitor.isNativePlatform()) {
+            tryLocalNotify(title, body);
+          } else if (typeof window !== 'undefined' && 'Notification' in window) {
+            try {
+              if (Notification.permission === 'granted') {
+                new Notification(title, { body });
+              } else if (Notification.permission !== 'denied') {
+                Notification.requestPermission().then((perm) => {
+                  if (perm === 'granted') new Notification(title, { body });
+                });
+              }
+            } catch {}
+          }
+        }
+      },
+      true // onlyUnread
+    );
+    return () => {
+      try { unsub?.(); } catch {}
+    };
+  }, [user?.uid, user?.role, t]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -86,14 +149,12 @@ const AppRoutes = () => {
     };
   }, [navigate]);
 
-  if (loading) return <SplashScreen />;
+  if (showSplash) return <SplashScreen />;
   if (!user && !BYPASS_AUTH) {
     return <AuthPortal />;
   }
 
-  if (user.role === 'teacher' && !user.institutionId) {
-    return <JoinInstitution />;
-  }
+  // Teacher role removed
 
   if (user.role === 'institute' && user.status === 'pending') {
     return <PendingApproval />;
@@ -116,30 +177,14 @@ const AppRoutes = () => {
         </Route>
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
+        <Route path="activities-planner" element={<ActivitiesPlanner />} />
         <Route path="events" element={<Notices />} />
+        <Route path="feedbacks" element={<FeedbackManagement />} />
         <Route path="profile" element={<Settings />} />
         <Route path="settings" element={<Settings />} />
       </Route>
 
-      <Route
-        path="/teacher/*"
-        element={<ProtectedRoute roles={['teacher']}><DashboardLayout /></ProtectedRoute>}
-      >
-        <Route index element={<Navigate to={routes.teacher.dashboard} replace />} />
-        <Route path="dashboard" element={<TeacherDashboard />} />
-        <Route path="students" element={<TeacherStudents />} />
-        <Route path="lesson-plans" element={<TeacherLessonPlans />} />
-        <Route path="events" element={<Notices />} />
-        <Route path="gallery" element={<Gallery />} />
-        <Route path="notices" element={<Notices />} />
-        <Route path="profile" element={<Settings />} />
-        <Route path="settings" element={<Settings />} />
-      </Route>
-
-      <Route
-        path={routes.teacher.joinInstitution}
-        element={<ProtectedRoute roles={['teacher']}><JoinInstitution /></ProtectedRoute>}
-      />
+      {/* Teacher role routes removed */}
 
       {/* Student role removed */}
 
@@ -150,9 +195,11 @@ const AppRoutes = () => {
         <Route index element={<Navigate to={routes.parent.dashboard} replace />} />
         <Route path="dashboard" element={<ParentDashboard />} />
         <Route path="events" element={<Notices />} />
-        <Route path="my-attendance" element={<MyAttendance />} />
+        <Route path="child-activities" element={<ChildActivities />} />
+        <Route path="my-attendance" element={<Navigate to={routes.parent.childActivities!} replace />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
+        <Route path="feedback" element={<FeedbackPage />} />
         <Route path="profile" element={<Settings />} />
         <Route path="settings" element={<Settings />} />
       </Route>
@@ -163,9 +210,9 @@ const AppRoutes = () => {
       >
         <Route index element={<Navigate to={routes['institute'].dashboard} replace />} />
         <Route path="dashboard" element={<InstituteDashboard />} />
-        <Route path="students" element={<TeacherStudents />} />
-        <Route path="teachers" element={<InstituteTeachers />} />
-        <Route path="lesson-plans" element={<TeacherLessonPlans />} />
+        <Route path="students" element={<SharedStudents />} />
+        <Route path="lesson-plans" element={<SharedLessonPlans />} />
+        <Route path="activities-planner" element={<ActivitiesPlanner />} />
         <Route path="events" element={<Notices />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="notices" element={<Notices />} />
@@ -175,11 +222,18 @@ const AppRoutes = () => {
 
       <Route path="/pending-approval" element={<PendingApproval />} />
 
-      {/* About */}
-      <Route path="/about" element={<About />} />
-
-      {/* Public/simple route for team credits (accessible when app shell is loaded) */}
-      <Route path="/about/credits" element={<AboutCredits />} />
+      {/* About inside app shell */}
+      <Route
+        path="/about/*"
+        element={
+          <ProtectedRoute roles={['abs-admin','parent','institute']}>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<About />} />
+        <Route path="credits" element={<AboutCredits />} />
+      </Route>
 
       <Route path="*" element={<NotFound />} />
     </Routes>

@@ -1,0 +1,6 @@
+[
+  { "id": "early", "nameKey": "band.early", "order": 1 },
+  { "id": "primary", "nameKey": "band.primary", "order": 2 },
+  { "id": "middle", "nameKey": "band.middle", "order": 3 },
+  { "id": "secondary", "nameKey": "band.secondary", "order": 4 }
+]

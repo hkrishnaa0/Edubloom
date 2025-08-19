@@ -1,0 +1,34 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper functions
+    function isSignedIn() { return request.auth != null; }
+    function userDoc() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)); }
+    function hasRole(role) { return isSignedIn() && userDoc().data.role == role; }
+    function sameInstitution(institutionId) { return userDoc().data.institutionId == institutionId; }
+
+    // Global media - only admins can upload, everyone can read
+    match /global-media/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if hasRole('abs-admin');
+    }
+
+    // Institution-specific media
+    match /institutions/{institutionId}/media/{fileName} {
+      allow read: if isSignedIn() && (hasRole('abs-admin') || sameInstitution(institutionId));
+      allow write: if isSignedIn() && (hasRole('abs-admin') || sameInstitution(institutionId));
+    }
+
+    // Legacy gallery media paths
+    match /gallery/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+
+    // User profile images
+    match /profile-images/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (hasRole('abs-admin') || request.auth.uid == userId);
+    }
+  }
+}

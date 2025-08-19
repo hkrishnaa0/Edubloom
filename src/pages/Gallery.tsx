@@ -48,6 +48,9 @@ import {
   getGalleryItems as getGalleryFs,
   addGalleryItem as addGalleryFs,
   deleteGalleryItem as deleteGalleryFs,
+  getMediaFiles,
+  uploadGlobalMedia,
+  deleteMediaFile,
 } from '@/lib/firestoreService';
 import { uploadMedia, deleteMedia } from '@/lib/galleryApi';
 import { getSignedUrl } from '@/lib/galleryApi';
@@ -110,12 +113,40 @@ export const Gallery: React.FC = () => {
   const loadGalleryItems = async () => {
     setIsLoading(true);
     try {
-      const list = await getGalleryFs(user?.institutionId);
-      const items = (list as unknown as GalleryItem[]).sort(
+      // Use new getMediaFiles function that handles global/local visibility
+      const mediaFiles = await getMediaFiles(user?.institutionId, true);
+      
+      // Convert media files to gallery items format
+      const items: GalleryItem[] = mediaFiles.map((media: any) => ({
+        id: media.id,
+        title: media.fileName || media.originalName || 'Untitled',
+        description: media.description || '',
+        mediaUrl: media.url,
+        storageKey: media.storageKey,
+        mediaType: media.type === 'image' ? 'photo' : 'video',
+        category: media.category || 'activities',
+        uploadedBy: media.uploaderName || 'Unknown',
+        uploadedAt: media.createdAt,
+        tags: media.tags || [],
+        isGlobal: media.isGlobal || false,
+        media: [{
+          url: media.url,
+          type: media.type === 'image' ? 'photo' : 'video',
+          storageKey: media.storageKey,
+          alt: media.fileName
+        }]
+      }));
+
+      // Also get legacy gallery items for backward compatibility
+      const legacyItems = await getGalleryFs(user?.institutionId);
+      const allItems = [...items, ...(legacyItems as unknown as GalleryItem[])];
+      
+      const sortedItems = allItems.sort(
         (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
       );
-      setGalleryItems(items);
-      await resolveSignedUrls(items).catch(() => {});
+      
+      setGalleryItems(sortedItems);
+      await resolveSignedUrls(sortedItems).catch(() => {});
     } finally {
       setIsLoading(false);
     }
@@ -126,7 +157,8 @@ export const Gallery: React.FC = () => {
     for (const it of items) {
       if (it.media && Array.isArray(it.media) && it.media.length) {
         it.media.forEach((m, idx) => {
-          if (m.storageKey) {
+          // Skip Firebase Storage URLs (global media) - they're already proper download URLs
+          if (m.storageKey && !m.storageKey.startsWith('global-media/')) {
             tasks.push(
               getSignedUrl(m.storageKey)
                 .then((url) => [`${it.id}:${idx}`, url] as [string, string])
@@ -134,7 +166,8 @@ export const Gallery: React.FC = () => {
             );
           }
         });
-      } else if (it.storageKey) {
+      } else if (it.storageKey && !it.storageKey.startsWith('global-media/')) {
+        // Skip Firebase Storage URLs (global media) - they're already proper download URLs
         tasks.push(
           getSignedUrl(it.storageKey)
             .then((url) => [it.id, url] as [string, string])
@@ -143,16 +176,26 @@ export const Gallery: React.FC = () => {
       }
     }
     if (tasks.length === 0) return;
-    const entries = await Promise.all(tasks);
-    setDisplayUrls((prev) => {
-      const next = { ...prev } as Record<string, string>;
-      for (const [k, v] of entries) next[k] = v;
-      return next;
-    });
+    const results = await Promise.all(tasks);
+    const urlMap = new Map(results);
+    setGalleryItems((prev) =>
+      prev.map((it) => {
+        if (it.media && Array.isArray(it.media) && it.media.length) {
+          const updatedMedia = it.media.map((m, idx) => {
+            const key = `${it.id}:${idx}`;
+            return urlMap.has(key) ? { ...m, url: urlMap.get(key)! } : m;
+          });
+          return { ...it, media: updatedMedia };
+        } else if (urlMap.has(it.id)) {
+          return { ...it, mediaUrl: urlMap.get(it.id)! };
+        }
+        return it;
+      })
+    );
   }
 
   // Periodically refresh signed URLs for currently loaded items (TTL/2)
-    useEffect(() => {
+  useEffect(() => {
     const ttlSec = Number((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_SIGNED_TTL || 3600);
     const intervalMs = Math.max(30000, Math.floor((ttlSec * 1000) / 2));
     if (!galleryItems.length) return;
@@ -213,11 +256,20 @@ export const Gallery: React.FC = () => {
         tags: uploadData.tags ? uploadData.tags.split(',').map(tag => tag.trim()) : [],
         isGlobal: uploadData.isGlobal,
       };
-      await addGalleryFs(
-        newItem,
-        user?.institutionId,
-        user?.role === 'abs-admin' ? uploadData.isGlobal : false,
-      );
+      // Use the new uploadGlobalMedia function for global uploads, otherwise use existing flow
+      if (user?.role === 'abs-admin' && uploadData.isGlobal) {
+        // Upload as global media using the new system
+        for (const file of uploadData.files) {
+          await uploadGlobalMedia(file, user.uid);
+        }
+      } else {
+        // Use existing gallery system for local uploads
+        await addGalleryFs(
+          newItem,
+          user?.institutionId,
+          false, // Never global for non-admin users
+        );
+      }
       await loadGalleryItems();
       toast({
         title: t('success'),
@@ -269,39 +321,79 @@ export const Gallery: React.FC = () => {
   };
 
   const canDelete = user?.role === 'abs-admin' || user?.role === 'institute';
+  
+  const canDeleteItem = (item: GalleryItem) => {
+    if (!canDelete) return false;
+    
+    // Only abs-admin can delete global media
+    if (item.isGlobal || (item.storageKey && item.storageKey.startsWith('global-media/'))) {
+      return user?.role === 'abs-admin';
+    }
+    
+    // Institute and teachers can delete their own institution's media
+    return user?.role === 'abs-admin' || user?.role === 'institute';
+  };
 
   const handleDelete = async (item: GalleryItem) => {
-    if (!canDelete) {
+    if (!canDeleteItem(item)) {
+      const isGlobalMedia = item.isGlobal || (item.storageKey && item.storageKey.startsWith('global-media/'));
       toast({
         title: t('permissionDenied'),
-        description: t('noAccessToDelete'),
+        description: isGlobalMedia 
+          ? (language === 'en' ? 'Only administrators can delete global media' : 'உலகளாவிய ஊடகத்தை நிர்வாகிகள் மட்டுமே நீக்க முடியும்')
+          : t('noAccessToDelete'),
         variant: 'destructive',
       });
       return;
     }
     if (!window.confirm(t('areYouSureDeleteMedia'))) return;
     try {
-      // Delete binaries first to avoid orphans
+      // Handle different types of media deletion
       const keys: (string | undefined)[] = [];
       if (Array.isArray(item.media) && item.media.length) {
         keys.push(...item.media.map((m) => m.storageKey));
       } else if (item.storageKey) {
         keys.push(item.storageKey);
       }
+      
+      // Delete media files from appropriate storage
       for (const key of keys) {
         if (!key) continue;
-        const ok = await deleteMedia(key);
-        if (!ok) {
-          toast({
-            title: t('error'),
-            description: t('failedToDeleteMedia'),
-            variant: 'destructive',
-          });
-          return;
+        
+        // Check if it's a global media file (Firebase Storage)
+        if (key.startsWith('global-media/')) {
+          // Delete from Firebase Storage and media collection
+          const success = await deleteMediaFile(item.id, key);
+          if (!success) {
+            toast({
+              title: t('error'),
+              description: t('failedToDeleteMedia'),
+              variant: 'destructive',
+            });
+            return;
+          }
+        } else {
+          // Delete from Supabase storage
+          const ok = await deleteMedia(key);
+          if (!ok) {
+            toast({
+              title: t('error'),
+              description: t('failedToDeleteMedia'),
+              variant: 'destructive',
+            });
+            return;
+          }
         }
       }
-      // Then delete Firestore metadata
-      await deleteGalleryFs(item.id);
+      
+      // Delete from legacy gallery collection if it exists there
+      try {
+        await deleteGalleryFs(item.id);
+      } catch (err) {
+        // Item might not exist in gallery collection, which is fine
+        console.log('Item not found in gallery collection, skipping');
+      }
+      
       await loadGalleryItems();
       toast({
         title: t('success'),
@@ -309,6 +401,7 @@ export const Gallery: React.FC = () => {
       });
       speakText(t('mediaDeletedSuccessfully'));
     } catch (err) {
+      console.error('Delete error:', err);
       toast({
         title: t('error'),
         description: t('failedToDeleteMedia'),
@@ -534,7 +627,9 @@ export const Gallery: React.FC = () => {
                         }
                         disabled={isLoading}
                       />
-                      <Label htmlFor="isGlobal">{t('globalContent')}</Label>
+                      <Label htmlFor="isGlobal">
+                        {language === 'en' ? 'Share globally (visible to all institutions)' : 'உலகளாவிய பகிர்வு (அனைத்து நிறுவனங்களுக்கும் தெரியும்)'}
+                      </Label>
                     </div>
                   )}
                   <DialogFooter className="flex flex-col sm:flex-row gap-2">
@@ -593,8 +688,8 @@ export const Gallery: React.FC = () => {
                         uploadedAt: item.uploadedAt,
                         media: mediaArray,
                       } as any}
-                      onDelete={canDelete ? () => handleDelete(item) : undefined}
-                      canDelete={canDelete}
+                      onDelete={canDeleteItem(item) ? () => handleDelete(item) : undefined}
+                      canDelete={canDeleteItem(item)}
                     />
                   </div>
                 );

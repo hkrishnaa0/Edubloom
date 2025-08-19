@@ -14,25 +14,26 @@ import { routes } from '@/routes'
 import { LoadingScreen } from '@/components/LoadingScreen'
 
 type Mode = 'signin' | 'signup'
-type SignupRole = 'institute' | 'teacher'
+type SignupRole = 'institute' | 'abs-admin'
 
 const AuthPortal: React.FC = () => {
   const [mode, setMode] = useState<Mode>('signin')
-  const [loginRole, setLoginRole] = useState<'staff' | 'parent' | 'institute'>('staff')
+  const [loginRole, setLoginRole] = useState<'parent' | 'institute' | 'admin'>('institute')
+  const ALLOW_ADMIN_AUTH = (import.meta as any).env?.VITE_ALLOW_ADMIN_AUTH === 'true'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
   const [name, setName] = useState('')
-  const [role, setRole] = useState<SignupRole>('teacher')
+  const [role, setRole] = useState<SignupRole>('institute')
 
   const [studentId, setStudentId] = useState('')
   const [parentPhone, setParentPhone] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showBlockingLoading, setShowBlockingLoading] = useState(false)
 
-  const { login, signup, parentLogin, user, logout } = useAuth()
+  const { login, signup, parentLogin, user, logout, resetPassword } = useAuth()
   const { language, setLanguage, t, speakText } = useLanguage()
   const navigate = useNavigate()
 
@@ -51,8 +52,8 @@ const AuthPortal: React.FC = () => {
 
   const resetForm = () => {
     setEmail(''); setPassword(''); setShowPassword(false)
-    setName(''); setRole('teacher')
-    setLoginRole('staff'); setStudentId(''); setParentPhone('')
+    setName(''); setRole('institute')
+    setLoginRole('institute'); setStudentId(''); setParentPhone('')
   }
 
   const submitDisabled = useMemo(() => {
@@ -77,7 +78,7 @@ const AuthPortal: React.FC = () => {
           const r = await parentLogin(studentId, parentPhone)
           if (r.success) {
             speakText(t('welcomeBack'))
-            toast({ title: 'Edubloom', description: t('welcomeBack') })
+            toast({ title: t('success'), description: t('welcomeBack') })
           } else {
             toast({ title: t('error'), description: r.error || t('invalidCredentials'), variant: 'destructive' })
           }
@@ -98,10 +99,10 @@ const AuthPortal: React.FC = () => {
             return
           }
           const resolvedRole = r.role || user?.role
-          const allowedBySelection: Record<'staff' | 'institute' | 'parent', Array<'abs-admin' | 'institute' | 'teacher' | 'parent'>> = {
-            staff: ['abs-admin', 'teacher', 'institute'],
+          const allowedBySelection: Record<'institute' | 'parent' | 'admin', Array<'abs-admin' | 'institute' | 'parent'>> = {
             institute: ['institute'],
             parent: ['parent'],
+            admin: ['abs-admin'],
           }
           if (resolvedRole && !allowedBySelection[loginRole].includes(resolvedRole)) {
             const roleLabel = resolvedRole.replace('-', ' ')
@@ -111,7 +112,7 @@ const AuthPortal: React.FC = () => {
             return
           }
           speakText(t('welcomeBack'))
-          toast({ title: 'Edubloom', description: t('welcomeBack') })
+          toast({ title: t('success'), description: t('welcomeBack') })
         } finally {
           setIsSubmitting(false)
           setShowBlockingLoading(false)
@@ -125,14 +126,13 @@ const AuthPortal: React.FC = () => {
       try {
         const r = await signup({ email, password, name, role, institutionId: undefined, institutionName: undefined })
         if (r.success) {
-          if (role === 'teacher') navigate(routes.teacher.joinInstitution)
-          else if (role === 'institute') {
+          if (role === 'institute') {
             navigate('/pending-approval')
             toast({ title: t('signupSuccess'), description: 'Your institution request is pending approval.' })
           } else {
             navigate(routes[role].dashboard)
             speakText(t('welcomeBack'))
-            toast({ title: 'Edubloom', description: t('welcomeBack') })
+            toast({ title: t('success'), description: t('welcomeBack') })
           }
         } else {
           toast({ title: t('error'), description: r.error || t('error'), variant: 'destructive' })
@@ -154,13 +154,13 @@ const AuthPortal: React.FC = () => {
   }
 
   return (
-    <div className="safe-area-top min-h-[100svh] bg-gradient-primary flex items-center justify-center p-4">
+    <div className="safe-area-top min-h-[100svh] bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="flex justify-end">
-          <div className="flex items-center gap-2 bg-white/10 rounded-lg p-2">
-            <Globe className="h-4 w-4 text-white" />
+          <div className="flex items-center gap-2 bg-muted/50 rounded-lg p-2">
+            <Globe className="h-4 w-4 text-foreground" />
             <Select value={language} onValueChange={handleLanguageChange}>
-              <SelectTrigger className="w-20 h-8 bg-transparent border-white/20 text-white">
+              <SelectTrigger className="w-20 h-8 bg-transparent border-border text-foreground">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -170,12 +170,24 @@ const AuthPortal: React.FC = () => {
             </Select>
           </div>
         </div>
-        <div className="text-center text-white">
+        <div className="text-center text-foreground">
           <div className="flex justify-center mb-4">
-            <div className="bg-white/20 p-4 rounded-full"><GraduationCap size={48} /></div>
+            <div className="relative">
+              <img
+                src="/logo.png"
+                alt="App Logo"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.src = '/logo.jpg';
+                }}
+                className="h-16 md:h-20 w-auto object-contain"
+              />
+              <span className="absolute -inset-2 rounded-xl bg-primary/10 blur-lg" aria-hidden />
+            </div>
           </div>
-          <h1 className="text-3xl font-bold mb-2">Edubloom</h1>
-          <p className="text-white/90">{language === 'en' ? 'Educational Resource Planning System' : 'கல்வி வள மேலாண்மை அமைப்பு'}</p>
+          {/* App name removed; keep byline */}
+          <p className="text-sm text-muted-foreground mb-2">by GRD SCIB</p>
+          <p className="text-foreground/80">{language === 'en' ? 'Educational Resource Planning system for specially abled children' : 'சிறப்பு திறன் கொண்ட குழந்தைகளுக்கான கல்வி வள மேலாண்மை அமைப்பு'}</p>
         </div>
         <Card className="border-0 shadow-xl">
           <CardHeader className="space-y-1">
@@ -191,10 +203,12 @@ const AuthPortal: React.FC = () => {
 
               <TabsContent value="signin">
                 <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                  <div className="flex items-center gap-2">
-                    <Button type="button" variant={loginRole === 'staff' ? 'default' : 'outline'} onClick={() => setLoginRole('staff')} className="flex-1" disabled={isSubmitting}>{language === 'en' ? 'Staff' : 'பணியாளர்'}</Button>
+                  <div className="flex items-center gap-2 flex-wrap">
                     <Button type="button" variant={loginRole === 'institute' ? 'default' : 'outline'} onClick={() => setLoginRole('institute')} className="flex-1" disabled={isSubmitting}>{language === 'en' ? 'Institution' : 'நிறுவனம்'}</Button>
                     <Button type="button" variant={loginRole === 'parent' ? 'default' : 'outline'} onClick={() => setLoginRole('parent')} className="flex-1" disabled={isSubmitting}>{t('parent')}</Button>
+                    {ALLOW_ADMIN_AUTH && (
+                      <Button type="button" variant={loginRole === 'admin' ? 'default' : 'outline'} onClick={() => setLoginRole('admin')} className="flex-1" disabled={isSubmitting}>Admin</Button>
+                    )}
                   </div>
                   {loginRole === 'parent' ? (
                     <>
@@ -232,7 +246,34 @@ const AuthPortal: React.FC = () => {
                           <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button>
                         </div>
                         {passwordError && <p className="text-xs text-destructive">{passwordError}</p>}
-                        <Button type="button" variant="link" className="px-0 h-auto text-xs">{t('forgotPassword') || 'Forgot password?'}</Button>
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="px-0 h-auto text-xs"
+                          onClick={async () => {
+                            if (!email) {
+                              toast({ title: t('error'), description: t('enterYourEmail') || 'Please enter your email first', variant: 'destructive' });
+                              return;
+                            }
+                            if (/.+@.+\..+/.test(email) === false) {
+                              toast({ title: t('error'), description: t('invalidEmail') || 'Enter a valid email', variant: 'destructive' });
+                              return;
+                            }
+                            try {
+                              const r = await resetPassword(email);
+                              if (r.success) {
+                                toast({ title: t('success'), description: t('passwordResetEmailSent') || 'Password reset email sent. Please check your inbox.' });
+                              } else {
+                                toast({ title: t('error'), description: t('passwordResetEmailFailed') || r.error || 'Failed to send password reset email', variant: 'destructive' });
+                              }
+                            } catch (e) {
+                              toast({ title: t('error'), description: t('passwordResetEmailFailed') || 'Failed to send password reset email', variant: 'destructive' });
+                            }
+                          }}
+                          disabled={isSubmitting}
+                        >
+                          {t('forgotPassword') || 'Forgot password?'}
+                        </Button>
                       </div>
                     </>
                   )}
@@ -276,8 +317,10 @@ const AuthPortal: React.FC = () => {
                         <SelectValue placeholder={language === 'en' ? 'Select your role' : 'உங்கள் பங்கைத் தேர்ந்தெடுக்கவும்'} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="teacher">{t('teacher')}</SelectItem>
                         <SelectItem value="institute">Institute</SelectItem>
+                        {(import.meta as any).env?.VITE_ALLOW_ADMIN_AUTH === 'true' && (
+                          <SelectItem value="abs-admin">Admin</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>

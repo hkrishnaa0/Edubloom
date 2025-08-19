@@ -1,0 +1,37 @@
+[
+  {
+    "id": "storyCircle",
+    "titleKey": "activity.storyCircle.title",
+    "descKey": "activity.storyCircle.desc",
+    "domainIds": ["literacy", "socioEmotional"],
+    "suggestedBandIds": ["early", "primary"]
+  },
+  {
+    "id": "clayModeling",
+    "titleKey": "activity.clayModeling.title",
+    "descKey": "activity.clayModeling.desc",
+    "domainIds": ["physical", "arts"],
+    "suggestedBandIds": ["early", "primary"]
+  },
+  {
+    "id": "marketRolePlay",
+    "titleKey": "activity.marketRolePlay.title",
+    "descKey": "activity.marketRolePlay.desc",
+    "domainIds": ["numeracy", "lifeSkills", "socioEmotional"],
+    "suggestedBandIds": ["primary", "middle"]
+  },
+  {
+    "id": "natureWalk",
+    "titleKey": "activity.natureWalk.title",
+    "descKey": "activity.natureWalk.desc",
+    "domainIds": ["natureScience", "physical"],
+    "suggestedBandIds": ["primary", "middle"]
+  },
+  {
+    "id": "groupSong",
+    "titleKey": "activity.groupSong.title",
+    "descKey": "activity.groupSong.desc",
+    "domainIds": ["arts", "socioEmotional"],
+    "suggestedBandIds": ["early", "primary", "middle"]
+  }
+]

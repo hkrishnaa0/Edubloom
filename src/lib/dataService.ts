@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Student } from './types';
-import localData from '@/data/localData.json';
 
 // Local Storage Keys
 const STORAGE_KEYS = {
@@ -42,31 +41,31 @@ const writeToJsonFile = async (data: any, filename: string) => {
 // Initialize sample data if not exists
 const initializeSampleData = () => {
   if (!localStorage.getItem(STORAGE_KEYS.STUDENTS)) {
-    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(localData.students));
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify([]));
   }
 
   if (!localStorage.getItem(STORAGE_KEYS.ATTENDANCE)) {
-    localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(localData.attendance));
+    localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify([]));
   }
 
   if (!localStorage.getItem(STORAGE_KEYS.GRADES)) {
-    localStorage.setItem(STORAGE_KEYS.GRADES, JSON.stringify(localData.grades));
+    localStorage.setItem(STORAGE_KEYS.GRADES, JSON.stringify([]));
   }
 
   if (!localStorage.getItem(STORAGE_KEYS.EVENTS)) {
-    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(localData.events));
+    localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify([]));
   }
 
   if (!localStorage.getItem(STORAGE_KEYS.NOTICES)) {
-    localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify(localData.notices));
+    localStorage.setItem(STORAGE_KEYS.NOTICES, JSON.stringify([]));
   }
 
   if (!localStorage.getItem(STORAGE_KEYS.GALLERY)) {
-    localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(localData.gallery));
+    localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify([]));
   }
 
   if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(localData.users));
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([]));
   }
   // Ensure one-time migration of legacy user roles
   if (!localStorage.getItem(STORAGE_KEYS.USERS_MIGRATED)) {

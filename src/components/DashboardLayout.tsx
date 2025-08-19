@@ -12,11 +12,11 @@ import {
   Image,
   Megaphone,
   Building2,
-  UserCheck,
   Bell,
   Plus,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Info
 } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -43,44 +43,67 @@ const navItems: NavItem[] = [
     label: 'dashboard',
     icon: Home,
     routeKey: 'dashboard',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'parent', 'institute'],
     description: 'overview'
   },
   {
     label: 'students',
     icon: Users,
     routeKey: 'students',
-    roles: ['teacher', 'institute'],
+    roles: ['institute'],
     description: 'manageStudents'
   },
   // Removed student flows; parent can still view My Attendance via page
   {
-    label: 'lessonPlans',
+    label: 'activitiesPlanner',
     icon: BookOpen,
-    routeKey: 'lessonPlans',
-    roles: ['teacher', 'institute'],
-    description: 'createLessons'
+    routeKey: 'activitiesPlanner',
+    roles: ['institute'],
+    description: 'planActivities'
+  },
+  {
+    label: 'childActivities',
+    icon: GraduationCap,
+    routeKey: 'childActivities',
+    roles: ['parent'],
+    description: 'viewYourChildActivities'
   },
   {
     label: 'gallery',
     icon: Image,
     routeKey: 'gallery',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'parent', 'institute'],
     description: 'photoGallery'
   },
   {
     label: 'notices',
     icon: Megaphone,
     routeKey: 'notices',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'parent', 'institute'],
     description: 'announcements'
+  },
+  {
+    label: 'feedbackManagement',
+    icon: Megaphone,
+    routeKey: 'feedbacks',
+    roles: ['abs-admin'],
+    description: 'reviewAndRespond'
   },
   {
     label: 'settings',
     icon: Settings,
     routeKey: 'settings',
-    roles: ['abs-admin', 'teacher', 'parent', 'institute'],
+    roles: ['abs-admin', 'parent', 'institute'],
     description: 'profileAndSettings'
+  },
+  // Static About route (common across roles)
+  {
+    label: 'about',
+    icon: Info,
+    routeKey: 'settings', // placeholder, fullPath used below
+    roles: ['abs-admin', 'parent', 'institute'],
+    description: 'about',
+    fullPath: '/about',
   },
   {
     label: 'institutions',
@@ -90,11 +113,11 @@ const navItems: NavItem[] = [
     description: 'manageInstitutions'
   },
   {
-    label: 'teachers',
-    icon: UserCheck,
-    routeKey: 'teachers',
-    roles: ['institute'],
-    description: 'manageTeachers'
+    label: 'parentFeedback',
+    icon: Megaphone,
+    routeKey: 'feedback',
+    roles: ['parent'],
+    description: 'submitFeedback'
   },
 ];
 
@@ -142,7 +165,8 @@ export const DashboardLayout = () => {
   const filteredNavItems = navItems
     .filter(item => item.roles.includes(user?.role || ''))
     .map(item => {
-      const routeValue = routes[user?.role as Role][item.routeKey];
+      const role = (user?.role || 'institute') as Role;
+      const routeValue = item.fullPath ?? routes[role][item.routeKey];
       const fullPath = typeof routeValue === 'function' ? '' : (routeValue || '');
       return { ...item, fullPath };
     })
@@ -159,7 +183,6 @@ export const DashboardLayout = () => {
   const getRoleColor = (role: string) => {
     switch (role) {
       case 'abs-admin': return 'bg-destructive';
-      case 'teacher': return 'bg-primary';
       case 'parent': return 'bg-warning';
       case 'institute': return 'bg-secondary';
       default: return 'bg-muted';
@@ -167,7 +190,7 @@ export const DashboardLayout = () => {
   };
 
   const currentItem = filteredNavItems.find(item => item.fullPath === location.pathname);
-  const roleForBreadcrumb = (user?.role || 'teacher') as Role;
+  const roleForBreadcrumb = (user?.role || 'institute') as Role;
   const noticesItem = filteredNavItems.find(i => i.label === 'notices');
   const settingsItem = filteredNavItems.find(i => i.label === 'settings');
   const pth = location.pathname;
@@ -194,12 +217,6 @@ export const DashboardLayout = () => {
                 alt="Edubloom"
                 className="h-10 w-auto object-contain"
               />
-              <Badge
-                variant="secondary"
-                className="mt-1 h-5 px-2 py-0 text-[10px] leading-5"
-              >
-                Beta
-              </Badge>
               <p className="text-sm text-sidebar-foreground/70">by GRD SCIB</p>
             </div>
           )}
@@ -221,7 +238,7 @@ export const DashboardLayout = () => {
             {filteredNavItems.map((item) => {
               const Icon = item.icon;
               const p = location.pathname;
-              const role = (user?.role || 'teacher') as Role;
+              const role = (user?.role || 'institute') as Role;
               let isActive = p === item.fullPath;
               if (item.label === 'settings') {
                 const settingsPath = routes[role].settings as string;
@@ -274,7 +291,7 @@ export const DashboardLayout = () => {
             {filteredNavItems.map((item) => {
               const Icon = item.icon;
               const p = location.pathname;
-              const role = (user?.role || 'teacher') as Role;
+              const role = (user?.role || 'institute') as Role;
               let isActive = p === item.fullPath;
               if (item.label === 'settings') {
                 const settingsPath = routes[role].settings as string;
@@ -336,12 +353,6 @@ export const DashboardLayout = () => {
                     alt="Edubloom"
                     className="h-6 w-auto object-contain"
                   />
-                  <Badge
-                    variant="secondary"
-                    className="mt-1 h-5 px-2 py-0 text-[10px] leading-5"
-                  >
-                    Beta
-                  </Badge>
                 </div>
               </div>
               <span className="text-muted-foreground">/</span>
@@ -389,7 +400,7 @@ export const DashboardLayout = () => {
                 {mobileMenuItems.map((item) => {
                   const Icon = item.icon;
                   const p = location.pathname;
-                const role = (user?.role || 'teacher') as Role;
+                const role = (user?.role || 'institute') as Role;
                 let isActive = p === item.fullPath;
                 if (item.label === 'notices') {
                   const noticesPath = (routes[role].notices) as string;

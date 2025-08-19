@@ -11,8 +11,26 @@ import {
   setDoc,
   updateDoc,
   where,
+  orderBy,
+  onSnapshot,
+  Timestamp,
 } from 'firebase/firestore';
-import type { Institution, Student, User } from './types';
+import type {
+  Institution,
+  Student,
+  User,
+  ActivityDomain,
+  ActivityBand,
+  Skill,
+  ActivityItem,
+  ActivityLog,
+  ActivityPlan,
+  LessonPlan,
+  StudentCategory,
+  Feedback,
+} from './types';
+import { storage } from './firebase';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
 /**
  * Create a new institution document. Only admins should call this.
@@ -35,8 +53,92 @@ export async function createInstitution(
     contactInfo: contactInfo || {},
     settings: settings || {},
     createdAt: new Date().toISOString(),
+    // Satisfy Institution required fields
+    admins: [adminId],
+    teachers: [],
+    status: 'active',
   } as Omit<Institution, 'id'> & { adminId: string; joinCode: string; createdAt: string });
   return { id: ref.id, joinCode };
+}
+
+// Realtime subscriptions and mutations for notifications
+export interface NotificationDoc extends NotificationPayload { id: string }
+
+export function subscribeToUserNotifications(
+  userId: string,
+  onChange: (items: NotificationDoc[]) => void,
+  onlyUnread = false,
+): () => void {
+  const ref = collection(db, 'notifications');
+  const constraints: any[] = [where('userId', '==', userId)];
+  if (onlyUnread) constraints.push(where('read', '==', false));
+  constraints.push(orderBy('createdAt', 'desc'));
+  return onSnapshot(query(ref, ...constraints), (snap) => {
+    const items: NotificationDoc[] = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
+    onChange(items);
+  });
+}
+
+export async function markNotificationRead(id: string): Promise<void> {
+  await updateDoc(doc(db, 'notifications', id), { read: true });
+}
+
+export async function markAllNotificationsRead(userId: string): Promise<void> {
+  const snap = await getDocs(query(collection(db, 'notifications'), where('userId', '==', userId), where('read', '==', false)));
+  await Promise.all(snap.docs.map((d) => updateDoc(d.ref, { read: true })));
+}
+
+/**
+ * Feedback management (parents -> admins)
+ */
+export async function addFeedback(entry: Omit<Feedback, 'id'>): Promise<string> {
+  // Firestore disallows undefined values
+  const payload = Object.fromEntries(
+    Object.entries(entry).filter(([, v]) => v !== undefined),
+  ) as Omit<Feedback, 'id'>;
+  const ref = await addDoc(collection(db, 'feedbacks'), payload as any);
+  return ref.id;
+}
+
+export async function updateFeedback(id: string, updates: Partial<Feedback>): Promise<void> {
+  const payload = Object.fromEntries(
+    Object.entries(updates).filter(([, v]) => v !== undefined),
+  ) as Partial<Feedback>;
+  await updateDoc(doc(db, 'feedbacks', id), payload as any);
+}
+
+export async function getFeedbacks(
+  institutionId?: string,
+  opts?: { status?: Feedback['status'] | 'all'; category?: Feedback['category'] | 'all' }
+): Promise<Feedback[]> {
+  const refCol = collection(db, 'feedbacks');
+  const constraints: any[] = [];
+  if (institutionId) constraints.push(where('institutionId', '==', institutionId));
+  if (opts?.status && opts.status !== 'all') constraints.push(where('status', '==', opts.status));
+  if (opts?.category && opts.category !== 'all') constraints.push(where('category', '==', opts.category));
+  const snap = await getDocs(constraints.length ? query(refCol, ...constraints) : refCol);
+  const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Feedback, 'id'>) } as Feedback));
+  // Sort client-side by createdAt desc to avoid index requirements
+  return items.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+}
+
+export function subscribeFeedbacks(
+  institutionId: string | undefined,
+  opts: { status?: Feedback['status'] | 'all'; category?: Feedback['category'] | 'all' } | undefined,
+  onData: (items: Feedback[]) => void,
+): () => void {
+  const refCol = collection(db, 'feedbacks');
+  const constraints: any[] = [];
+  if (institutionId) constraints.push(where('institutionId', '==', institutionId));
+  if (opts?.status && opts.status !== 'all') constraints.push(where('status', '==', opts.status));
+  if (opts?.category && opts.category !== 'all') constraints.push(where('category', '==', opts.category));
+  const qy = constraints.length ? query(refCol, ...constraints) : refCol;
+  return onSnapshot(qy, (snap) => {
+    const items = snap.docs
+      .map((d) => ({ id: d.id, ...(d.data() as Omit<Feedback, 'id'>) } as Feedback))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    onData(items);
+  });
 }
 
 export async function getInstitutions(): Promise<Institution[]> {
@@ -100,6 +202,7 @@ export async function rejectInstituteUser(userId: string): Promise<void> {
  * Join a teacher to an institution by join code.
  * Updates the teacher user document's institutionId.
  */
+// DEPRECATED: Teacher role removed. Kept for backward compatibility to only attach institutionId.
 export async function joinInstitutionAsTeacher(
   uid: string,
   joinCode: string,
@@ -115,8 +218,7 @@ export async function joinInstitutionAsTeacher(
   const institution = snap.docs[0];
   await updateDoc(doc(db, 'users', uid), {
     institutionId: institution.id,
-    role: 'teacher',
-  });
+  } as Partial<User>);
   return institution.id;
 }
 
@@ -192,6 +294,7 @@ export async function updateUserProfile(uid: string, data: Partial<User>): Promi
   await updateDoc(doc(db, 'users', uid), data as any)
 }
 
+// DEPRECATED: Teacher role removed. This will only set institutionId and status.
 export async function approveJoinRequest(
   teacherId: string,
   institutionId: string,
@@ -199,7 +302,6 @@ export async function approveJoinRequest(
   // Update teacher user doc
   await updateDoc(doc(db, 'users', teacherId), {
     institutionId,
-    role: 'teacher',
     status: 'active',
   } as Partial<User>);
 
@@ -234,9 +336,10 @@ export async function denyJoinRequest(
   );
 }
 
+// NOTE: Teacher role removed; return institute users as stand-in for staff listing
 export async function getTeachers(institutionId?: string): Promise<User[]> {
   const ref = collection(db, 'users');
-  const constraints = [where('role', '==', 'teacher')];
+  const constraints = [where('role', '==', 'institute')];
   if (institutionId) {
     constraints.push(where('institutionId', '==', institutionId));
   }
@@ -262,9 +365,12 @@ export async function addStudentWithParents(
   parents: ParentInput[],
 ): Promise<string> {
   const parentIds = parents.map((p) => p.id);
+
+  // Create student doc referencing parentIds
   const studentRef = doc(collection(db, 'students'));
   await setDoc(studentRef, { ...student, parentIds });
 
+  // Ensure each parent exists and references the child
   for (const parent of parents) {
     const parentRef = doc(db, 'users', parent.id);
     await setDoc(
@@ -276,6 +382,7 @@ export async function addStudentWithParents(
         role: 'parent',
         institutionId: parent.institutionId,
         phone: parent.phone,
+        status: 'active',
       } satisfies User,
       { merge: true },
     );
@@ -451,6 +558,83 @@ export async function deleteNotice(id: string): Promise<void> {
 }
 
 /**
+ * Notifications (basic): write per-parent notification docs when new content is created
+ */
+interface NotificationPayload {
+  userId: string;
+  title: string;
+  body: string;
+  type: 'notice' | 'activity_plan';
+  refType: 'notice' | 'activity_plan';
+  refId: string;
+  institutionId: string;
+  createdAt: string;
+  read: boolean;
+}
+
+async function getParentUserIdsByInstitution(institutionId: string): Promise<string[]> {
+  const snap = await getDocs(
+    query(collection(db, 'users'), where('role', '==', 'parent'), where('institutionId', '==', institutionId))
+  );
+  return snap.docs.map((d) => d.id);
+}
+
+export async function notifyParentsOfNotice(
+  institutionId: string,
+  noticeId: string,
+  title: string,
+  body: string,
+  priority?: string,
+): Promise<number> {
+  if (!institutionId) return 0;
+  const parentIds = await getParentUserIdsByInstitution(institutionId);
+  if (parentIds.length === 0) return 0;
+  const now = new Date().toISOString();
+  const items: NotificationPayload[] = parentIds.map((uid) => ({
+    userId: uid,
+    title,
+    body: priority ? `${body}\n(${priority})` : body,
+    type: 'notice',
+    refType: 'notice',
+    refId: noticeId,
+    institutionId,
+    createdAt: now,
+    read: false,
+  }));
+  await Promise.all(items.map((it) => addDoc(collection(db, 'notifications'), it as any)));
+  return items.length;
+}
+
+export async function notifyParentsOfActivityPlan(
+  institutionId: string,
+  planId: string,
+  title: string,
+  dateISO: string,
+  categories?: string[],
+): Promise<number> {
+  if (!institutionId) return 0;
+  const parentIds = await getParentUserIdsByInstitution(institutionId);
+  if (parentIds.length === 0) return 0;
+  const now = new Date().toISOString();
+  const bodyLines = [dateISO, categories && categories.length ? `Categories: ${categories.join(', ')}` : '']
+    .filter(Boolean)
+    .join(' | ');
+  const items: NotificationPayload[] = parentIds.map((uid) => ({
+    userId: uid,
+    title,
+    body: bodyLines,
+    type: 'activity_plan',
+    refType: 'activity_plan',
+    refId: planId,
+    institutionId,
+    createdAt: now,
+    read: false,
+  }));
+  await Promise.all(items.map((it) => addDoc(collection(db, 'notifications'), it as any)));
+  return items.length;
+}
+
+/**
  * Gallery management (scoped by institution)
  */
 export interface GalleryDoc { id: string; [key: string]: any }
@@ -494,4 +678,445 @@ export async function updateGalleryItem(id: string, data: any): Promise<void> {
 
 export async function deleteGalleryItem(id: string): Promise<void> {
   await deleteDoc(doc(db, 'gallery', id));
+}
+
+/**
+ * Activity-first data model APIs
+ */
+
+// Domains
+export async function getActivityDomains(institutionId?: string): Promise<ActivityDomain[]> {
+  const ref = collection(db, 'activityDomains');
+  const q = institutionId ? query(ref, where('institutionId', '==', institutionId)) : ref;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActivityDomain) }));
+}
+
+export async function upsertActivityDomain(id: string | null, data: Omit<ActivityDomain, 'id'>): Promise<string> {
+  if (id) {
+    await setDoc(doc(db, 'activityDomains', id), data as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'activityDomains'), data as any);
+  return ref.id;
+}
+
+// Bands
+export async function getActivityBands(institutionId?: string): Promise<ActivityBand[]> {
+  const ref = collection(db, 'activityBands');
+  const q = institutionId ? query(ref, where('institutionId', '==', institutionId)) : ref;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActivityBand) }));
+}
+
+export async function upsertActivityBand(id: string | null, data: Omit<ActivityBand, 'id'>): Promise<string> {
+  if (id) {
+    await setDoc(doc(db, 'activityBands', id), data as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'activityBands'), data as any);
+  return ref.id;
+}
+
+// Skills
+export async function getSkills(institutionId?: string, domainId?: string, bandId?: string): Promise<Skill[]> {
+  let refQ: any = collection(db, 'skills');
+  const filters: any[] = [];
+  if (institutionId) filters.push(where('institutionId', '==', institutionId));
+  if (domainId) filters.push(where('domainId', '==', domainId));
+  if (bandId) filters.push(where('bandId', '==', bandId));
+  const q = filters.length ? query(refQ, ...filters) : refQ;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Skill) }));
+}
+
+export async function upsertSkill(id: string | null, data: Omit<Skill, 'id'>): Promise<string> {
+  if (id) {
+    await setDoc(doc(db, 'skills', id), data as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'skills'), data as any);
+  return ref.id;
+}
+
+// Activities
+export async function getActivities(institutionId?: string, domainId?: string): Promise<ActivityItem[]> {
+  let refQ: any = collection(db, 'activities');
+  const filters: any[] = [];
+  if (institutionId) filters.push(where('institutionId', '==', institutionId));
+  // Firestore cannot query array-contains-any with dynamic list easily; when domainId is provided, filter client-side after fetch
+  const q = filters.length ? query(refQ, ...filters) : refQ;
+  const snap = await getDocs(q);
+  let items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActivityItem) }));
+  if (domainId) items = items.filter((a) => Array.isArray(a.domainIds) && a.domainIds.includes(domainId));
+  return items;
+}
+
+export async function upsertActivity(id: string | null, data: Omit<ActivityItem, 'id'>): Promise<string> {
+  if (id) {
+    await setDoc(doc(db, 'activities', id), data as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'activities'), data as any);
+  return ref.id;
+}
+
+// Activity Logs
+export async function addActivityLog(entry: Omit<ActivityLog, 'id'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'activityLogs'), entry as any);
+  return ref.id;
+}
+
+export async function getActivityLogsByStudent(studentId: string, limitCount = 50): Promise<ActivityLog[]> {
+  const refQ = query(collection(db, 'activityLogs'), where('studentId', '==', studentId));
+  const snap = await getDocs(refQ);
+  // Client-side limit to keep simple and avoid extra import for orderBy
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as ActivityLog) }))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .slice(0, limitCount);
+}
+
+// Activity Plans (rebranded Lesson Plans)
+export async function getActivityPlans(
+  institutionId?: string,
+  teacherId?: string,
+  date?: string,
+): Promise<ActivityPlan[]> {
+  let refQ: any = collection(db, 'activityPlans');
+  const filters: any[] = [];
+  if (institutionId) filters.push(where('institutionId', '==', institutionId));
+  if (teacherId) filters.push(where('teacherId', '==', teacherId));
+  if (date) filters.push(where('date', '==', date));
+  const q = filters.length ? query(refQ, ...filters) : refQ;
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActivityPlan) }));
+}
+
+export async function upsertActivityPlan(id: string | null, data: Omit<ActivityPlan, 'id'>): Promise<string> {
+  // Remove undefined fields to satisfy Firestore's constraint (no undefined in writes)
+  const payload = Object.fromEntries(
+    Object.entries(data).filter(([, v]) => v !== undefined),
+  ) as Omit<ActivityPlan, 'id'>;
+
+  if (id) {
+    await setDoc(doc(db, 'activityPlans', id), payload as any, { merge: true });
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'activityPlans'), payload as any);
+  return ref.id;
+}
+
+export async function deleteActivityPlan(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'activityPlans', id));
+}
+
+// Lesson Plans Management
+export async function getLessonPlans(institutionId: string): Promise<LessonPlan[]> {
+  const q = query(
+    collection(db, 'lessonPlans'),
+    where('institutionId', '==', institutionId),
+    orderBy('createdAt', 'desc')
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as LessonPlan));
+}
+
+export async function upsertLessonPlan(lessonPlan: Partial<LessonPlan>): Promise<string> {
+  const now = new Date().toISOString();
+  const payload = {
+    ...lessonPlan,
+    updatedAt: now,
+    ...(lessonPlan.id ? {} : { createdAt: now })
+  };
+
+  if (lessonPlan.id) {
+    await updateDoc(doc(db, 'lessonPlans', lessonPlan.id), payload);
+    return lessonPlan.id;
+  }
+  const ref = await addDoc(collection(db, 'lessonPlans'), payload as any);
+  return ref.id;
+}
+
+export async function deleteLessonPlan(id: string): Promise<void> {
+  await deleteDoc(doc(db, 'lessonPlans', id));
+}
+
+// Migration helper: best-effort map LessonPlan -> ActivityPlan
+export function mapLessonPlanToActivityPlan(lp: LessonPlan, teacherIdFallback?: string): Omit<ActivityPlan, 'id'> {
+  const combinedNotes = [
+    lp.objectives?.length ? `Objectives: ${lp.objectives.join('; ')}` : '',
+    lp.materials?.length ? `Materials: ${lp.materials.join('; ')}` : '',
+    lp.accommodations?.length ? `Accommodations: ${lp.accommodations.join('; ')}` : '',
+    lp.assessment ? `Assessment: ${lp.assessment}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return {
+    institutionId: lp.institutionId,
+    title: lp.title,
+    notes: combinedNotes || undefined,
+    date: lp.date,
+    activityIds: [], // cannot auto-map string activity titles to ids
+    skillIds: [],
+    categories: [],
+    bandIds: undefined,
+    domainIds: undefined,
+    teacherId: lp.teacherId || teacherIdFallback || lp.createdBy,
+    createdBy: lp.createdBy,
+    createdAt: lp.createdAt,
+    updatedAt: lp.updatedAt,
+  };
+}
+
+// Student Categories Management
+export async function getStudentCategories(institutionId: string): Promise<StudentCategory[]> {
+  const institution = await getInstitution(institutionId);
+  if (!institution || !institution.categories) {
+    // Return default categories if none exist
+    return [
+      {
+        id: 'cat-1',
+        displayName: 'Grade 9',
+        order: 1,
+        isActive: true,
+        createdBy: '',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 'cat-2',
+        displayName: 'Grade 10',
+        order: 2,
+        isActive: true,
+        createdBy: '',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 'cat-3',
+        displayName: 'Grade 11',
+        order: 3,
+        isActive: true,
+        createdBy: '',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 'cat-4',
+        displayName: 'Grade 12',
+        order: 4,
+        isActive: true,
+        createdBy: '',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }
+    ];
+  }
+  return institution.categories.filter(cat => cat.isActive).sort((a, b) => a.order - b.order);
+}
+
+export async function addStudentCategory(
+  institutionId: string,
+  categoryData: Omit<StudentCategory, 'id'>
+): Promise<string> {
+  const institution = await getInstitution(institutionId);
+  if (!institution) throw new Error('Institution not found');
+  
+  const categories = institution.categories || [];
+  const maxOrder = categories.length > 0 ? Math.max(...categories.map(c => c.order)) : 0;
+  const newCategory: StudentCategory = {
+    id: `cat-${Date.now()}`,
+    ...categoryData,
+    order: maxOrder + 1,
+  };
+  
+  await updateDoc(doc(db, 'institutions', institutionId), {
+    categories: [...categories, newCategory]
+  });
+  
+  return newCategory.id;
+}
+
+export async function updateStudentCategory(
+  institutionId: string,
+  categoryId: string,
+  updates: Partial<Pick<StudentCategory, 'displayName' | 'order' | 'isActive'>> & { updatedAt: string }
+): Promise<void> {
+  const institution = await getInstitution(institutionId);
+  if (!institution) throw new Error('Institution not found');
+  
+  const categories = institution.categories || [];
+  const categoryIndex = categories.findIndex(c => c.id === categoryId);
+  if (categoryIndex === -1) throw new Error('Category not found');
+  
+  categories[categoryIndex] = {
+    ...categories[categoryIndex],
+    ...updates,
+    updatedAt: new Date().toISOString(),
+  };
+  
+  await updateDoc(doc(db, 'institutions', institutionId), {
+    categories
+  });
+}
+
+export async function deleteStudentCategory(
+  institutionId: string,
+  categoryId: string
+): Promise<void> {
+  const institution = await getInstitution(institutionId);
+  if (!institution) throw new Error('Institution not found');
+  
+  const categories = (institution.categories || []).map(cat => 
+    cat.id === categoryId ? { ...cat, isActive: false, updatedAt: new Date().toISOString() } : cat
+  );
+  
+  await updateDoc(doc(db, 'institutions', institutionId), {
+    categories
+  });
+}
+
+/**
+ * Get admin statistics for the admin dashboard
+ */
+export async function getAdminStats() {
+  try {
+    // Get all institutions
+    const institutionsSnapshot = await getDocs(collection(db, 'institutions'));
+    const institutions = institutionsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
+    
+    // Get all students across all institutions
+    const studentsSnapshot = await getDocs(collection(db, 'students'));
+    const students = studentsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
+    
+    // Get global media count
+    const globalMediaSnapshot = await getDocs(query(collection(db, 'media'), where('isGlobal', '==', true)));
+    const globalMediaCount = globalMediaSnapshot.size;
+    
+    const totalInstitutions = institutions.length;
+    const totalStudents = students.length;
+    const activeInstitutions = institutions.filter((inst: any) => inst.status === 'active').length;
+    const pendingInstitutions = institutions.filter((inst: any) => inst.status === 'pending').length;
+    const averageStudentsPerInstitution = totalInstitutions > 0 ? totalStudents / totalInstitutions : 0;
+    
+    return {
+      totalInstitutions,
+      totalStudents,
+      averageStudentsPerInstitution,
+      activeInstitutions,
+      pendingInstitutions,
+      globalMediaCount,
+    };
+  } catch (error) {
+    console.error('Error getting admin stats:', error);
+    return {
+      totalInstitutions: 0,
+      totalStudents: 0,
+      averageStudentsPerInstitution: 0,
+      activeInstitutions: 0,
+      pendingInstitutions: 0,
+      globalMediaCount: 0,
+    };
+  }
+}
+
+/**
+ * Upload global media that will be visible to all institutions
+ */
+export async function uploadGlobalMedia(file: File, uploaderId: string) {
+  try {
+    const timestamp = Date.now();
+    const fileName = `${timestamp}_${file.name}`;
+    const storageRef = ref(storage, `global-media/${fileName}`);
+    
+    // Upload file to storage
+    const snapshot = await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(snapshot.ref);
+    
+    // Create media document in Firestore
+    const mediaDoc = {
+      fileName: file.name,
+      originalName: file.name,
+      url: downloadURL,
+      storageKey: `global-media/${fileName}`, // Store the storage path for reference
+      type: file.type.startsWith('image/') ? 'image' : 'video',
+      size: file.size,
+      uploaderId,
+      uploaderName: 'Admin', // You might want to get actual admin name
+      isGlobal: true,
+      institutionId: null, // Global media has no specific institution
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    
+    await addDoc(collection(db, 'media'), mediaDoc);
+    
+    return { success: true, url: downloadURL };
+  } catch (error) {
+    console.error('Error uploading global media:', error);
+    throw error;
+  }
+}
+
+/**
+ * Delete a media file from both Firebase Storage and Firestore
+ */
+export async function deleteMediaFile(mediaId: string, storageKey?: string): Promise<boolean> {
+  try {
+    // Delete from Firebase Storage if it's a global media file
+    if (storageKey && storageKey.startsWith('global-media/')) {
+      const storageRef = ref(storage, storageKey);
+      await deleteObject(storageRef);
+    }
+    
+    // Delete from Firestore media collection
+    await deleteDoc(doc(db, 'media', mediaId));
+    
+    return true;
+  } catch (error) {
+    console.error('Error deleting media file:', error);
+    return false;
+  }
+}
+
+/**
+ * Get media files with visibility rules
+ * - Admin uploads are visible to all institutions (isGlobal: true)
+ * - Institution/teacher uploads are only visible to their institution
+ */
+export async function getMediaFiles(institutionId?: string, includeGlobal: boolean = true) {
+  try {
+    const queries = [];
+    
+    // Always include global media (uploaded by admin)
+    if (includeGlobal) {
+      queries.push(query(collection(db, 'media'), where('isGlobal', '==', true)));
+    }
+    
+    // Include institution-specific media if institutionId is provided
+    if (institutionId) {
+      queries.push(query(collection(db, 'media'), where('institutionId', '==', institutionId)));
+    }
+    
+    const allMedia = [];
+    for (const q of queries) {
+      const snapshot = await getDocs(q);
+      const media = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
+      allMedia.push(...media);
+    }
+    
+    // Remove duplicates and sort by creation date
+    const uniqueMedia = allMedia.filter((media, index, self) => 
+      index === self.findIndex(m => m.id === media.id)
+    );
+    
+    return uniqueMedia.sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  } catch (error) {
+    console.error('Error getting media files:', error);
+    return [];
+  }
 }

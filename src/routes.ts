@@ -1,9 +1,12 @@
-export type Role = 'abs-admin' | 'institute' | 'teacher' | 'parent';
+// Supported roles
+export type Role = 'abs-admin' | 'institute' | 'parent';
 
 export interface RouteMap {
   dashboard: string;
   students?: string;
   lessonPlans?: string;
+  activitiesPlanner?: string;
+  childActivities?: string;
   events: string;
   gallery: string;
   notices: string;
@@ -14,7 +17,10 @@ export interface RouteMap {
   institutionEdit?: (id: string) => string;
   joinInstitution?: string;
   requests?: string;
-  teachers?: string;
+  /** Parent feedback submission page */
+  feedback?: string;
+  /** Admin feedback management page */
+  feedbacks?: string;
 }
 
 export const routes: Record<Role, RouteMap> = {
@@ -22,6 +28,7 @@ export const routes: Record<Role, RouteMap> = {
     dashboard: '/admin/dashboard',
     students: '/admin/students',
     lessonPlans: '/admin/lesson-plans',
+    activitiesPlanner: '/admin/activities-planner',
     events: '/admin/events',
     gallery: '/admin/gallery',
     notices: '/admin/notices',
@@ -30,31 +37,24 @@ export const routes: Record<Role, RouteMap> = {
     institutions: '/admin/institutions',
     institutionNew: '/admin/institutions/new',
     institutionEdit: (id: string) => `/admin/institutions/${id}/edit`,
-  },
-  teacher: {
-    dashboard: '/teacher/dashboard',
-    students: '/teacher/students',
-    lessonPlans: '/teacher/lesson-plans',
-    events: '/teacher/events',
-    gallery: '/teacher/gallery',
-    notices: '/teacher/notices',
-    profile: '/teacher/profile',
-    settings: '/teacher/settings',
-    joinInstitution: '/join-institution',
+    feedbacks: '/admin/feedbacks',
   },
   parent: {
     dashboard: '/parent/dashboard',
+    childActivities: '/parent/child-activities',
     events: '/parent/events',
     gallery: '/parent/gallery',
     notices: '/parent/notices',
     profile: '/parent/profile',
     settings: '/parent/settings',
+    activitiesPlanner: '/parent/activities-planner',
+    feedback: '/parent/feedback',
   },
   institute: {
     dashboard: '/institute/dashboard',
     students: '/institute/students',
-    teachers: '/institute/teachers',
     lessonPlans: '/institute/lesson-plans',
+    activitiesPlanner: '/institute/activities-planner',
     events: '/institute/events',
     gallery: '/institute/gallery',
     notices: '/institute/notices',

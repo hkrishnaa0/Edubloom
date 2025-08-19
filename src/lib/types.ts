@@ -7,7 +7,7 @@ export interface Student {
   firstName: string;
   lastName: string;
   email: string;
-  grade: string;
+  category: string;
   section: string;
   studentId: string;
   dateOfBirth: string;
@@ -27,6 +27,11 @@ export interface Student {
   enrollmentDate: string;
   /** Array of parent user document ids */
   parentIds?: string[];
+}
+
+export interface LocalizedLine {
+  en?: string;
+  ta?: string;
 }
 
 export interface Medication {
@@ -61,7 +66,7 @@ export interface LessonPlan {
   id: string;
   title: string;
   subject: string;
-  grade: string;
+  category: string;
   /** Institution document id this lesson plan belongs to */
   institutionId: string;
   objectives: string[];
@@ -70,6 +75,30 @@ export interface LessonPlan {
   accommodations: string[];
   assessment: string;
   date: string;
+  teacherId: string;
+  teacherName?: string;
+  status?: 'draft' | 'published' | 'archived';
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Activity-first planner replacing traditional lesson plans
+export interface ActivityPlan {
+  id: string;
+  institutionId: string;
+  title: string;
+  notes?: string;
+  date: string;
+  activityIds: string[];
+  skillIds: string[];
+  customActivities?: string[];
+  customSkills?: string[];
+  customActivitiesLocalized?: LocalizedLine[];
+  customSkillsLocalized?: LocalizedLine[];
+  bandIds?: string[];
+  domainIds?: string[];
+  categories: string[];
   teacherId: string;
   createdBy: string;
   createdAt: string;
@@ -85,7 +114,7 @@ export interface User {
   email: string;
   /** Optional phone number for the user */
   phone?: string;
-  role: 'abs-admin' | 'institute' | 'teacher' | 'parent';
+  role: 'abs-admin' | 'institute' | 'parent';
   /** Institution document id the user belongs to */
   institutionId?: string;
   profilePicture?: string;
@@ -96,7 +125,7 @@ export interface User {
   };
   /** For parent users this contains the ids of their children */
   childIds?: string[];
-  status: 'active' | 'pending';
+  status: 'active' | 'pending' | 'denied';
   createdAt?: string;
   updatedAt?: string;
 }
@@ -116,6 +145,17 @@ export interface Institution {
   admins: string[];
   teachers: string[];
   status?: 'active' | 'pending';
+  categories?: StudentCategory[];
+}
+
+export interface StudentCategory {
+  id: string;
+  displayName: string;
+  order: number;
+  isActive: boolean;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // Shared Notice type for notices feature
@@ -134,4 +174,83 @@ export interface Notice {
   institutionId?: string;
   mediaUrl?: string;
   mediaType?: 'image' | 'video';
+}
+
+// Person type for About page credits
+export interface Person {
+  name: string;
+  role: string;
+  photo?: string;
+  link?: string;
+  rollNo?: string;
+}
+
+// Feedback system types
+export interface Feedback {
+  id: string;
+  parentId: string;
+  parentName: string;
+  studentId?: string;
+  studentName?: string;
+  category: 'general' | 'academic' | 'facilities' | 'staff' | 'suggestion';
+  subject: string;
+  message: string;
+  rating?: 1 | 2 | 3 | 4 | 5;
+  isAnonymous: boolean;
+  status: 'pending' | 'reviewed' | 'responded';
+  adminResponse?: string;
+  createdAt: string;
+  updatedAt: string;
+  institutionId: string;
+}
+
+// Activity-first model (for syllabus-less daily activities)
+export interface ActivityDomain {
+  id: string; // Firestore doc id
+  nameKey: string; // i18n key, e.g., 'domain.literacy'
+  order?: number;
+  institutionId?: string; // optional scoping
+}
+
+export interface ActivityBand {
+  id: string; // e.g., 'early', 'primary'
+  nameKey: string; // i18n key, e.g., 'band.early'
+  order?: number;
+  institutionId?: string;
+}
+
+export type SkillLevel = 'intro' | 'developing' | 'proficient';
+
+export interface Skill {
+  id: string;
+  domainId: string;
+  bandId?: string; // nullable to allow band-agnostic skills
+  titleKey: string; // i18n key for title
+  descKey?: string; // i18n key for description
+  level?: SkillLevel;
+  active: boolean;
+  institutionId?: string;
+}
+
+export interface ActivityItem {
+  id: string;
+  titleKey: string;
+  descKey?: string;
+  domainIds: string[]; // one or more domains
+  suggestedBandIds?: string[];
+  institutionId?: string;
+}
+
+export interface ActivityLog {
+  id: string;
+  studentId: string;
+  activityId?: string; // optional if free-text activity
+  freeTextTitle?: string;
+  date: string; // ISO
+  observations?: string;
+  evidenceUrl?: string;
+  skillIds: string[];
+  rating?: 1 | 2 | 3 | 4 | 5;
+  createdBy: string; // uid of institute user
+  institutionId?: string;
 }

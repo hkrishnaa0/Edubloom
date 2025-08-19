@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'firebase/auth';
 import { doc, getDoc, setDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
@@ -7,7 +7,7 @@ export interface User {
   uid: string;
   email: string | null;
   name: string;
-  role: 'abs-admin' | 'institute' | 'teacher' | 'parent';
+  role: 'abs-admin' | 'institute' | 'parent';
   institutionId: string;
   childIds?: string[];
   status?: 'active' | 'pending';
@@ -38,6 +38,7 @@ interface AuthContextType {
   loading: boolean;
   reloadUser: () => Promise<void>;
   setDevRole: (role: User['role']) => void;
+  resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -54,6 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
+  const ALLOW_ADMIN_AUTH = (import.meta as any).env?.VITE_ALLOW_ADMIN_AUTH === 'true';
 
   useEffect(() => {
     if (BYPASS_AUTH) {
@@ -131,6 +133,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const resetPassword = async (email: string): Promise<{ success: boolean; error?: string }> => {
+    if (BYPASS_AUTH) {
+      // Dev bypass: pretend the email was sent
+      return { success: true };
+    }
+    try {
+      await sendPasswordResetEmail(auth, email);
+      return { success: true };
+    } catch (error: any) {
+      let message = 'Failed to send password reset email';
+      if (error?.code === 'auth/invalid-email') message = 'Invalid email address';
+      if (error?.code === 'auth/user-not-found') message = 'No user found with this email';
+      return { success: false, error: message };
+    }
+  };
+
   const parentLogin = async (
     studentId: string,
     parentPhone: string,
@@ -204,19 +222,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true };
     }
     try {
-      if (userData.role === 'abs-admin') {
-        throw new Error('Abs. Admin signups are not allowed');
+      if (userData.role === 'abs-admin' && !ALLOW_ADMIN_AUTH) {
+        throw new Error('Admin signups are not allowed');
       }
       const cred = await createUserWithEmailAndPassword(auth, userData.email, userData.password);
 
       let resolvedInstitutionId = userData.institutionId || '';
       let status: 'active' | 'pending' = 'active';
-
-      // Teachers must join via join code later → set pending without institution
-      if (userData.role === 'teacher') {
-        status = 'pending';
-        resolvedInstitutionId = '';
-      }
 
       // Institute signup: set pending without institution; abs-admin will create/assign institution
       if (userData.role === 'institute') {
@@ -293,12 +305,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logout,
     loading,
     reloadUser,
+    resetPassword,
     setDevRole: (role: User['role']) => {
       if (!BYPASS_AUTH) return;
       const roleName: Record<User['role'], string> = {
         'abs-admin': 'Dev Admin',
         'institute': 'Dev Institute',
-        'teacher': 'Dev Teacher',
         'parent': 'Dev Parent',
       };
       setUser({
@@ -306,9 +318,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: `dev+${role}@example.com`,
         name: roleName[role],
         role,
-        institutionId: role === 'teacher' ? '' : 'grd',
+        institutionId: role === 'institute' ? '' : 'grd',
         childIds: [],
-        status: role === 'teacher' ? 'pending' : 'active',
+        status: role === 'institute' ? 'pending' : 'active',
         phone: '0000000000',
       });
     }

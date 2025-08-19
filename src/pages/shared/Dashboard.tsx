@@ -24,7 +24,8 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import NoticeCard from '@/components/NoticeCard';
 import { useMobile } from '@/hooks/use-mobile';
-import type { Notice } from '@/lib/types';
+import type { Notice as FSNotice } from '@/lib/firestoreService';
+import type { Notice as NoticeType } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 
 export const Dashboard: React.FC = () => {
@@ -42,7 +43,7 @@ export const Dashboard: React.FC = () => {
   });
   const [studentList, setStudentList] = useState<any[]>([]);
   const [eventList, setEventList] = useState<any[]>([]);
-  const [noticeList, setNoticeList] = useState<Notice[]>([]);
+  const [noticeList, setNoticeList] = useState<FSNotice[]>([]);
   const [dismissedNotices, setDismissedNotices] = useState<string[]>([]);
 
   // Persist dismissed notices per-user
@@ -126,7 +127,7 @@ export const Dashboard: React.FC = () => {
 
   // Role-based quick actions
   let quickActions = [];
-  if (user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute') {
+  if (user?.role === 'abs-admin' || user?.role === 'institute') {
     quickActions.push(
       {
         title: 'addStudent',
@@ -163,7 +164,7 @@ export const Dashboard: React.FC = () => {
 
   // Role-based stat cards
   let statCards = [];
-  if (user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute') {
+  if (user?.role === 'abs-admin' || user?.role === 'institute') {
     statCards = [
       {
         title: 'totalStudents',
@@ -256,7 +257,7 @@ export const Dashboard: React.FC = () => {
             <div className="mt-3">
               {visibleNotices.slice(0, 1).map((notice) => (
                 <div key={notice.id} className="relative">
-                  <NoticeCard notice={notice} canModify={false} />
+                  <NoticeCard notice={notice as unknown as NoticeType} canModify={false} />
                 </div>
               ))}
             </div>
@@ -276,7 +277,7 @@ export const Dashboard: React.FC = () => {
             <CardContent className="p-4">
               {visibleNotices.slice(0, 1).map((notice) => (
                 <div key={notice.id}>
-                  <NoticeCard notice={notice} canModify={false} />
+                  <NoticeCard notice={notice as unknown as NoticeType} canModify={false} />
                 </div>
               ))}
             </CardContent>
@@ -292,8 +293,8 @@ export const Dashboard: React.FC = () => {
             {t('welcomeBack')}, {user?.name}! {t('overview')}
           </p>
         </div>
-        {/* Only abs-admin/teacher/institute can add students */}
-        {(user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute') && (
+        {/* Only abs-admin/institute can add students */}
+        {(user?.role === 'abs-admin' || user?.role === 'institute') && (
           <Button
             variant="outline"
             size="sm"
@@ -368,8 +369,8 @@ export const Dashboard: React.FC = () => {
 
       {/* Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
-        {/* Only abs-admin/teacher/institute see registrations */}
-        {(user?.role === 'abs-admin' || user?.role === 'teacher' || user?.role === 'institute') && (
+        {/* Only abs-admin/institute see registrations */}
+        {(user?.role === 'abs-admin' || user?.role === 'institute') && (
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">{t('latestRegistrations')}</CardTitle>
