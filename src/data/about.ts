@@ -1,5 +1,5 @@
 import nandhana from '@/assets/team/nandhana.png'
-import teamImg from '@/assets/team/team.jpeg'
+import teamImg from '@/assets/team/aswin.jpg'
 import hkr from '@/assets/team/hkr.jpg'
 import joel from '@/assets/team/joel.jpg'
 import vishnu from '@/assets/team/vishnu.jpg'
@@ -28,7 +28,7 @@ const aboutData: AboutData = {
   credits: {
     boardMembers: [
       { name: 'Nandhana Sunil', role: 'Board Member', photo: nandhana, link: '#', rollNo: '23BCC032' },
-      { name: 'Aswin S.', role: 'Board Member', photo: teamImg, link: '#', rollNo: '23BCC002' },
+      { name: 'Aswin S.', role: 'Board Member', photo: teamImg, link: '#', rollNo: '23BCC007' },
     ],
     developer: { name: 'G. HariKrishna', role: 'App Developer', photo: hkr, link: '#', rollNo: '24BCC013' },
     team: [
