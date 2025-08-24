@@ -54,10 +54,9 @@ import {
 } from '@/lib/firestoreService';
 import { uploadMedia, deleteMedia } from '@/lib/galleryApi';
 import { getSignedUrl } from '@/lib/galleryApi';
-import TimelineMedia from '@/components/TimelineMedia';
-import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { formatDate } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { getAllLocalGallery } from '@/lib/localGallery';
 
   interface GalleryItem {
     id: string;
@@ -90,7 +89,9 @@ export const Gallery: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  // Removed view dialog / selected item state
+  // View dialog / selected item state
+  const [isViewOpen, setIsViewOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [uploadData, setUploadData] = useState({
     title: '',
@@ -113,11 +114,9 @@ export const Gallery: React.FC = () => {
   const loadGalleryItems = async () => {
     setIsLoading(true);
     try {
-      // Use new getMediaFiles function that handles global/local visibility
+      // Remote media (institution-specific plus global via getMediaFiles)
       const mediaFiles = await getMediaFiles(user?.institutionId, true);
-      
-      // Convert media files to gallery items format
-      const items: GalleryItem[] = mediaFiles.map((media: any) => ({
+      const remoteItems: GalleryItem[] = mediaFiles.map((media: any) => ({
         id: media.id,
         title: media.fileName || media.originalName || 'Untitled',
         description: media.description || '',
@@ -137,16 +136,21 @@ export const Gallery: React.FC = () => {
         }]
       }));
 
-      // Also get legacy gallery items for backward compatibility
+      // Legacy gallery items
       const legacyItems = await getGalleryFs(user?.institutionId);
-      const allItems = [...items, ...(legacyItems as unknown as GalleryItem[])];
-      
+      const serverItems = [...remoteItems, ...(legacyItems as unknown as GalleryItem[])];
+
+      // Local media (visible to all users)
+      const localItems = await getAllLocalGallery();
+
+      const allItems = [...localItems as unknown as GalleryItem[], ...serverItems];
       const sortedItems = allItems.sort(
         (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
       );
-      
+
       setGalleryItems(sortedItems);
-      await resolveSignedUrls(sortedItems).catch(() => {});
+      // Resolve signed URLs for server items only (those having storageKey and not global-media)
+      await resolveSignedUrls(serverItems).catch(() => {});
     } finally {
       setIsLoading(false);
     }
@@ -194,13 +198,14 @@ export const Gallery: React.FC = () => {
     );
   }
 
-  // Periodically refresh signed URLs for currently loaded items (TTL/2)
+  // Periodically refresh signed URLs for currently loaded server items (TTL/2)
   useEffect(() => {
     const ttlSec = Number((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_SIGNED_TTL || 3600);
     const intervalMs = Math.max(30000, Math.floor((ttlSec * 1000) / 2));
     if (!galleryItems.length) return;
     const id = setInterval(() => {
-      resolveSignedUrls(galleryItems).catch(() => {});
+      const serverItemsOnly = galleryItems.filter((it) => !!it.storageKey || (it.media?.some(m => m.storageKey)));
+      resolveSignedUrls(serverItemsOnly).catch(() => {});
     }, intervalMs);
     return () => clearInterval(id);
   }, [galleryItems]);
@@ -320,9 +325,10 @@ export const Gallery: React.FC = () => {
     }
   };
 
-  const canDelete = user?.role === 'abs-admin' || user?.role === 'institute';
-  
   const canDeleteItem = (item: GalleryItem) => {
+    // Local items are read-only
+    if (item.uploadedBy === 'Local') return false;
+    const canDelete = (user?.role === 'abs-admin' || user?.role === 'institute');
     if (!canDelete) return false;
     
     // Only abs-admin can delete global media
@@ -429,176 +435,90 @@ export const Gallery: React.FC = () => {
       default: return 'bg-muted text-muted-foreground';
     }
   };
-
-  // Virtualizer for the feed (window-based)
-  const virtualizer = useWindowVirtualizer({
-    count: filteredItems.length,
-    estimateSize: () => 420,
-    overscan: 8,
-  });
-
+  // Grouping helpers: group by local date (YYYY-MM-DD) and format heading
+  const toLocalYMD = (iso: string) => {
+    const d = new Date(iso);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+  const ordinal = (n: number) => {
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  };
+  const formatDayHeading = (iso: string) => {
+    const d = new Date(iso);
+    if (language === 'ta') {
+      return d.toLocaleDateString('ta-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    const dayNum = d.getDate();
+    const month = d.toLocaleString('en-US', { month: 'long' });
+    const year = d.getFullYear();
+    return `${ordinal(dayNum)} ${month} ${year}`;
+  };
+  const groupByDay = (items: GalleryItem[]) => {
+    const map = new Map<string, GalleryItem[]>();
+    for (const it of items) {
+      const key = toLocalYMD(it.uploadedAt);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(it);
+    }
+    // Sort keys desc by date
+    const keys = Array.from(map.keys()).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+    return keys.map((k) => ({ key: k, title: formatDayHeading(k), items: map.get(k)! }));
+  };
+  const openDetail = (item: GalleryItem) => {
+    setSelectedItem(item);
+    setIsViewOpen(true);
+  };
   return (
     <div className="p-4 sm:p-6 md:grid md:grid-cols-[1fr_250px] md:gap-6">
       <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 md:gap-4">
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold font-exo2">{t('mediaLibrary')}</h1>
-          <p className="text-muted-foreground">
-            {filteredItems.length} {t('items')}
-          </p>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-            <SheetTrigger asChild>
-              <Button variant="secondary" className="sm:w-auto">
-                <Search className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">{t('search')}</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-72 sm:w-80">
-              <SheetHeader>
-                <SheetTitle>{t('search')}</SheetTitle>
-              </SheetHeader>
-              <div className="mt-4 space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="search">{t('searchImages')}</Label>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="search"
-                      placeholder={t('searchNoticesPlaceholder')}
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
-                      disabled={isLoading}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="category-filter">{t('category')}</Label>
-                  <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={isLoading}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t('allCategories')}</SelectItem>
-                      <SelectItem value="events">{t('events')}</SelectItem>
-                      <SelectItem value="students">{t('students')}</SelectItem>
-                      <SelectItem value="campus">{t('campus')}</SelectItem>
-                      <SelectItem value="activities">{t('activities')}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>{t('quickActions')}</Label>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        setSearchTerm('');
-                        setSelectedCategory('all');
-                      }}
-                      disabled={isLoading}
-                    >
-                      {t('clearFilters')}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </SheetContent>
-          </Sheet>
-          {user?.role !== 'parent' && (
-            <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="primary" disabled={isLoading} className="hidden sm:inline-flex">
-                  {isLoading ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <Plus className="w-4 h-4 mr-2" />
-                  )}
-                  {t('uploadMedia')}
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 md:gap-4">
+          <div className="flex-1">
+            <h1 className="text-2xl font-bold font-exo2">{t('mediaLibrary')}</h1>
+            <p className="text-muted-foreground">
+              {filteredItems.length} {t('items')}
+            </p>
+          </div>
+          <div className="ml-auto flex items-center gap-2">
+            <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+              <SheetTrigger asChild>
+                <Button variant="secondary" className="sm:w-auto">
+                  <Search className="w-4 h-4 mr-2" />
+                  <span className="hidden sm:inline">{t('search')}</span>
                 </Button>
-              </DialogTrigger>
-              <DialogTrigger asChild>
-                <Button
-                  variant="primary"
-                  size="icon"
-                  disabled={isLoading}
-                  className="sm:hidden fixed bottom-16 right-4 rounded-full h-14 w-14"
-                >
-                  {isLoading ? (
-                    <Loader2 className="h-6 w-6 animate-spin" />
-                  ) : (
-                    <Plus className="h-6 w-6" />
-                  )}
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl">
-                <DialogHeader>
-                  <DialogTitle>{t('uploadNewMedia')}</DialogTitle>
-                  <DialogDescription>{t('addMediaToGallery')}</DialogDescription>
-                </DialogHeader>
-                <form onSubmit={handleUpload} className="space-y-4">
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 sm:w-80">
+                <SheetHeader>
+                  <SheetTitle>{t('search')}</SheetTitle>
+                </SheetHeader>
+                <div className="mt-4 space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="title">{t('title')} *</Label>
-                    <Input
-                      id="title"
-                      value={uploadData.title}
-                      onChange={(e) =>
-                        setUploadData((prev) => ({ ...prev, title: e.target.value }))
-                      }
-                      required
-                      disabled={isLoading}
-                    />
+                    <Label htmlFor="search">{t('searchImages')}</Label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="search"
+                        placeholder={t('searchNoticesPlaceholder')}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                        disabled={isLoading}
+                      />
+                    </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="description">{t('description')} *</Label>
-                    <Input
-                      id="description"
-                      value={uploadData.description}
-                      onChange={(e) =>
-                        setUploadData((prev) => ({
-                          ...prev,
-                          description: e.target.value,
-                        }))
-                      }
-                      required
-                      disabled={isLoading}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="file">{t('mediaFile')}</Label>
-                    <Input
-                      id="file"
-                      type="file"
-                      accept="image/*,video/*"
-                      multiple
-                      onChange={(e) => {
-                        const files = Array.from(e.target.files || []);
-                        setUploadData((prev) => ({
-                          ...prev,
-                          files,
-                        }));
-                      }}
-                      required
-                      disabled={isLoading}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="category">{t('category')} *</Label>
-                    <Select
-                      value={uploadData.category}
-                      onValueChange={(value: GalleryItem['category']) =>
-                        setUploadData((prev) => ({ ...prev, category: value }))
-                      }
-                      disabled={isLoading}
-                    >
+                    <Label htmlFor="category-filter">{t('category')}</Label>
+                    <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={isLoading}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="all">{t('allCategories')}</SelectItem>
                         <SelectItem value="events">{t('events')}</SelectItem>
                         <SelectItem value="students">{t('students')}</SelectItem>
                         <SelectItem value="campus">{t('campus')}</SelectItem>
@@ -607,93 +527,204 @@ export const Gallery: React.FC = () => {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="tags">{t('tagsCommaSeparated')}</Label>
-                    <Input
-                      id="tags"
-                      value={uploadData.tags}
-                      onChange={(e) =>
-                        setUploadData((prev) => ({ ...prev, tags: e.target.value }))
-                      }
-                      disabled={isLoading}
-                    />
+                    <Label>{t('quickActions')}</Label>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setSearchTerm('');
+                          setSelectedCategory('all');
+                        }}
+                        disabled={isLoading}
+                      >
+                        {t('clearFilters')}
+                      </Button>
+                    </div>
                   </div>
-                  {user?.role === 'abs-admin' && (
-                    <div className="flex items-center space-x-2">
-                      <Switch
-                        id="isGlobal"
-                        checked={uploadData.isGlobal}
-                        onCheckedChange={(checked) =>
-                          setUploadData((prev) => ({ ...prev, isGlobal: checked }))
+                </div>
+              </SheetContent>
+            </Sheet>
+            {user?.role !== 'parent' && (
+              <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="primary" disabled={isLoading} className="hidden sm:inline-flex">
+                    {isLoading ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <Plus className="w-4 h-4 mr-2" />
+                    )}
+                    {t('uploadMedia')}
+                  </Button>
+                </DialogTrigger>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="primary"
+                    size="icon"
+                    disabled={isLoading}
+                    className="sm:hidden fixed bottom-16 right-4 rounded-full h-14 w-14"
+                  >
+                    {isLoading ? (
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                    ) : (
+                      <Plus className="h-6 w-6" />
+                    )}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl">
+                  <DialogHeader>
+                    <DialogTitle>{t('uploadNewMedia')}</DialogTitle>
+                    <DialogDescription>{t('addMediaToGallery')}</DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handleUpload} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="title">{t('title')} *</Label>
+                      <Input
+                        id="title"
+                        value={uploadData.title}
+                        onChange={(e) =>
+                          setUploadData((prev) => ({ ...prev, title: e.target.value }))
+                        }
+                        required
+                        disabled={isLoading}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="description">{t('description')} *</Label>
+                      <Input
+                        id="description"
+                        value={uploadData.description}
+                        onChange={(e) =>
+                          setUploadData((prev) => ({
+                            ...prev,
+                            description: e.target.value,
+                          }))
+                        }
+                        required
+                        disabled={isLoading}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="file">{t('mediaFile')}</Label>
+                      <Input
+                        id="file"
+                        type="file"
+                        accept="image/*,video/*"
+                        multiple
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files || []);
+                          setUploadData((prev) => ({
+                            ...prev,
+                            files,
+                          }));
+                        }}
+                        required
+                        disabled={isLoading}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="category">{t('category')} *</Label>
+                      <Select
+                        value={uploadData.category}
+                        onValueChange={(value: GalleryItem['category']) =>
+                          setUploadData((prev) => ({ ...prev, category: value }))
+                        }
+                        disabled={isLoading}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="events">{t('events')}</SelectItem>
+                          <SelectItem value="students">{t('students')}</SelectItem>
+                          <SelectItem value="campus">{t('campus')}</SelectItem>
+                          <SelectItem value="activities">{t('activities')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="tags">{t('tagsCommaSeparated')}</Label>
+                      <Input
+                        id="tags"
+                        value={uploadData.tags}
+                        onChange={(e) =>
+                          setUploadData((prev) => ({ ...prev, tags: e.target.value }))
                         }
                         disabled={isLoading}
                       />
-                      <Label htmlFor="isGlobal">
-                        {language === 'en' ? 'Share globally (visible to all institutions)' : 'உலகளாவிய பகிர்வு (அனைத்து நிறுவனங்களுக்கும் தெரியும்)'}
-                      </Label>
                     </div>
-                  )}
-                  <DialogFooter className="flex flex-col sm:flex-row gap-2">
-                    <Button
-                      variant="secondary"
-                      onClick={() => setIsUploadDialogOpen(false)}
-                      disabled={isLoading}
-                    >
-                      {t('cancel')}
-                    </Button>
-                    <Button variant="primary" onClick={handleUpload} disabled={isLoading}>
-                      {isLoading ? (
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      ) : (
-                        <Upload className="w-4 h-4 mr-2" />
-                      )}
-                      {t('upload')}
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
-          )}
+                    {user?.role === 'abs-admin' && (
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="isGlobal"
+                          checked={uploadData.isGlobal}
+                          onCheckedChange={(checked) =>
+                            setUploadData((prev) => ({ ...prev, isGlobal: checked }))
+                          }
+                          disabled={isLoading}
+                        />
+                        <Label htmlFor="isGlobal">
+                          {language === 'en' ? 'Share globally (visible to all institutions)' : 'உலகளாவிய பகிர்வு (அனைத்து நிறுவனங்களுக்கும் தெரியும்)'}
+                        </Label>
+                      </div>
+                    )}
+                    <DialogFooter className="flex flex-col sm:flex-row gap-2">
+                      <Button
+                        variant="secondary"
+                        onClick={() => setIsUploadDialogOpen(false)}
+                        disabled={isLoading}
+                      >
+                        {t('cancel')}
+                      </Button>
+                      <Button variant="primary" onClick={handleUpload} disabled={isLoading}>
+                        {isLoading ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <Upload className="w-4 h-4 mr-2" />
+                        )}
+                        {t('upload')}
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Gallery List (virtualized) */}
-      <section>
+        {/* Gallery Grid grouped by day */}
+        <section>
           {isLoading ? (
             <Spinner label={t('loading')} size="lg" className="py-12" />
           ) : (
-            <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-              {virtualizer.getVirtualItems().map((row) => {
-                const item = filteredItems[row.index];
-                if (!item) return null;
-                const mediaArray = (item as any).media && Array.isArray((item as any).media)
-                  ? ((item as any).media as any[]).map((m: any, idx: number) => ({
-                      ...m,
-                      url: m.storageKey ? (displayUrls[`${item.id}:${idx}`] || m.url) : m.url,
-                    }))
-                  : [{ url: displayUrls[item.id] || item.mediaUrl, type: item.mediaType, alt: item.title }];
-                return (
-                  <div
-                    key={item.id}
-                    data-index={row.index}
-                    className="absolute top-0 left-0 w-full"
-                    style={{ transform: `translateY(${row.start}px)` }}
-                    ref={virtualizer.measureElement}
-                  >
-                    <TimelineMedia
-                      item={{
-                        id: item.id,
-                        title: item.title,
-                        description: item.description,
-                        uploadedBy: item.uploadedBy,
-                        uploadedAt: item.uploadedAt,
-                        media: mediaArray,
-                      } as any}
-                      onDelete={canDeleteItem(item) ? () => handleDelete(item) : undefined}
-                      canDelete={canDeleteItem(item)}
-                    />
+            <div className="space-y-8">
+              {groupByDay(filteredItems).map((group) => (
+                <div key={group.key} className="space-y-3">
+                  <h2 className="text-lg font-semibold">{group.title}</h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {group.items.map((item) => {
+                      const mediaArray = (item as any).media && Array.isArray((item as any).media)
+                        ? ((item as any).media as any[]).map((m: any, idx: number) => ({
+                            ...m,
+                            url: m.storageKey ? (displayUrls[`${item.id}:${idx}`] || m.url) : m.url,
+                          }))
+                        : [{ url: displayUrls[item.id] || item.mediaUrl, type: item.mediaType, alt: item.title }];
+                      const thumb = mediaArray[0];
+                      return (
+                        <Card key={item.id} className="overflow-hidden cursor-pointer" onClick={() => openDetail(item)}>
+                          <div className="aspect-square bg-muted flex items-center justify-center">
+                            {thumb.type === 'video' ? (
+                              <video src={thumb.url} className="h-full w-full object-cover" muted playsInline preload="metadata" />
+                            ) : (
+                              <img src={thumb.url} alt={thumb.alt || item.title} className="h-full w-full object-cover" />
+                            )}
+                          </div>
+                        </Card>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
 
@@ -717,7 +748,52 @@ export const Gallery: React.FC = () => {
             </div>
           )}
         </section>
-
+        {/* Detail Dialog */}
+        <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
+          <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-4xl">
+            {selectedItem && (
+              <div className="space-y-4">
+                <div className="aspect-video bg-black flex items-center justify-center">
+                  {(() => {
+                    const m = selectedItem.media && selectedItem.media[0]
+                      ? selectedItem.media[0]
+                      : { url: selectedItem.mediaUrl, type: selectedItem.mediaType } as any;
+                    return m.type === 'video' ? (
+                      <video src={m.url} className="h-full w-full object-contain" controls />
+                    ) : (
+                      <img src={m.url} alt={selectedItem.title} className="h-full w-full object-contain" />
+                    );
+                  })()}
+                </div>
+                <div className="space-y-2">
+                  <h2 className="text-xl font-semibold">{selectedItem.title}</h2>
+                  <div className="text-sm text-muted-foreground">
+                    {new Date(selectedItem.uploadedAt).toLocaleString()} • {selectedItem.uploadedBy}
+                  </div>
+                  <div>
+                    <span className={`text-[10px] px-2 py-0.5 rounded ${getCategoryColor(selectedItem.category)}`}>
+                      {getCategoryLabel(selectedItem.category)}
+                    </span>
+                  </div>
+                  {selectedItem.description && (
+                    <p className="text-sm">{selectedItem.description}</p>
+                  )}
+                  {selectedItem.tags?.length ? (
+                    <div className="text-xs text-muted-foreground">{selectedItem.tags.join(', ')}</div>
+                  ) : null}
+                </div>
+                <div className="flex justify-end gap-2">
+                  {selectedItem && canDeleteItem(selectedItem) && (
+                    <Button variant="destructive" onClick={() => { if (selectedItem) handleDelete(selectedItem); }}>
+                      {t('delete')}
+                    </Button>
+                  )}
+                  <Button variant="secondary" onClick={() => setIsViewOpen(false)}>{t('close')}</Button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

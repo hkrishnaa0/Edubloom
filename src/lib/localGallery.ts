@@ -1,0 +1,99 @@
+// Local gallery loader using Vite's import.meta.glob
+// Place your files under: src/assets/localGallery/YYYY-MM-DD/
+// Supported media: images (png,jpg,jpeg,webp,gif), videos (mp4,webm)
+
+export type LocalMediaType = 'photo' | 'video';
+
+export interface LocalGalleryItem {
+  id: string;
+  title: string;
+  description: string;
+  mediaUrl: string;
+  mediaType: LocalMediaType;
+  category: 'events' | 'students' | 'campus' | 'activities';
+  uploadedBy: string;
+  uploadedAt: string; // ISO string
+  tags: string[];
+  media?: Array<{ url: string; type: LocalMediaType; alt?: string }>
+}
+
+// Eagerly import as URLs so values are string paths we can use in <img src>
+// Key shape example: '../assets/localGallery/2025-08-20/pic1.jpg'
+// NOTE: per requirement, we consider "pics" (images) of any common format; videos excluded here
+const allAssets = import.meta.glob('../assets/localGallery/**/*.{png,jpg,jpeg,webp,gif}', {
+  eager: true,
+  as: 'url',
+}) as Record<string, string>;
+
+function inferTypeFromExt(path: string): LocalMediaType {
+  const lower = path.toLowerCase();
+  return 'photo';
+}
+
+function fileNameFromPath(path: string): string {
+  const parts = path.split('/');
+  return parts[parts.length - 1] || 'media';
+}
+
+// Load all media that live under a directory named exactly the provided date (YYYY-MM-DD)
+export async function getLocalGalleryByDate(dateISO: string): Promise<LocalGalleryItem[]> {
+  if (!dateISO) return [];
+  const dirFragment = `/localGallery/${dateISO}/`;
+
+  const entries = Object.entries(allAssets)
+    .filter(([key]) => key.includes(dirFragment));
+
+  const items: LocalGalleryItem[] = entries.map(([key, url], idx) => {
+    const type = inferTypeFromExt(url);
+    const title = dateISO; // Title should be the date per requirement
+    const id = `local-${dateISO}-${idx}`;
+    const media = [{ url, type, alt: title }];
+    return {
+      id,
+      title,
+      description: '',
+      mediaUrl: url,
+      mediaType: type,
+      category: 'activities',
+      uploadedBy: 'Local',
+      uploadedAt: new Date(dateISO).toISOString(),
+      tags: [],
+      media,
+    };
+  });
+
+  // Sort by filename to keep it stable
+  items.sort((a, b) => a.title.localeCompare(b.title));
+  return items;
+}
+
+// Load all local images under src/assets/localGallery, using the parent folder name (YYYY-MM-DD)
+// as the item's title and uploadedAt date.
+export async function getAllLocalGallery(): Promise<LocalGalleryItem[]> {
+  const items: LocalGalleryItem[] = [];
+  const dateRegex = /\/localGallery\/(\d{4}-\d{2}-\d{2})\//;
+  let idx = 0;
+  for (const [key, url] of Object.entries(allAssets)) {
+    const match = key.match(dateRegex);
+    const dateStr = match?.[1] || new Date().toISOString().slice(0, 10);
+    const type = inferTypeFromExt(url);
+    const title = dateStr; // Title should be the date
+    const id = `local-${dateStr}-${idx++}`;
+    const media = [{ url, type, alt: title }];
+    items.push({
+      id,
+      title,
+      description: '',
+      mediaUrl: url,
+      mediaType: type,
+      category: 'activities',
+      uploadedBy: 'Local',
+      uploadedAt: new Date(dateStr).toISOString(),
+      tags: [],
+      media,
+    });
+  }
+  // Sort by uploadedAt desc, then by URL to stabilize
+  items.sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime() || a.mediaUrl.localeCompare(b.mediaUrl));
+  return items;
+}

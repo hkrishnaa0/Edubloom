@@ -32,7 +32,7 @@ const aboutData: AboutData = {
     ],
     developer: { name: 'G. HariKrishna', role: 'App Developer', photo: hkr, link: '#', rollNo: '24BCC013' },
     team: [
-      { name: 'Joel Fedrick', role: 'Team', photo: joel, link: '#', rollNo: '23BCC022' },
+      { name: 'Joel Fredrick', role: 'Team', photo: joel, link: '#', rollNo: '23BCC022' },
       { name: 'Vishnu Narayana', role: 'Team', photo: vishnu, link: '#', rollNo: '23BCC055' },
     ],
   },
