@@ -247,7 +247,7 @@ const translations = {
     // Gallery specific
     'searchImages': 'Search Images',
     'items': 'items',
-    'mediaLibrary': 'Media Library',
+    'mediaLibrary': 'Gallery',
     'mediaUploadedSuccessfully': 'Media uploaded successfully',
     'mediaDeletedSuccessfully': 'Media deleted successfully',
     'failedToUploadMedia': 'Failed to upload media',

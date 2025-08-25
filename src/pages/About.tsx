@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+import aboutData from '@/data/about'
 
 type Person = { name: string; role?: string; photo?: string; link?: string; rollNo?: string }
 type AboutData = {
   socialInitiative?: boolean
   byline?: string
+  bylineTa?: string
   missionBody?: string
   credits?: {
     boardMembers?: Person[]
@@ -18,37 +20,20 @@ type AboutData = {
 }
 
 export default function About() {
-  const { t } = useLanguage()
-  const [data, setData] = useState<AboutData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { t, language } = useLanguage()
+  const [data, setData] = useState<AboutData | null>(aboutData)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    const load = async () => {
-      try {
-        const res = await fetch('/about.json', { cache: 'no-cache' })
-        if (!res.ok) throw new Error(`Failed to load about.json: ${res.status}`)
-        const json: AboutData = await res.json()
-        if (!cancelled) setData(json)
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Failed to load')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       <header className="space-y-3">
         <h1 className="text-2xl font-bold">{t('about')}</h1>
         <div className="inline-flex items-center rounded-full bg-primary/10 text-primary px-3 py-1 text-sm">
-          <span>{t('socialInitiative')} {t('byStudentsOfGrdScib')}</span>
+          {(() => {
+            const displayByline = (language === 'ta' ? aboutData.bylineTa : aboutData.byline) || aboutData.byline
+            return <span>{displayByline}</span>
+          })()}
         </div>
         <p className="text-muted-foreground">{t('aboutSubtitle')}</p>
       </header>

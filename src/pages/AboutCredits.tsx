@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+import aboutData from '@/data/about'
 
 type Person = { name: string; role?: string; photo?: string; link?: string; rollNo?: string }
 type AboutData = {
@@ -19,27 +20,9 @@ type AboutData = {
 
 export default function AboutCredits() {
   const { t } = useLanguage()
-  const [data, setData] = useState<AboutData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [data, setData] = useState<AboutData | null>(aboutData)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    const load = async () => {
-      try {
-        const res = await fetch('/about.json', { cache: 'no-cache' })
-        if (!res.ok) throw new Error(`Failed to load about.json: ${res.status}`)
-        const json: AboutData = await res.json()
-        if (!cancelled) setData(json)
-      } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Failed to load')
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => { cancelled = true }
-  }, [])
 
   return (
     <div className="max-w-3xl mx-auto space-y-8">

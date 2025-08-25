@@ -16,6 +16,12 @@
   padding-top: constant(safe-area-inset-top);
 }
 
+/* On native Android, env(safe-area-inset-top) is often 0 when overlay is off.
+   Provide a minimum padding so headers clear the status bar reliably. */
+.native-android .safe-area-top {
+  padding-top: max(env(safe-area-inset-top), 24px);
+}
+
 /* Apply Exo 2 to notice and gallery textual content by default */
 [data-component='notice-card'] h3,
 [data-component='notice-card'] p,

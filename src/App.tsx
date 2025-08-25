@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { StatusBar } from '@capacitor/status-bar';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import AuthPortal from '@/components/AuthPortal';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
@@ -78,6 +79,24 @@ const AppRoutes = () => {
   const [showSplash, setShowSplash] = React.useState(true);
   const [minSplashTimeElapsed, setMinSplashTimeElapsed] = React.useState(false);
   const lastSeenNotif = useRef<string | null>(null);
+
+  useEffect(() => {
+    // Ensure status bar does not overlay the webview (header should sit below it)
+    if (!Capacitor.isNativePlatform()) return;
+    (async () => {
+      try {
+        await StatusBar.setOverlaysWebView({ overlay: false });
+        // Add a root class so we can target Android-native only in CSS
+        try {
+          if (Capacitor.getPlatform && Capacitor.getPlatform() === 'android') {
+            document.documentElement.classList.add('native-android');
+          }
+        } catch {}
+      } catch (_) {
+        // noop
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     // Ensure splash screen shows for minimum 3 seconds

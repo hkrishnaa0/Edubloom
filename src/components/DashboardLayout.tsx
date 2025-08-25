@@ -16,7 +16,8 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
-  Info
+  Info,
+  WifiOff
 } from 'lucide-react';
 import { Button, IconButton } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -132,6 +133,18 @@ export const DashboardLayout = () => {
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [online, setOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
 
   // Ensure navigation is consistent after role changes (e.g., dev role switcher)
   useEffect(() => {
@@ -200,6 +213,15 @@ export const DashboardLayout = () => {
 
   return (
     <div className="min-h-[100svh] bg-background flex">
+      {/* Global offline banner */}
+      {online === false && (
+        <div className="fixed top-2 left-1/2 -translate-x-1/2 z-50">
+          <div className="flex items-center gap-2 bg-amber-100 text-amber-900 border border-amber-200 rounded-md px-3 py-2 shadow-sm">
+            <WifiOff className="h-4 w-4" />
+            <span className="text-sm font-medium">{t('noInternet') || 'No internet connection. Some actions may fail.'}</span>
+          </div>
+        </div>
+      )}
       {/* Desktop Sidebar */}
       <div
         className={`hidden lg:flex flex-col bg-sidebar text-sidebar-foreground transition-all duration-200 ${
@@ -253,7 +275,7 @@ export const DashboardLayout = () => {
                     className={`w-full ${
                       isSidebarCollapsed
                         ? 'justify-center h-10'
-                        : 'justify-start gap-3 px-4 py-3'
+                        : 'items-start justify-start gap-3 px-4 py-3 h-auto min-h-10'
                     } ${
                       isActive
                         ? 'bg-sidebar-accent text-sidebar-accent-foreground'
@@ -264,11 +286,11 @@ export const DashboardLayout = () => {
                     aria-current={isActive ? 'page' : undefined}
                     title={t(item.label)}
                   >
-                    <Icon className="h-5 w-5 flex-shrink-0" />
+                    <Icon className="h-5 w-5 flex-shrink-0 mt-0.5" />
                     {!isSidebarCollapsed && (
-                      <div className="flex-1 text-left">
-                        <div className="font-medium text-base">{t(item.label)}</div>
-                        <div className="text-xs text-sidebar-foreground/70 truncate">
+                      <div className="flex-1 text-left whitespace-normal">
+                        <div className="font-medium text-base leading-tight">{t(item.label)}</div>
+                        <div className="text-xs text-sidebar-foreground/70 leading-snug">
                           {t(item.description)}
                         </div>
                       </div>
