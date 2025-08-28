@@ -281,6 +281,11 @@ export function createAssistant(user: AssistantUser | null | undefined) {
     }
   }
 
+  function reset() {
+    history = []
+    saveHistory(user?.uid, history)
+  }
+
   async function send(message: string): Promise<AssistantResponse> {
     await ensureSystem()
 
@@ -368,7 +373,7 @@ export function createAssistant(user: AssistantUser | null | undefined) {
     return out
   }
 
-  return { send }
+  return { send, reset }
 }
 
 export function isGeminiConfigured(): boolean {
