@@ -114,7 +114,7 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({ open, slides, 
                         src={srcOverride[slide.id] || slide.url}
                         alt={slide.item.title}
                         draggable="false"
-                        className="h-auto w-auto max-h-screen max-w-screen object-contain"
+                        className="h-auto w-auto object-contain max-h-[90vh] max-w-[90vw] md:max-h-[80vh] md:max-w-[80vw]"
                         loading="eager"
                         decoding="async"
                         onError={async () => {
@@ -136,7 +136,11 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({ open, slides, 
                     </TransformComponent>
                   </TransformWrapper>
                 ) : (
-                  <video src={slide.url} controls className="max-h-full max-w-full object-contain" />
+                  <video
+                    src={slide.url}
+                    controls
+                    className="object-contain max-h-[90vh] max-w-[90vw] md:max-h-[80vh] md:max-w-[80vw]"
+                  />
                 )}
                 <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white p-4 space-y-2 text-center">
                   <div>
