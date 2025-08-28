@@ -16,6 +16,8 @@ import { createAssistant, isGeminiConfigured } from '@/lib/assistant'
 import { loadUiMessages, saveUiMessages, clearUiMessages, clearHistory } from '@/lib/assistantMemory'
 import GalleryLightbox from '@/components/GalleryLightbox'
 import type { GalleryItem } from '@/types/gallery'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 type AssistantContent = { images?: string[]; notices?: Notice[] }
 type ChatMsg = { id: string; role: 'user' | 'assistant'; text?: string; content?: AssistantContent }
@@ -69,7 +71,14 @@ function useAssistantData() {
     }
   }
 
-  return { messages, isThinking, send }
+  const reset = React.useCallback(() => {
+    clearUiMessages(user?.uid)
+    clearHistory(user?.uid)
+    setMessages([])
+    assistant.reset()
+  }, [user?.uid, assistant])
+
+  return { messages, isThinking, send, reset }
 }
 
 function mockReply(input: string): string {
@@ -83,7 +92,7 @@ function mockReply(input: string): string {
 }
 
 function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => void; onClose?: () => void }) {
-  const { messages, isThinking, send } = useAssistantData()
+  const { messages, isThinking, send, reset } = useAssistantData()
   const { t, language } = useLanguage()
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -287,7 +296,7 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
         {/* Voice mode toggled via mic long-press; no separate button */}
         <IconButton
           variant="outline"
-          onClick={() => { clearUiMessages(user?.uid); clearHistory(user?.uid); setMessages([]) }}
+          onClick={reset}
           title="Start a new chat"
           aria-label="Start a new chat"
         >
@@ -310,7 +319,11 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
           }
           return (
             <div key={m.id} className="max-w-[95%] mr-auto bg-muted rounded-2xl px-3 py-2 text-sm shadow-sm">
-              {m.text && <div className="whitespace-pre-wrap mb-2">{m.text}</div>}
+              {m.text && (
+                <ReactMarkdown remarkPlugins={[remarkGfm]} className="prose prose-sm mb-2 whitespace-pre-wrap">
+                  {m.text}
+                </ReactMarkdown>
+              )}
               {m.content?.notices && m.content.notices.length > 0 && (
                 <div className="mt-2 flex gap-3 overflow-x-auto pb-1">
                   {m.content.notices.map((n) => (
