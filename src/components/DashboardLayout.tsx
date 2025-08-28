@@ -29,6 +29,8 @@ import { toast } from '@/hooks/use-toast';
 import { routes, RouteMap, Role } from '@/routes';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import MobileNavBar from '@/components/MobileNavBar';
+import AssistantChat from '@/components/AssistantChat';
+import { Sparkles } from 'lucide-react';
 
 interface NavItem {
   label: string;
@@ -134,6 +136,7 @@ export const DashboardLayout = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [online, setOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -387,6 +390,19 @@ export const DashboardLayout = () => {
 
             {/* Right Section */}
             <div className="ml-auto flex items-center gap-3">
+              {/* Desktop Assistant button */}
+              {!isMobile && (
+                <Button
+                  variant="ghost"
+                  className="flex items-center gap-2 h-9"
+                  onClick={() => setAssistantOpen(true)}
+                  aria-label={t('assistant') || 'Assistant'}
+                  title={t('assistant') || 'Assistant'}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span className="hidden sm:inline">{t('assistant') || 'Assistant'}</span>
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 className="flex items-center gap-2 h-9"
@@ -494,8 +510,16 @@ export const DashboardLayout = () => {
             <Outlet />
           </div>
         </main>
-        {/* Mobile Bottom Nav */}
-        <MobileNavBar />
+        {/* Assistant panel */}
+        {user && (
+          <AssistantChat
+            open={assistantOpen}
+            onOpenChange={setAssistantOpen}
+            renderTrigger={undefined}
+          />
+        )}
+        {/* Mobile Bottom Nav with Assistant icon */}
+        <MobileNavBar onAssistantClick={() => setAssistantOpen(true)} />
       </div>
     </div>
   );
