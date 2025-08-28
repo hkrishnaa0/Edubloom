@@ -396,11 +396,11 @@ export const DashboardLayout = () => {
                   variant="ghost"
                   className="flex items-center gap-2 h-9"
                   onClick={() => setAssistantOpen(true)}
-                  aria-label={t('assistant') || 'Assistant'}
-                  title={t('assistant') || 'Assistant'}
+                  aria-label={t('assistant') || 'Bloomie'}
+                  title={t('assistant') || 'Bloomie'}
                 >
                   <Sparkles className="h-4 w-4" />
-                  <span className="hidden sm:inline">{t('assistant') || 'Assistant'}</span>
+                  <span className="hidden sm:inline">{t('assistant') || 'Bloomie'}</span>
                 </Button>
               )}
               <Button
