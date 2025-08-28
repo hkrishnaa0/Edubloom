@@ -31,7 +31,7 @@ async function fetchSystemInstruction(): Promise<string> {
     if (!res.ok) throw new Error('system prompt not found')
     return await res.text()
   } catch {
-    return 'You are EduBloom Assistant.'
+    return 'You are Bloomie, a helpful, concise in-app guide for parents, institute staff, and admins.'
   }
 }
 

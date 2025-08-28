@@ -40,7 +40,7 @@ export default function MobileNavBar({ onAssistantClick }: { onAssistantClick?: 
       icon: role === 'parent' ? User : Users,
       to: studentPath,
     },
-    { key: 'assistant', label: (t('assistant') as any) || 'Assistant', icon: Sparkles, to: '#' },
+    { key: 'assistant', label: (t('assistant') as any) || 'Bloomie', icon: Sparkles, to: '#' },
     { key: 'updates', label: t('notices'), icon: Megaphone, to: noticesPath },
     { key: 'gallery', label: t('gallery'), icon: Image, to: routes[role].gallery },
   ]

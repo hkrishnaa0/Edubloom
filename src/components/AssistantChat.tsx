@@ -82,7 +82,7 @@ function mockReply(input: string): string {
 
 function ChatUI({ onSend }: { onSend: (text: string, tts: boolean) => void }) {
   const { messages, isThinking, send } = useAssistantData()
-  const { language } = useLanguage()
+  const { t, language } = useLanguage()
   const { user } = useAuth()
   const navigate = useNavigate()
   const [text, setText] = React.useState('')
@@ -261,7 +261,7 @@ function ChatUI({ onSend }: { onSend: (text: string, tts: boolean) => void }) {
       <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
         {!isGeminiConfigured() && (
           <span className="inline-flex items-center rounded-md bg-amber-100 text-amber-900 px-2 py-1 text-xs whitespace-nowrap">
-            Assistant is in local mode – set VITE_GEMINI_API_KEY or VITE_GEMINI_PROXY_URL
+            {(t('assistant') || 'Bloomie')} is in local mode – set VITE_GEMINI_API_KEY or VITE_GEMINI_PROXY_URL
           </span>
         )}
         {/* Voice mode toggled via mic long-press; no separate button */}
@@ -412,6 +412,7 @@ export default function AssistantChat({
 }) {
   const { isMobile, isTablet } = useMobile()
   const isSmall = isMobile || isTablet
+  const { t } = useLanguage()
   const [openInternal, setOpenInternal] = React.useState(false)
   const open = openProp ?? openInternal
   const setOpen = (v: boolean) => {
@@ -436,7 +437,7 @@ export default function AssistantChat({
           <SheetContent side="bottom" className="h-[75vh] p-4">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-primary" /> Assistant
+                <Sparkles className="h-5 w-5 text-primary" /> {t('assistant') || 'Bloomie'}
               </SheetTitle>
             </SheetHeader>
             <div className="mt-3 h-[calc(100%-3rem)]">
@@ -456,7 +457,7 @@ export default function AssistantChat({
         <DialogContent className="w-full max-w-2xl p-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" /> Assistant
+              <Sparkles className="h-5 w-5 text-primary" /> {t('assistant') || 'Bloomie'}
             </DialogTitle>
           </DialogHeader>
           <div className="mt-2 h-[60vh]">
