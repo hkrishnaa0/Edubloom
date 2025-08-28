@@ -65,7 +65,9 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({ open, slides, 
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="p-0 max-w-none w-screen h-screen bg-black overflow-hidden left-0 top-0 translate-x-0 translate-y-0">
+      <DialogContent
+        className="p-0 max-w-none w-screen h-screen bg-black overflow-hidden left-0 top-0 translate-x-0 translate-y-0 flex items-center justify-center"
+      >
         <Button
           variant="ghost"
           size="icon"
@@ -79,10 +81,17 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({ open, slides, 
         <div className="absolute top-2 left-2 z-10 text-xs text-white/90 bg-black/50 rounded px-2 py-1">
           {slides.length ? `${selectedIndex + 1} / ${slides.length}` : ''}
         </div>
-        <Carousel className="w-full h-full" opts={{ loop: slides.length > 1, align: 'center', dragFree: false, containScroll: 'trimSnaps' as any }} setApi={setApi}>
-          <CarouselContent className="h-full">
+        <Carousel
+          className="flex-1 w-full h-full flex"
+          opts={{ loop: slides.length > 1, align: 'center', dragFree: false, containScroll: 'trimSnaps' as any }}
+          setApi={setApi}
+        >
+          <CarouselContent className="h-full w-full">
             {slides.map((slide) => (
-              <CarouselItem key={slide.id} className="h-full flex items-center justify-center bg-black relative overflow-hidden">
+              <CarouselItem
+                key={slide.id}
+                className="relative flex h-full w-full items-center justify-center bg-black overflow-hidden"
+              >
                 {slide.type === 'photo' ? (
                   <TransformWrapper
                     ref={(ref) => { zoomRefs.current[slide.id] = ref; }}
@@ -99,13 +108,13 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({ open, slides, 
                   >
                     <TransformComponent
                       wrapperClass="w-full h-full flex items-center justify-center select-none"
-                      contentClass="origin-center"
+                      contentClass="origin-center flex items-center justify-center"
                     >
                       <img
                         src={srcOverride[slide.id] || slide.url}
                         alt={slide.item.title}
                         draggable="false"
-                        className="max-h-full max-w-full object-contain"
+                        className="h-auto w-auto max-h-screen max-w-screen object-contain"
                         loading="eager"
                         decoding="async"
                         onError={async () => {
