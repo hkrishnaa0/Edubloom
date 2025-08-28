@@ -152,7 +152,7 @@ Scope: src/pages/*, global layout/components, auth flows, role-based navigation.
 - Mobile bottom nav: `src/components/MobileNavBar.tsx`
 - Auth/Forms: `src/components/LoginForm.tsx`
 - Notices: `src/pages/Notices.tsx`, `src/components/NoticeCard.tsx`
-- Gallery: `src/pages/Gallery.tsx`, `src/components/TimelineMedia.tsx`
+- Gallery: `src/pages/Gallery.tsx`
 - Institutions: `src/pages/admin/Institutions/*`
 - Settings: `src/pages/Settings.tsx`
 - i18n additions: `src/contexts/LanguageContext.tsx`
