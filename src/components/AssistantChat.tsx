@@ -320,9 +320,11 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
           return (
             <div key={m.id} className="max-w-[95%] mr-auto bg-muted rounded-2xl px-3 py-2 text-sm shadow-sm">
               {m.text && (
-                <ReactMarkdown remarkPlugins={[remarkGfm]} className="prose prose-sm mb-2 whitespace-pre-wrap">
-                  {m.text}
-                </ReactMarkdown>
+                <div className="prose prose-sm mb-2 whitespace-pre-wrap">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {m.text}
+                  </ReactMarkdown>
+                </div>
               )}
               {m.content?.notices && m.content.notices.length > 0 && (
                 <div className="mt-2 flex gap-3 overflow-x-auto pb-1">
