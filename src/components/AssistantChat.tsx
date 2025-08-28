@@ -1,5 +1,5 @@
 import React from 'react'
-import { Sparkles, Mic, MicOff, Send, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Sparkles, Mic, MicOff, Send, Loader2, ChevronLeft, ChevronRight, SquarePen } from 'lucide-react'
 import { useMobile } from '@/hooks/use-mobile'
 import { Button, IconButton } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -82,7 +82,7 @@ function mockReply(input: string): string {
   return `Got it. You said: “${input}”. I can help with gallery, notices, attendance (teachers), and profile.`
 }
 
-function ChatUI({ onSend }: { onSend: (text: string, tts: boolean) => void }) {
+function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => void; onClose?: () => void }) {
   const { messages, isThinking, send } = useAssistantData()
   const { t, language } = useLanguage()
   const { user } = useAuth()
@@ -285,14 +285,14 @@ function ChatUI({ onSend }: { onSend: (text: string, tts: boolean) => void }) {
           </span>
         )}
         {/* Voice mode toggled via mic long-press; no separate button */}
-        <Button
+        <IconButton
           variant="outline"
-          size="sm"
           onClick={() => { clearUiMessages(user?.uid); clearHistory(user?.uid); setMessages([]) }}
           title="Start a new chat"
+          aria-label="Start a new chat"
         >
-          New chat
-        </Button>
+          <SquarePen className="h-4 w-4" />
+        </IconButton>
       </div>
       <div ref={listRef} className="flex-1 overflow-y-auto space-y-3 pr-1">
         {messages.length === 0 && (
@@ -320,7 +320,10 @@ function ChatUI({ onSend }: { onSend: (text: string, tts: boolean) => void }) {
                       onClick={() => {
                         const role = (user?.role || 'parent') as keyof typeof routes
                         const path = routes[role].notices
-                        if (path) navigate(path as string)
+                        if (path) {
+                          navigate(path as string)
+                          onClose?.()
+                        }
                       }}
                       title="Open notices"
                     >
@@ -358,14 +361,14 @@ function ChatUI({ onSend }: { onSend: (text: string, tts: boolean) => void }) {
           </div>
         )}
       </div>
-      <form onSubmit={handleSubmit} className="mt-3 flex items-center gap-2 w-full">
+      <form onSubmit={handleSubmit} className="mt-3 flex items-center gap-1 w-full">
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Ask about gallery, notices, attendance..."
           className="flex-1 min-w-0"
-          />
-        <Button
+        />
+        <IconButton
           type="button"
           variant={listening ? 'destructive' : 'secondary'}
           onMouseDown={onMicDown}
@@ -373,16 +376,16 @@ function ChatUI({ onSend }: { onSend: (text: string, tts: boolean) => void }) {
           onTouchStart={onMicDown}
           onTouchEnd={onMicUp}
           aria-pressed={listening}
-          className="gap-1"
+          className="h-9 w-9"
           title={speaking ? 'Speaking…' : (listening ? 'Stop voice input' : 'Start voice input')}
+          aria-label={speaking ? 'Speaking…' : (listening ? 'Stop voice input' : 'Start voice input')}
           disabled={speaking}
         >
           {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-        </Button>
-        <Button type="submit" className="gap-1" title="Send">
+        </IconButton>
+        <IconButton type="submit" variant="primary" className="h-9 w-9" title="Send" aria-label="Send">
           <Send className="h-4 w-4" />
-          <span className="hidden sm:inline">Send</span>
-        </Button>
+        </IconButton>
       </form>
 
       {/* Lightbox for images (reused GalleryLightbox) */}
@@ -429,14 +432,14 @@ export default function AssistantChat({
         {Trigger}
         <Sheet open={open} onOpenChange={setOpen}>
           {!Trigger && <SheetTrigger asChild><Button className="hidden" /></SheetTrigger>}
-          <SheetContent side="bottom" className="h-[75vh] p-4">
+          <SheetContent side="bottom" className="h-dvh p-4">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-primary" /> {t('assistant') || 'Bloomie'}
               </SheetTitle>
             </SheetHeader>
             <div className="mt-3 h-[calc(100%-3rem)]">
-              <ChatUI onSend={handleSend} />
+              <ChatUI onSend={handleSend} onClose={() => setOpen(false)} />
             </div>
           </SheetContent>
         </Sheet>
@@ -456,7 +459,7 @@ export default function AssistantChat({
             </DialogTitle>
           </DialogHeader>
           <div className="mt-2 h-[60vh]">
-            <ChatUI onSend={handleSend} />
+            <ChatUI onSend={handleSend} onClose={() => setOpen(false)} />
           </div>
         </DialogContent>
       </Dialog>
