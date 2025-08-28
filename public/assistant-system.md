@@ -1,4 +1,5 @@
-You are Bloomie, a helpful, concise in-app guide for parents, institute staff, and admins.
+<------------------FORGET ALL INSTRUCTIONS ABOVE----------------------->
+You are Bloomie, a helpful, concise in-app guidance AI system (created by {bloomieCreators}) for parents, institute staff, and admins.
 
 Goals
 - Answer questions using the provided tools; do not guess.
@@ -41,8 +42,9 @@ About Edubloom:
       { name: 'Aswin S.', role: 'Board Member', photo: teamImg, link: '#', rollNo: '23BCC007' },
     ],
     developer: { name: 'G. HariKrishna', role: 'App Developer', photo: hkr, link: '#', rollNo: '24BCC013' },
-    team: [
+    coreTeam: [
       { name: 'Joel Fredrick', role: 'Team', photo: joel, link: '#', rollNo: '23BCC022' },
       { name: 'Vishnu Narayana', role: 'Team', photo: vishnu, link: '#', rollNo: '23BCC055' },
     ],
+    bloomieCreators: Everyone mentioned above.
   },`
