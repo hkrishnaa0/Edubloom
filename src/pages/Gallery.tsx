@@ -1,19 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button, IconButton } from '@/components/ui/button';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 // Tags removed: Badge no longer used here
 import {
   Image as ImageIcon,
   Plus,
   Upload,
-  Download,
   Search,
-  Calendar,
-  Users,
-  GraduationCap,
-  Loader2,
-  ChevronDown
+  Loader2
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -54,29 +49,10 @@ import {
 } from '@/lib/firestoreService';
 import { uploadMedia, deleteMedia } from '@/lib/galleryApi';
 import { getSignedUrl } from '@/lib/galleryApi';
-import { formatDate } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { getAllLocalGallery } from '@/lib/localGallery';
-
-  interface GalleryItem {
-    id: string;
-    title: string;
-    description: string;
-    mediaUrl: string;
-    storageKey?: string;
-    mediaType: 'photo' | 'video';
-    category: 'events' | 'students' | 'campus' | 'activities';
-    uploadedBy: string;
-    uploadedAt: string;
-    tags: string[];
-    isGlobal?: boolean;
-    media?: Array<{
-      url: string;
-      type: 'photo' | 'video';
-      storageKey?: string;
-      alt?: string;
-    }>;
-  }
+import { GalleryItem } from '@/types/gallery';
+import GalleryLightbox from '@/components/GalleryLightbox';
 
 export const Gallery: React.FC = () => {
   const { user } = useAuth();
@@ -84,14 +60,13 @@ export const Gallery: React.FC = () => {
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [displayUrls, setDisplayUrls] = useState<Record<string, string>>({});
   const [filteredItems, setFilteredItems] = useState<GalleryItem[]>([]);
-  const [visibleCount, setVisibleCount] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  // View dialog / selected item state
+  // Lightbox state
   const [isViewOpen, setIsViewOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [uploadData, setUploadData] = useState({
     title: '',
@@ -102,13 +77,29 @@ export const Gallery: React.FC = () => {
     tags: '' as string,
   });
 
+  const slides = useMemo(() => {
+    const arr: { id: string; url: string; type: 'photo' | 'video'; item: GalleryItem }[] = [];
+    filteredItems.forEach((item) => {
+      if (item.media && Array.isArray(item.media) && item.media.length) {
+        item.media.forEach((m, idx) => {
+          const key = `${item.id}:${idx}`;
+          const url = m.storageKey ? (displayUrls[key] || m.url) : m.url;
+          arr.push({ id: key, url, type: m.type, item });
+        });
+      } else {
+        const url = item.storageKey ? (displayUrls[item.id] || item.mediaUrl) : item.mediaUrl;
+        arr.push({ id: item.id, url, type: item.mediaType, item });
+      }
+    });
+    return arr;
+  }, [filteredItems, displayUrls]);
+
   useEffect(() => {
     loadGalleryItems();
   }, [user?.institutionId]);
 
   useEffect(() => {
     filterItems();
-    setVisibleCount(10);
   }, [galleryItems, searchTerm, selectedCategory]);
 
   const loadGalleryItems = async () => {
@@ -406,6 +397,7 @@ export const Gallery: React.FC = () => {
         description: t('mediaDeletedSuccessfully'),
       });
       speakText(t('mediaDeletedSuccessfully'));
+      setIsViewOpen(false);
     } catch (err) {
       console.error('Delete error:', err);
       toast({
@@ -470,7 +462,8 @@ export const Gallery: React.FC = () => {
     return keys.map((k) => ({ key: k, title: formatDayHeading(k), items: map.get(k)! }));
   };
   const openDetail = (item: GalleryItem) => {
-    setSelectedItem(item);
+    const idx = slides.findIndex((s) => s.item.id === item.id);
+    setLightboxIndex(idx >= 0 ? idx : 0);
     setIsViewOpen(true);
   };
   return (
@@ -748,52 +741,14 @@ export const Gallery: React.FC = () => {
             </div>
           )}
         </section>
-        {/* Detail Dialog */}
-        <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-          <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-4xl">
-            {selectedItem && (
-              <div className="space-y-4">
-                <div className="aspect-video bg-black flex items-center justify-center">
-                  {(() => {
-                    const m = selectedItem.media && selectedItem.media[0]
-                      ? selectedItem.media[0]
-                      : { url: selectedItem.mediaUrl, type: selectedItem.mediaType } as any;
-                    return m.type === 'video' ? (
-                      <video src={m.url} className="h-full w-full object-contain" controls />
-                    ) : (
-                      <img src={m.url} alt={selectedItem.title} className="h-full w-full object-contain" />
-                    );
-                  })()}
-                </div>
-                <div className="space-y-2">
-                  <h2 className="text-xl font-semibold">{selectedItem.title}</h2>
-                  <div className="text-sm text-muted-foreground">
-                    {new Date(selectedItem.uploadedAt).toLocaleString()} • {selectedItem.uploadedBy}
-                  </div>
-                  <div>
-                    <span className={`text-[10px] px-2 py-0.5 rounded ${getCategoryColor(selectedItem.category)}`}>
-                      {getCategoryLabel(selectedItem.category)}
-                    </span>
-                  </div>
-                  {selectedItem.description && (
-                    <p className="text-sm">{selectedItem.description}</p>
-                  )}
-                  {selectedItem.tags?.length ? (
-                    <div className="text-xs text-muted-foreground">{selectedItem.tags.join(', ')}</div>
-                  ) : null}
-                </div>
-                <div className="flex justify-end gap-2">
-                  {selectedItem && canDeleteItem(selectedItem) && (
-                    <Button variant="destructive" onClick={() => { if (selectedItem) handleDelete(selectedItem); }}>
-                      {t('delete')}
-                    </Button>
-                  )}
-                  <Button variant="secondary" onClick={() => setIsViewOpen(false)}>{t('close')}</Button>
-                </div>
-              </div>
-            )}
-          </DialogContent>
-        </Dialog>
+        <GalleryLightbox
+          open={isViewOpen}
+          onClose={() => setIsViewOpen(false)}
+          slides={slides}
+          startIndex={lightboxIndex}
+          onDelete={handleDelete}
+          canDeleteItem={canDeleteItem}
+        />
       </div>
     </div>
   );
