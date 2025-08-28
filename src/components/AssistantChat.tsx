@@ -14,6 +14,8 @@ import { useNavigate } from 'react-router-dom'
 import { routes } from '@/routes'
 import { createAssistant, isGeminiConfigured } from '@/lib/assistant'
 import { loadUiMessages, saveUiMessages, clearUiMessages, clearHistory } from '@/lib/assistantMemory'
+import GalleryLightbox from '@/components/GalleryLightbox'
+import type { GalleryItem } from '@/types/gallery'
 
 type AssistantContent = { images?: string[]; notices?: Notice[] }
 type ChatMsg = { id: string; role: 'user' | 'assistant'; text?: string; content?: AssistantContent }
@@ -92,6 +94,24 @@ function ChatUI({ onSend }: { onSend: (text: string, tts: boolean) => void }) {
   const recRef = React.useRef<any>(null)
   const listRef = React.useRef<HTMLDivElement | null>(null)
   const [lightbox, setLightbox] = React.useState<{ open: boolean; images: string[]; index: number }>({ open: false, images: [], index: 0 })
+  const slides = React.useMemo(() => {
+    return (lightbox.images || []).map((url, i) => ({
+      id: `assistant-${i}`,
+      url,
+      type: 'photo' as const,
+      item: {
+        id: `assistant-${i}`,
+        title: `Image ${i + 1}`,
+        description: '',
+        mediaUrl: url,
+        mediaType: 'photo',
+        category: 'activities',
+        uploadedBy: 'Assistant',
+        uploadedAt: new Date().toISOString(),
+        tags: [],
+      } as GalleryItem,
+    }))
+  }, [lightbox.images])
 
   React.useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
@@ -365,38 +385,13 @@ function ChatUI({ onSend }: { onSend: (text: string, tts: boolean) => void }) {
         </Button>
       </form>
 
-      {/* Lightbox for images */}
-      <Dialog open={lightbox.open} onOpenChange={(v) => setLightbox((s) => ({ ...s, open: v }))}>
-        <DialogContent className="w-[95vw] max-w-3xl p-2 sm:p-4">
-          <div className="relative">
-            {lightbox.images.length > 0 && (
-              <img
-                src={lightbox.images[lightbox.index]}
-                alt={`Gallery ${lightbox.index + 1}`}
-                className="w-full max-h-[80vh] object-contain rounded-md"
-              />
-            )}
-            {lightbox.images.length > 1 && (
-              <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between px-1">
-                <IconButton
-                  variant="ghost"
-                  onClick={() => setLightbox((s) => ({ ...s, index: (s.index - 1 + s.images.length) % s.images.length }))}
-                  aria-label="Previous"
-                >
-                  <ChevronLeft />
-                </IconButton>
-                <IconButton
-                  variant="ghost"
-                  onClick={() => setLightbox((s) => ({ ...s, index: (s.index + 1) % s.images.length }))}
-                  aria-label="Next"
-                >
-                  <ChevronRight />
-                </IconButton>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Lightbox for images (reused GalleryLightbox) */}
+      <GalleryLightbox
+        open={lightbox.open}
+        onClose={() => setLightbox((s) => ({ ...s, open: false }))}
+        slides={slides}
+        startIndex={lightbox.index}
+      />
     </div>
   )
 }

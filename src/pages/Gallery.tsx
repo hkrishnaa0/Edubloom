@@ -43,6 +43,7 @@ import {
   getGalleryItems as getGalleryFs,
   addGalleryItem as addGalleryFs,
   deleteGalleryItem as deleteGalleryFs,
+  updateGalleryItem as updateGalleryFs,
   getMediaFiles,
   uploadGlobalMedia,
   deleteMediaFile,
@@ -53,6 +54,16 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { getAllLocalGallery } from '@/lib/localGallery';
 import { GalleryItem } from '@/types/gallery';
 import GalleryLightbox from '@/components/GalleryLightbox';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export const Gallery: React.FC = () => {
   const { user } = useAuth();
@@ -68,6 +79,8 @@ export const Gallery: React.FC = () => {
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  type Slide = { id: string; url: string; type: 'photo' | 'video'; item: GalleryItem };
+  const [pendingDeleteSlide, setPendingDeleteSlide] = useState<Slide | null>(null);
   const [uploadData, setUploadData] = useState({
     title: '',
     description: '',
@@ -343,7 +356,6 @@ export const Gallery: React.FC = () => {
       });
       return;
     }
-    if (!window.confirm(t('areYouSureDeleteMedia'))) return;
     try {
       // Handle different types of media deletion
       const keys: (string | undefined)[] = [];
@@ -405,6 +417,79 @@ export const Gallery: React.FC = () => {
         description: t('failedToDeleteMedia'),
         variant: 'destructive',
       });
+    }
+  };
+
+  // Delete only the currently viewed slide (media entry), preserving other media in legacy items
+  const handleDeleteSlide = (slide: Slide) => {
+    setPendingDeleteSlide(slide);
+  };
+
+  const performDeleteSlide = async (slide: Slide) => {
+    const item = slide.item;
+    if (!canDeleteItem(item)) {
+      const isGlobalMedia = item.isGlobal || (item.storageKey && item.storageKey.startsWith('global-media/'));
+      toast({
+        title: t('permissionDenied'),
+        description: isGlobalMedia
+          ? (language === 'en' ? 'Only administrators can delete global media' : t('noAccessToDelete'))
+          : t('noAccessToDelete'),
+        variant: 'destructive',
+      });
+      return;
+    }
+    try {
+      // Determine which media index this slide represents
+      const parts = String(slide.id).split(':');
+      const mediaIndex = parts.length > 1 ? Number(parts[1]) : 0;
+
+      // Resolve the specific storage key for this slide
+      const mediaArray = Array.isArray(item.media) ? item.media : undefined;
+      const mediaEntry = mediaArray && mediaArray[mediaIndex] ? mediaArray[mediaIndex] : undefined;
+      const mediaKey = mediaEntry?.storageKey ?? item.storageKey;
+
+      // Handle global media (stored in Firestore 'media' collection and Firebase Storage)
+      const isGlobal = item.isGlobal || (mediaKey && mediaKey.startsWith('global-media/'));
+      if (isGlobal) {
+        const ok = await deleteMediaFile(item.id, mediaKey);
+        if (!ok) throw new Error('Failed to delete media file');
+      } else {
+        // Supabase-backed storage
+        if (mediaKey) {
+          const ok = await deleteMedia(mediaKey);
+          if (!ok) throw new Error('Failed to delete media from storage');
+        }
+
+        // If legacy gallery doc with multiple media, remove only this entry
+        if (mediaArray && mediaArray.length > 1) {
+          const newMedia = mediaArray.filter((_, i) => i !== mediaIndex);
+          if (newMedia.length === 0) {
+            // If nothing remains, delete the whole gallery item
+            await deleteGalleryFs(item.id);
+          } else {
+            // Update top-level fields to reflect the first remaining media
+            const first = newMedia[0];
+            await updateGalleryFs(item.id, {
+              media: newMedia,
+              mediaUrl: first.url,
+              mediaType: first.type,
+              storageKey: first.storageKey,
+            } as any);
+          }
+        } else {
+          // Single media legacy gallery item: delete document
+          await deleteGalleryFs(item.id);
+        }
+      }
+
+      await loadGalleryItems();
+      toast({ title: t('success'), description: t('mediaDeletedSuccessfully') });
+      speakText(t('mediaDeletedSuccessfully'));
+      setIsViewOpen(false);
+      setPendingDeleteSlide(null);
+    } catch (err) {
+      console.error('Delete slide error:', err);
+      toast({ title: t('error'), description: t('failedToDeleteMedia'), variant: 'destructive' });
     }
   };
 
@@ -746,9 +831,27 @@ export const Gallery: React.FC = () => {
           onClose={() => setIsViewOpen(false)}
           slides={slides}
           startIndex={lightboxIndex}
-          onDelete={handleDelete}
-          canDeleteItem={canDeleteItem}
+          onDeleteSlide={handleDeleteSlide}
+          canDeleteSlide={(slide) => canDeleteItem(slide.item)}
         />
+
+        {/* Confirm deletion dialog */}
+        <AlertDialog open={!!pendingDeleteSlide} onOpenChange={(o) => { if (!o) setPendingDeleteSlide(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('areYouSure')}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t('areYouSureDeleteMedia')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => pendingDeleteSlide && performDeleteSlide(pendingDeleteSlide)}>
+                {t('delete')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );

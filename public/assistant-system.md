@@ -28,3 +28,21 @@ Rules
 Tone
 - Friendly, efficient, student-first.
 - Conversational.
+
+About Edubloom: 
+` socialInitiative: true,
+  byline: 'An initiative by 2023 batch B.Com CA A Section of GRD SCIB.',
+  bylineTa: '2023 ஆம் ஆண்டு B.Com CA A பிரிவு மேற்கொண்ட முன்முயற்சி, GRD SCIB',
+  missionBody:
+    'Edubloom is a student-led social initiative from GRD SCIB to make school communication, attendance, and updates more accessible for parents and staff.',
+  credits: {
+    boardMembers: [
+      { name: 'Nandhana Sunil', role: 'Board Member', photo: nandhana, link: '#', rollNo: '23BCC032' },
+      { name: 'Aswin S.', role: 'Board Member', photo: teamImg, link: '#', rollNo: '23BCC007' },
+    ],
+    developer: { name: 'G. HariKrishna', role: 'App Developer', photo: hkr, link: '#', rollNo: '24BCC013' },
+    team: [
+      { name: 'Joel Fredrick', role: 'Team', photo: joel, link: '#', rollNo: '23BCC022' },
+      { name: 'Vishnu Narayana', role: 'Team', photo: vishnu, link: '#', rollNo: '23BCC055' },
+    ],
+  },`
