@@ -38,6 +38,28 @@ const writeToJsonFile = async (data: any, filename: string) => {
   }
 };
 
+export type ItemOrder = 'first' | 'last' | 'recent' | 'oldest' | 'median';
+
+function pickByOrder<T>(items: T[], order: ItemOrder, count: number, getDate: (item: T) => string): T[] {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const sorted = [...items].sort(
+    (a, b) => new Date(getDate(a)).getTime() - new Date(getDate(b)).getTime()
+  );
+  switch (order) {
+    case 'first':
+    case 'oldest':
+      return sorted.slice(0, count);
+    case 'last':
+    case 'recent':
+      return sorted.slice(-count).reverse();
+    case 'median':
+      const start = Math.max(0, Math.floor(sorted.length / 2 - count / 2));
+      return sorted.slice(start, start + count);
+    default:
+      return sorted.slice(0, count);
+  }
+}
+
 // Initialize sample data if not exists
 const initializeSampleData = () => {
   if (!localStorage.getItem(STORAGE_KEYS.STUDENTS)) {
@@ -508,6 +530,16 @@ export const deleteNotice = async (id: string): Promise<boolean> => {
   }
 };
 
+export const getOrderedNotices = (
+  order: ItemOrder,
+  count = 1,
+  mediaType?: 'image' | 'video'
+) => {
+  const list = getNotices();
+  const filtered = mediaType ? list.filter((n: any) => n.mediaType === mediaType) : list;
+  return pickByOrder(filtered, order, count, (n: any) => n.createdAt);
+};
+
 // Gallery Management
 export const getGallery = () => {
   initializeSampleData();
@@ -551,6 +583,16 @@ export const deleteGalleryItem = async (id: string): Promise<boolean> => {
     console.error('Error deleting gallery item:', error);
     return false;
   }
+};
+
+export const getOrderedGallery = (
+  order: ItemOrder,
+  count = 1,
+  mediaType?: 'photo' | 'video'
+) => {
+  const list = getGallery();
+  const filtered = mediaType ? list.filter((g: any) => g.mediaType === mediaType) : list;
+  return pickByOrder(filtered, order, count, (g: any) => g.uploadedAt);
 };
 
 // Analytics and Reports
@@ -774,11 +816,13 @@ export const dataService = {
   addNotice,
   updateNotice,
   deleteNotice,
-  
+  getOrderedNotices,
+
   // Gallery management
   getGallery,
   addGalleryItem,
   deleteGalleryItem,
+  getOrderedGallery,
   
   // Reports and analytics
   getAttendanceReport,
