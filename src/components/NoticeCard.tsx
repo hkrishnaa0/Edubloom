@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/utils';
 import { speak } from '@/lib/tts';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { translateIfTamilMissing } from '@/lib/dynamicTranslate';
+import Lightbox from '@/components/ui/lightbox';
 
 export interface TimelineNoticeProps {
   notice: Notice;
@@ -80,6 +81,7 @@ const TimelineNoticeInner: React.FC<TimelineNoticeProps> = ({
   const baseContent = (language === 'ta' && (notice as any)?.content_ta) ? (notice as any).content_ta : notice.content;
   const [titleDisplay, setTitleDisplay] = useState<string>(baseTitle);
   const [contentDisplay, setContentDisplay] = useState<string>(baseContent);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -233,13 +235,22 @@ const TimelineNoticeInner: React.FC<TimelineNoticeProps> = ({
               className="mt-5 w-full rounded-md max-h-96 object-cover"
             />
           ) : (
-            <img
-              src={notice.mediaUrl}
-              alt={notice.title || 'Notice media'}
-              loading="lazy"
-              decoding="async"
-              className="mt-5 w-full rounded-md object-cover max-h-96"
-            />
+            <>
+              <img
+                src={notice.mediaUrl}
+                alt={notice.title || 'Notice media'}
+                loading="lazy"
+                decoding="async"
+                onClick={() => setLightboxOpen(true)}
+                className="mt-5 w-full rounded-md object-cover max-h-96 cursor-zoom-in"
+              />
+              {lightboxOpen && (
+                <Lightbox
+                  images={[{ src: notice.mediaUrl, alt: notice.title || 'Notice media' }]}
+                  onClose={() => setLightboxOpen(false)}
+                />
+              )}
+            </>
           )
         )}
       </div>
