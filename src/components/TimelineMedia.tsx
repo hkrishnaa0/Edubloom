@@ -12,6 +12,7 @@ import { AspectRatio } from '@/components/ui/aspect-ratio';
 import { speak } from '@/lib/tts';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { translateIfTamilMissing } from '@/lib/dynamicTranslate';
+import Lightbox from '@/components/ui/lightbox';
 
 export interface TimelineMediaAsset {
   url: string
@@ -41,6 +42,7 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
   const [mediaLoaded, setMediaLoaded] = useState(false);
   const [titleDisplay, setTitleDisplay] = useState<string>(item.title);
   const [captionDisplay, setCaptionDisplay] = useState<string>(item.description);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -140,18 +142,19 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
                   />
                 </AspectRatio>
               ) : (
-                <div className="w-full max-h-[60vh] min-h-[240px] bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center">
-                  <img
-                    src={mediaAssets[0].url}
-                    alt={mediaAssets[0].alt || item.title}
-                    loading="lazy"
-                    onLoad={() => setMediaLoaded(true)}
-                    className={`max-h-[60vh] w-auto h-auto object-contain ${mediaLoaded ? 'opacity-100' : 'opacity-0'} transition-opacity`}
-                  />
-                </div>
-              )
-            ) : mediaAssets.length === 2 ? (
-              <div className="grid grid-cols-2 gap-1">
+              <div className="w-full max-h-[60vh] min-h-[240px] bg-muted/20 rounded-lg overflow-hidden flex items-center justify-center">
+                <img
+                  src={mediaAssets[0].url}
+                  alt={mediaAssets[0].alt || item.title}
+                  loading="lazy"
+                  onLoad={() => setMediaLoaded(true)}
+                  onClick={() => setLightboxIndex(0)}
+                  className={`max-h-[60vh] w-auto h-auto object-contain cursor-zoom-in ${mediaLoaded ? 'opacity-100' : 'opacity-0'} transition-opacity`}
+                />
+              </div>
+            )
+          ) : mediaAssets.length === 2 ? (
+            <div className="grid grid-cols-2 gap-1">
                 {mediaAssets.slice(0, 2).map((m, idx) => (
                   <AspectRatio key={idx} ratio={1}>
                     {m.type === 'video' ? (
@@ -167,12 +170,13 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
                         alt={m.alt || item.title}
                         loading="lazy"
                         onLoad={() => setMediaLoaded(true)}
-                        className="w-full h-full rounded-lg object-cover"
+                        onClick={() => setLightboxIndex(idx)}
+                        className="w-full h-full rounded-lg object-cover cursor-zoom-in"
                       />
                     )}
                   </AspectRatio>
                 ))}
-              </div>
+            </div>
             ) : mediaAssets.length === 3 ? (
               <div className="grid grid-cols-3 gap-1">
                 <div className="col-span-2 row-span-2">
@@ -180,7 +184,13 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
                     {mediaAssets[0].type === 'video' ? (
                       <video src={mediaAssets[0].url} controls className="w-full h-full rounded-lg object-cover" />
                     ) : (
-                      <img src={mediaAssets[0].url} alt={mediaAssets[0].alt || item.title} loading="lazy" className="w-full h-full rounded-lg object-cover" />
+                      <img
+                        src={mediaAssets[0].url}
+                        alt={mediaAssets[0].alt || item.title}
+                        loading="lazy"
+                        onClick={() => setLightboxIndex(0)}
+                        className="w-full h-full rounded-lg object-cover cursor-zoom-in"
+                      />
                     )}
                   </AspectRatio>
                 </div>
@@ -189,7 +199,13 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
                     {mediaAssets[1].type === 'video' ? (
                       <video src={mediaAssets[1].url} controls className="w-full h-full rounded-lg object-cover" />
                     ) : (
-                      <img src={mediaAssets[1].url} alt={mediaAssets[1].alt || item.title} loading="lazy" className="w-full h-full rounded-lg object-cover" />
+                      <img
+                        src={mediaAssets[1].url}
+                        alt={mediaAssets[1].alt || item.title}
+                        loading="lazy"
+                        onClick={() => setLightboxIndex(1)}
+                        className="w-full h-full rounded-lg object-cover cursor-zoom-in"
+                      />
                     )}
                   </AspectRatio>
                 </div>
@@ -198,26 +214,38 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
                     {mediaAssets[2].type === 'video' ? (
                       <video src={mediaAssets[2].url} controls className="w-full h-full rounded-lg object-cover" />
                     ) : (
-                      <img src={mediaAssets[2].url} alt={mediaAssets[2].alt || item.title} loading="lazy" className="w-full h-full rounded-lg object-cover" />
+                      <img
+                        src={mediaAssets[2].url}
+                        alt={mediaAssets[2].alt || item.title}
+                        loading="lazy"
+                        onClick={() => setLightboxIndex(2)}
+                        className="w-full h-full rounded-lg object-cover cursor-zoom-in"
+                      />
                     )}
                   </AspectRatio>
                 </div>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-1">
-                {mediaAssets.slice(0, 4).map((m, idx) => (
-                  <div key={idx} className="relative">
-                    <AspectRatio ratio={1}>
-                      {m.type === 'video' ? (
-                        <video src={m.url} controls className="w-full h-full rounded-lg object-cover" />
-                      ) : (
-                        <img src={m.url} alt={m.alt || item.title} loading="lazy" className="w-full h-full rounded-lg object-cover" />
-                      )}
-                    </AspectRatio>
-                    {idx === 3 && mediaAssets.length > 4 && (
-                      <div className="absolute inset-0 bg-black/50 text-white flex items-center justify-center rounded-lg text-xl font-semibold">
-                        +{mediaAssets.length - 4}
-                      </div>
+                  {mediaAssets.slice(0, 4).map((m, idx) => (
+                    <div key={idx} className="relative">
+                      <AspectRatio ratio={1}>
+                        {m.type === 'video' ? (
+                          <video src={m.url} controls className="w-full h-full rounded-lg object-cover" />
+                        ) : (
+                          <img
+                            src={m.url}
+                            alt={m.alt || item.title}
+                            loading="lazy"
+                            onClick={() => setLightboxIndex(idx)}
+                            className="w-full h-full rounded-lg object-cover cursor-zoom-in"
+                          />
+                        )}
+                      </AspectRatio>
+                      {idx === 3 && mediaAssets.length > 4 && (
+                        <div className="absolute inset-0 bg-black/50 text-white flex items-center justify-center rounded-lg text-xl font-semibold">
+                          +{mediaAssets.length - 4}
+                        </div>
                     )}
                   </div>
                 ))}
@@ -227,6 +255,13 @@ const TimelineMedia: React.FC<TimelineMediaProps> = ({ item, onDelete, canDelete
         </div>
         {/* No social actions for ERP */}
       </div>
+      {lightboxIndex !== null && (
+        <Lightbox
+          images={mediaAssets.map((m) => ({ src: m.url, alt: m.alt || item.title }))}
+          initial={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
+      )}
     </article>
   );
 };
