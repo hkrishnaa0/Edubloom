@@ -9,12 +9,13 @@ import { loadHistory, saveHistory, type GeminiContent } from '@/lib/assistantMem
 export type AssistantPayload = {
   text?: string
   images?: string[]
+  videos?: string[]
   notices?: Notice[]
 }
 
 export type AssistantResponse = {
   text?: string
-  content?: { images?: string[]; notices?: Notice[] }
+  content?: { images?: string[]; videos?: string[]; notices?: Notice[] }
 }
 
 export type AssistantUser = {
@@ -50,21 +51,46 @@ function toolDeclarations() {
       functionDeclarations: [
         {
           name: 'get_recent_notices',
-          description: 'Return latest notices for the user’s institution',
+          description: 'Return notices for the user’s institution',
           parameters: {
             type: 'object',
             properties: {
-              limit: { type: 'number', description: 'Max items, default 5' },
+              limit: { type: 'number', description: 'Number of items to return, default 5' },
+              order: {
+                type: 'string',
+                enum: ['asc', 'desc'],
+                description: 'Sort order by date, default desc',
+              },
+              position: {
+                type: 'string',
+                enum: ['first', 'last', 'recent', 'oldest', 'median'],
+                description: 'Return a single item at the given position',
+              },
             },
           },
         },
         {
           name: 'get_recent_gallery',
-          description: 'Return latest gallery image URLs from server and local sources',
+          description: 'Return gallery media URLs from server and local sources',
           parameters: {
             type: 'object',
             properties: {
-              limit: { type: 'number', description: 'Max items, default 5' },
+              limit: { type: 'number', description: 'Number of items to return, default 5' },
+              order: {
+                type: 'string',
+                enum: ['asc', 'desc'],
+                description: 'Sort order by date, default desc',
+              },
+              type: {
+                type: 'string',
+                enum: ['image', 'video'],
+                description: 'Filter by media type',
+              },
+              position: {
+                type: 'string',
+                enum: ['first', 'last', 'recent', 'oldest', 'median'],
+                description: 'Return a single item at the given position',
+              },
             },
           },
         },
@@ -106,40 +132,119 @@ async function execTool(
   args: any,
   user: AssistantUser | null | undefined,
 ): Promise<AssistantPayload> {
-  const limit = Math.max(1, Math.min(Number(args?.limit || 5), 10))
   switch (name) {
     case 'get_recent_notices': {
+      let limit = Number(args?.limit || 5)
+      if (isNaN(limit) || limit < 1) limit = 1
+      if (limit > 50) limit = 50
+      const order = args?.order === 'asc' ? 'asc' : 'desc'
+      const position = args?.position
       const list = await getNoticesFs(user?.institutionId)
-      const sorted = [...list].sort((a: any, b: any) => (b.createdAt || '').localeCompare(a.createdAt || ''))
-      return { text: sorted.length ? `Here are the latest ${Math.min(sorted.length, limit)} notices.` : 'No notices found.', notices: sorted.slice(0, limit) as Notice[] }
+      const sorted = [...list].sort((a: any, b: any) =>
+        order === 'asc'
+          ? (a.createdAt || '').localeCompare(b.createdAt || '')
+          : (b.createdAt || '').localeCompare(a.createdAt || ''),
+      )
+      if (position) {
+        let idx = 0
+        switch (position) {
+          case 'last':
+            idx = sorted.length - 1
+            break
+          case 'recent':
+            idx = 0
+            break
+          case 'oldest':
+            idx = sorted.length - 1
+            break
+          case 'median':
+            idx = Math.floor((sorted.length - 1) / 2)
+            break
+          case 'first':
+          default:
+            idx = 0
+        }
+        const item = sorted[idx]
+        if (item) return { text: `${item.title}\n${item.content || ''}`, notices: [item] }
+        return { text: 'No notices found.' }
+      }
+      return {
+        text: sorted.length ? `Here are the requested ${Math.min(sorted.length, limit)} notices.` : 'No notices found.',
+        notices: sorted.slice(0, limit) as Notice[],
+      }
     }
     case 'get_recent_gallery': {
+      let limit = Number(args?.limit || 5)
+      if (isNaN(limit) || limit < 1) limit = 1
+      if (limit > 50) limit = 50
+      const order = args?.order === 'asc' ? 'asc' : 'desc'
+      const position = args?.position
+      const filterType = args?.type === 'video' ? 'video' : args?.type === 'image' ? 'image' : null
       // Prefer new media system (global + institution), then include legacy gallery + local assets
       const media = await getMediaFiles(user?.institutionId, true)
       const legacy = await getGalleryFs(user?.institutionId)
       const local = await getAllLocalGallery()
-      type Img = { url: string; date: string }
-      const serverImgs: Img[] = []
+      type Med = { url: string; date: string; type: 'image' | 'video' }
+      const serverMed: Med[] = []
       for (const it of media as any[]) {
         const date = it.createdAt || ''
         if (Array.isArray(it.media) && it.media.length) {
-          for (const m of it.media) if (m?.url) serverImgs.push({ url: m.url, date })
+          for (const m of it.media) if (m?.url) serverMed.push({ url: m.url, date, type: m.type === 'video' ? 'video' : 'image' })
         } else if (it.url) {
-          serverImgs.push({ url: it.url, date })
+          serverMed.push({ url: it.url, date, type: it.type === 'video' ? 'video' : 'image' })
         }
       }
       // Legacy fallback collection
       for (const it of legacy as any[]) {
         const date = it.uploadedAt || it.createdAt || ''
         if (Array.isArray(it.media) && it.media.length) {
-          for (const m of it.media) if (m?.url) serverImgs.push({ url: m.url, date })
-        } else if (it.mediaUrl) serverImgs.push({ url: it.mediaUrl, date })
-        else if (it.url) serverImgs.push({ url: it.url, date })
+          for (const m of it.media)
+            if (m?.url) serverMed.push({ url: m.url, date, type: m.type === 'video' ? 'video' : 'image' })
+        } else if (it.mediaUrl) serverMed.push({ url: it.mediaUrl, date, type: it.mediaType === 'video' ? 'video' : 'image' })
+        else if (it.url) serverMed.push({ url: it.url, date, type: 'image' })
       }
-      const localImgs: Img[] = (local || []).flatMap((g) => (g.media || []).map((m) => ({ url: m.url, date: g.uploadedAt })))
-      const merged = [...serverImgs, ...localImgs].filter((x) => !!x.url).sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-      const urls = merged.slice(0, limit).map((x) => x.url)
-      return { text: urls.length ? 'Here are the latest gallery images.' : 'No gallery images found.', images: urls }
+      const localMed: Med[] = (local || []).flatMap((g) =>
+        (g.media || []).map((m) => ({ url: m.url, date: g.uploadedAt, type: m.type === 'video' ? 'video' : 'image' })),
+      )
+      let merged = [...serverMed, ...localMed].filter((x) => !!x.url)
+      if (filterType) merged = merged.filter((m) => m.type === filterType)
+      merged.sort((a, b) =>
+        order === 'asc'
+          ? (a.date || '').localeCompare(b.date || '')
+          : (b.date || '').localeCompare(a.date || ''),
+      )
+      if (position) {
+        let idx = 0
+        switch (position) {
+          case 'last':
+            idx = merged.length - 1
+            break
+          case 'recent':
+            idx = 0
+            break
+          case 'oldest':
+            idx = merged.length - 1
+            break
+          case 'median':
+            idx = Math.floor((merged.length - 1) / 2)
+            break
+          case 'first':
+          default:
+            idx = 0
+        }
+        const item = merged[idx]
+        if (!item) return { text: 'No gallery items found.' }
+        if (item.type === 'video') return { text: 'Here is the requested video.', videos: [item.url] }
+        return { text: 'Here is the requested image.', images: [item.url] }
+      }
+      const selected = merged.slice(0, limit)
+      const images = selected.filter((m) => m.type === 'image').map((m) => m.url)
+      const videos = selected.filter((m) => m.type === 'video').map((m) => m.url)
+      return {
+        text: images.length || videos.length ? 'Here are the requested gallery items.' : 'No gallery items found.',
+        images,
+        videos,
+      }
     }
     case 'get_notice_details': {
       const { id, title } = args || {}
@@ -328,7 +433,14 @@ export function createAssistant(user: AssistantUser | null | undefined) {
               history = [...history, { role: 'model', parts: [{ text }] }]
               saveHistory(user?.uid, history)
             }
-            return { text: text || toolRes.text, content: { images: toolRes.images, notices: toolRes.notices as any } }
+            return {
+              text: text || toolRes.text,
+              content: {
+                images: toolRes.images,
+                videos: toolRes.videos,
+                notices: toolRes.notices as any,
+              },
+            }
           }
           // If model wants another call, continue loop using next step
           const { name: name2, args: args2 } = secondCalls[0]
@@ -340,7 +452,10 @@ export function createAssistant(user: AssistantUser | null | undefined) {
           ]
           saveHistory(user?.uid, history)
           // Return with last tool data if no final text
-          return { text: toolRes2.text, content: { images: toolRes2.images, notices: toolRes2.notices as any } }
+          return {
+            text: toolRes2.text,
+            content: { images: toolRes2.images, videos: toolRes2.videos, notices: toolRes2.notices as any },
+          }
         }
       } catch (e) {
         // Fall through to local intent handler
@@ -357,9 +472,10 @@ export function createAssistant(user: AssistantUser | null | undefined) {
     } else if (q.includes('notice') || q.includes('update')) {
       const r = await execTool('get_recent_notices', { limit: 5 }, user)
       out = { text: r.text, content: { notices: (r as any).notices } }
-    } else if (q.includes('gallery') || q.includes('photo') || q.includes('image')) {
-      const r = await execTool('get_recent_gallery', { limit: 5 }, user)
-      out = { text: r.text, content: { images: r.images } }
+    } else if (q.includes('gallery') || q.includes('photo') || q.includes('image') || q.includes('video')) {
+      const type = q.includes('video') ? 'video' : q.includes('photo') || q.includes('image') ? 'image' : undefined
+      const r = await execTool('get_recent_gallery', { limit: 5, type }, user)
+      out = { text: r.text, content: { images: r.images, videos: r.videos } }
     } else if (q.includes('event')) {
       const r = await execTool('get_event_details', {}, user)
       out = { text: r.text }
