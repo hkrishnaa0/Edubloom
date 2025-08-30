@@ -82,12 +82,7 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* About */}
-      <section className="pt-2 border-t text-sm text-muted-foreground">
-        <a href="/about" className="underline hover:no-underline">
-          {t('about')}
-        </a>
-      </section>
+      {/* About link removed as page now accessible via navigation */}
     </div>
   )
 }
