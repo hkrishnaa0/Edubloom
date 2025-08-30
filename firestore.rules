@@ -160,6 +160,7 @@ service cloud.firestore {
       allow read: if isSignedIn() && (
         hasRole('abs-admin') ||
         (hasRole('teacher') && sameInstitution(resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(resource.data.institutionId)) ||
         (hasRole('parent') && isParentOf(resource.data.studentId))
       );
       allow create: if isSignedIn() && ('institutionId' in request.resource.data) && (

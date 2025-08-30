@@ -331,9 +331,14 @@ async function execTool(
       if (studentId) studentIds = [studentId]
       else if (user?.role === 'parent' && Array.isArray((user as any).childIds) && (user as any).childIds.length) {
         studentIds = [...(user as any).childIds]
-      } else if (user?.role === 'institute' && user?.institutionId) {
+      } else if ((user?.role === 'institute' || user?.role === 'teacher') && user?.institutionId) {
         try {
           const studs = getStudentsLocal(user.institutionId as any) as any[]
+          studentIds = studs.map((s) => s.id)
+        } catch {}
+      } else if (user?.role === 'abs-admin') {
+        try {
+          const studs = getStudentsLocal() as any[]
           studentIds = studs.map((s) => s.id)
         } catch {}
       }
@@ -355,11 +360,19 @@ async function execTool(
         return sid
       }
 
-      const rows: Array<{ sid: string; date: string; activityId?: string; notes?: string }> = []
+      const rows: Array<{ sid: string; date: string; activityId?: string; freeTextTitle?: string; notes?: string; rating?: number; evidenceUrl?: string }> = []
       for (const sid of studentIds) {
         try {
           const logs = await getActivityLogsByStudent(sid, limit)
-          for (const l of logs as any[]) rows.push({ sid, date: l.date || '', activityId: l.activityId, notes: l.observations })
+          for (const l of logs as any[]) rows.push({
+            sid,
+            date: l.date || '',
+            activityId: l.activityId,
+            freeTextTitle: l.freeTextTitle,
+            notes: l.observations,
+            rating: l.rating,
+            evidenceUrl: l.evidenceUrl,
+          })
         } catch {}
       }
       let filtered = rows.filter((r) => r.date)
@@ -375,16 +388,28 @@ async function execTool(
       filtered.sort((a,b) => order === 'asc' ? (a.date||'').localeCompare(b.date||'') : (b.date||'').localeCompare(a.date||''))
       filtered = filtered.slice(0, limit)
       if (!filtered.length) return { text: 'No activity logs found.' }
+      const logs = await Promise.all(
+        filtered.map(async (r) => ({
+          studentId: r.sid,
+          studentName: await nameFor(r.sid),
+          date: r.date,
+          activityId: r.activityId,
+          activityTitle: r.activityId ? titleFor(r.activityId) : r.freeTextTitle,
+          notes: r.notes,
+          rating: r.rating,
+          evidenceUrl: r.evidenceUrl,
+        })),
+      )
       // Compose summary
       const lines: string[] = []
-      lines.push(`Found ${filtered.length} activity log${filtered.length>1?'s':''}.`)
-      for (const r of filtered) {
-        const studentName = await nameFor(r.sid)
-        const title = titleFor(r.activityId)
-        const msg = [r.date, studentName, title].filter(Boolean).join(' — ')
+      lines.push(`Found ${logs.length} activity log${logs.length>1?'s':''}.`)
+      for (const r of logs) {
+        const msg = [r.date, r.studentName, r.activityTitle, r.rating ? `rating ${r.rating}` : '', r.notes]
+          .filter(Boolean)
+          .join(' — ')
         lines.push(msg)
       }
-      return { text: lines.join('\n') }
+      return { text: lines.join('\n'), activities: logs }
     }
     case 'who_am_i': {
       if (!user) return { text: 'You are not signed in.' }
