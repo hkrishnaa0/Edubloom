@@ -1,10 +1,37 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { WifiOff } from 'lucide-react'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 export default function SplashScreen() {
-  const [src, setSrc] = React.useState('/logo.png')
+  const { language } = useLanguage()
+  const [src, setSrc] = useState('/logo.png')
+  const [online, setOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true)
+
+  useEffect(() => {
+    const on = () => setOnline(true)
+    const off = () => setOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
+
+  const offlineMsg = language === 'ta'
+    ? 'இணைய இணைப்பு இல்லை. சில செயல்கள் தோல்வியடையலாம்.'
+    : 'No internet connection. Some actions may fail.'
 
   return (
     <div className="min-h-screen w-full bg-background text-foreground flex items-center justify-center">
+      {online === false && (
+        <div className="fixed top-2 left-1/2 -translate-x-1/2 z-50">
+          <div className="flex items-center gap-2 bg-amber-100 text-amber-900 border border-amber-200 rounded-md px-3 py-2 shadow-sm">
+            <WifiOff className="h-4 w-4" />
+            <span className="text-sm font-medium">{offlineMsg}</span>
+          </div>
+        </div>
+      )}
       <div className="flex flex-col items-center gap-6 p-8">
         <div className="relative">
           <img
