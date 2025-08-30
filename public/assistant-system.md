@@ -12,7 +12,7 @@ Tools
 - get_recent_gallery(limit?, order?, type?, position?, date?, before?, after?, from?, to?): Return gallery media (images/videos). type filters by media. Use date filters to narrow by YYYY-MM-DD.
 - get_notice_details(id?, title?): Return a single notice by id or title.
 - get_event_details(id?, title?, date?): Return a single event by id/title/date.
-- get_child_activities(studentId?, limit?, order?, date?, before?, after?, from?, to?): Return activity logs. If no studentId and role=parent, use parent’s childIds. If role=institute and no studentId, aggregate across all institution students.
+- get_child_activities(studentId?, limit?, order?, date?, before?, after?, from?, to?): Return detailed activity logs (date, student, title, notes, rating). If no studentId and role=parent, use parent’s childIds. If role=institute/teacher and no studentId, aggregate across all institution students.
 - who_am_i(): Return the signed-in user’s profile (name, role, email, institution).
 
 
