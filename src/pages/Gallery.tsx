@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,9 +90,18 @@ export const Gallery: React.FC = () => {
     tags: '' as string,
   });
 
+  const BATCH_SIZE = 20;
+  const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleItems = useMemo(
+    () => filteredItems.slice(0, visibleCount),
+    [filteredItems, visibleCount]
+  );
+
   const slides = useMemo(() => {
     const arr: { id: string; url: string; type: 'photo' | 'video'; item: GalleryItem }[] = [];
-    filteredItems.forEach((item) => {
+    visibleItems.forEach((item) => {
       if (item.media && Array.isArray(item.media) && item.media.length) {
         item.media.forEach((m, idx) => {
           const key = `${item.id}:${idx}`;
@@ -105,7 +114,7 @@ export const Gallery: React.FC = () => {
       }
     });
     return arr;
-  }, [filteredItems, displayUrls]);
+  }, [visibleItems, displayUrls]);
 
   useEffect(() => {
     loadGalleryItems();
@@ -114,6 +123,39 @@ export const Gallery: React.FC = () => {
   useEffect(() => {
     filterItems();
   }, [galleryItems, searchTerm, selectedCategory]);
+
+  useEffect(() => {
+    setVisibleCount(BATCH_SIZE);
+  }, [filteredItems]);
+
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!target) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        setVisibleCount((prev) => Math.min(prev + BATCH_SIZE, filteredItems.length));
+      }
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [filteredItems, visibleCount]);
+
+  useEffect(() => {
+    const need = visibleItems.filter((it) => {
+      if (it.media && Array.isArray(it.media) && it.media.length) {
+        return it.media.some(
+          (m, idx) =>
+            m.storageKey &&
+            !m.storageKey.startsWith('global-media/') &&
+            !displayUrls[`${it.id}:${idx}`]
+        );
+      }
+      return it.storageKey && !it.storageKey.startsWith('global-media/') && !displayUrls[it.id];
+    });
+    if (need.length) {
+      resolveSignedUrls(need).catch(() => {});
+    }
+  }, [visibleItems]);
 
   const loadGalleryItems = async () => {
     setIsLoading(true);
@@ -153,8 +195,6 @@ export const Gallery: React.FC = () => {
       );
 
       setGalleryItems(sortedItems);
-      // Resolve signed URLs for server items only (those having storageKey and not global-media)
-      await resolveSignedUrls(serverItems).catch(() => {});
     } finally {
       setIsLoading(false);
     }
@@ -185,34 +225,26 @@ export const Gallery: React.FC = () => {
     }
     if (tasks.length === 0) return;
     const results = await Promise.all(tasks);
-    const urlMap = new Map(results);
-    setGalleryItems((prev) =>
-      prev.map((it) => {
-        if (it.media && Array.isArray(it.media) && it.media.length) {
-          const updatedMedia = it.media.map((m, idx) => {
-            const key = `${it.id}:${idx}`;
-            return urlMap.has(key) ? { ...m, url: urlMap.get(key)! } : m;
-          });
-          return { ...it, media: updatedMedia };
-        } else if (urlMap.has(it.id)) {
-          return { ...it, mediaUrl: urlMap.get(it.id)! };
-        }
-        return it;
-      })
-    );
+    setDisplayUrls((prev) => {
+      const map = { ...prev };
+      for (const [key, url] of results) {
+        map[key] = url;
+      }
+      return map;
+    });
   }
 
-  // Periodically refresh signed URLs for currently loaded server items (TTL/2)
+  // Periodically refresh signed URLs for currently visible server items (TTL/2)
   useEffect(() => {
     const ttlSec = Number((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_SIGNED_TTL || 3600);
     const intervalMs = Math.max(30000, Math.floor((ttlSec * 1000) / 2));
-    if (!galleryItems.length) return;
+    if (!visibleItems.length) return;
     const id = setInterval(() => {
-      const serverItemsOnly = galleryItems.filter((it) => !!it.storageKey || (it.media?.some(m => m.storageKey)));
+      const serverItemsOnly = visibleItems.filter((it) => !!it.storageKey || (it.media?.some((m) => m.storageKey)));
       resolveSignedUrls(serverItemsOnly).catch(() => {});
     }, intervalMs);
     return () => clearInterval(id);
-  }, [galleryItems]);
+  }, [visibleItems]);
 
   const filterItems = () => {
     let filtered = galleryItems;
@@ -776,25 +808,43 @@ export const Gallery: React.FC = () => {
             <Spinner label={t('loading')} size="lg" className="py-12" />
           ) : (
             <div className="space-y-8">
-              {groupByDay(filteredItems).map((group) => (
+              {groupByDay(visibleItems).map((group) => (
                 <div key={group.key} className="space-y-3">
                   <h2 className="text-lg font-semibold">{group.title}</h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                     {group.items.map((item) => {
-                      const mediaArray = (item as any).media && Array.isArray((item as any).media)
-                        ? ((item as any).media as any[]).map((m: any, idx: number) => ({
-                            ...m,
-                            url: m.storageKey ? (displayUrls[`${item.id}:${idx}`] || m.url) : m.url,
-                          }))
-                        : [{ url: displayUrls[item.id] || item.mediaUrl, type: item.mediaType, alt: item.title }];
+                      const mediaArray =
+                        (item as any).media && Array.isArray((item as any).media)
+                          ? ((item as any).media as any[]).map((m: any, idx: number) => ({
+                              ...m,
+                              url: m.storageKey ? (displayUrls[`${item.id}:${idx}`] || m.url) : m.url,
+                            }))
+                          : [
+                              {
+                                url: displayUrls[item.id] || item.mediaUrl,
+                                type: item.mediaType,
+                                alt: item.title,
+                              },
+                            ];
                       const thumb = mediaArray[0];
                       return (
                         <Card key={item.id} className="overflow-hidden cursor-pointer" onClick={() => openDetail(item)}>
                           <div className="aspect-square bg-muted flex items-center justify-center">
                             {thumb.type === 'video' ? (
-                              <video src={thumb.url} className="h-full w-full object-cover" muted playsInline preload="metadata" />
+                              <video
+                                src={thumb.url}
+                                className="h-full w-full object-cover"
+                                muted
+                                playsInline
+                                preload="metadata"
+                              />
                             ) : (
-                              <img src={thumb.url} alt={thumb.alt || item.title} className="h-full w-full object-cover" />
+                              <img
+                                src={thumb.url}
+                                alt={thumb.alt || item.title}
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
                             )}
                           </div>
                         </Card>
@@ -803,6 +853,7 @@ export const Gallery: React.FC = () => {
                   </div>
                 </div>
               ))}
+              {visibleCount < filteredItems.length && <div ref={loadMoreRef} className="h-10" />}
             </div>
           )}
 
