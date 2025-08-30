@@ -10,8 +10,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
-import { getStudentById, getActivityPlans, getActivities, getSkills } from '@/lib/firestoreService';
-import type { ActivityPlan, Student, ActivityItem, Skill } from '@/lib/types';
+import { getStudentById, getActivities, getSkills, getActivityLogsByStudent } from '@/lib/firestoreService';
+import type { ActivityLog, Student, ActivityItem, Skill } from '@/lib/types';
 import { Search, CalendarDays, ListChecks, Brain } from 'lucide-react';
 
 const ChildActivities: React.FC = () => {
@@ -19,7 +19,7 @@ const ChildActivities: React.FC = () => {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [children, setChildren] = useState<Student[]>([]);
-  const [plansByChild, setPlansByChild] = useState<Record<string, ActivityPlan[]>>({});
+  const [logsByChild, setLogsByChild] = useState<Record<string, ActivityLog[]>>({});
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
 

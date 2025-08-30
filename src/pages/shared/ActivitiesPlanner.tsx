@@ -36,6 +36,7 @@ export default function ActivitiesPlanner() {
     notes: undefined,
     date: new Date().toISOString().slice(0, 10),
     activityIds: [],
+    activityCounts: {},
     skillIds: [],
     skillCounts: {},
     customActivities: [],
@@ -55,6 +56,7 @@ export default function ActivitiesPlanner() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [draft, setDraft] = useState(emptyPlan as Omit<ActivityPlan, 'id'>);
   const [customSkillInput, setCustomSkillInput] = useState('');
+  const [customActivityInput, setCustomActivityInput] = useState('');
 
   const institutionId = user?.institutionId || undefined;
   const teacherId = undefined; // teacher role removed; default to all plans for institution
@@ -115,6 +117,7 @@ export default function ActivitiesPlanner() {
       notes: p.notes,
       date: p.date,
       activityIds: [...p.activityIds],
+      activityCounts: { ...(p as any).activityCounts || {} },
       skillIds: [...p.skillIds],
       skillCounts: { ...(p as any).skillCounts || {} },
       customActivities: [...(p.customActivities || [])],
@@ -177,6 +180,15 @@ export default function ActivitiesPlanner() {
       updatedAt: new Date().toISOString(),
     }));
   };
+  const incrementActivityCount = (id: string, delta: number) => {
+    setDraft(d => {
+      const map = { ...((d as any).activityCounts || {}) } as Record<string, number>
+      const cur = map[id] || 0
+      const val = Math.max(0, cur + delta)
+      if (val === 0) delete map[id]; else map[id] = val
+      return { ...(d as any), activityCounts: map, updatedAt: new Date().toISOString() } as any
+    })
+  }
 
   const toggleSkill = (id: string) => {
     setDraft(d => ({
@@ -342,9 +354,9 @@ export default function ActivitiesPlanner() {
                     </div>
                   </div>
                   <div className="mt-3 flex items-center gap-3">
-                    <div className="relative" title={`${p.activityIds.length} ${t('activities')}`} aria-label={`${p.activityIds.length} ${t('activities')}`}>
+                    <div className="relative" title={`${(p as any).activityCounts ? Object.values((p as any).activityCounts as any).reduce((a:any,b:any)=>a+(b as any),0) : p.activityIds.length} ${t('activities')}`} aria-label={`${(p as any).activityCounts ? Object.values((p as any).activityCounts as any).reduce((a:any,b:any)=>a+(b as any),0) : p.activityIds.length} ${t('activities')}`}>
                       <ListChecks className="w-5 h-5" />
-                      <span className="absolute -top-1 -right-2 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-primary text-primary-foreground text-[10px] px-1">{p.activityIds.length}</span>
+                      <span className="absolute -top-1 -right-2 inline-flex items-center justify-center h-4 min-w-4 rounded-full bg-primary text-primary-foreground text-[10px] px-1">{(p as any).activityCounts ? (Object.values((p as any).activityCounts as any) as any[]).reduce((a:any,b:any)=>a+(b as any),0) : p.activityIds.length}</span>
                     </div>
                     <div className="relative" title={`${(p as any).skillCounts ? Object.values((p as any).skillCounts as any).reduce((a:any,b:any)=>a+(b as any),0) : p.skillIds.length} ${t('skills') || 'Skills'}`} aria-label={`${(p as any).skillCounts ? Object.values((p as any).skillCounts as any).reduce((a:any,b:any)=>a+(b as any),0) : p.skillIds.length} ${t('skills') || 'Skills'}`}>
                       <Brain className="w-5 h-5" />
@@ -352,6 +364,18 @@ export default function ActivitiesPlanner() {
                     </div>
                   </div>
                   {p.notes && <p className="mt-3 text-sm text-muted-foreground whitespace-pre-wrap break-words">{p.notes}</p>}
+
+                  {/* Activity Counts (if any) */}
+                  {(p as any).activityCounts && Object.keys((p as any).activityCounts).length > 0 && (
+                    <details className="mt-3 rounded border p-2">
+                      <summary className="cursor-pointer text-sm select-none">{t('activities')} counts</summary>
+                      <ul className="mt-2 list-disc pl-5 space-y-1 text-sm">
+                        {Object.entries((p as any).activityCounts as Record<string, number>).map(([id, cnt]) => (
+                          <li key={id}>{(activities.find(a => a.id === id)?.titleKey && t(activities.find(a => a.id === id)!.titleKey)) || id} × {cnt}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
 
                   {/* Custom localized Activities */}
                   {((p.customActivitiesLocalized && p.customActivitiesLocalized.length) || (p.customActivities && p.customActivities.length)) ? (
@@ -371,6 +395,18 @@ export default function ActivitiesPlanner() {
                       </ul>
                     </details>
                   ) : null}
+
+                  {/* Skill Counts (if any) */}
+                  {(p as any).skillCounts && Object.keys((p as any).skillCounts).length > 0 && (
+                    <details className="mt-2 rounded border p-2">
+                      <summary className="cursor-pointer text-sm select-none">{t('skills') || 'Skills'} counts</summary>
+                      <ul className="mt-2 list-disc pl-5 space-y-1 text-sm">
+                        {Object.entries((p as any).skillCounts as Record<string, number>).map(([id, cnt]) => (
+                          <li key={id}>{(skills.find(s => s.id === id)?.titleKey && t(skills.find(s => s.id === id)!.titleKey)) || id} × {cnt}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
 
                   {/* Custom localized Skills */}
                   {((p.customSkillsLocalized && p.customSkillsLocalized.length) || (p.customSkills && p.customSkills.length)) ? (
@@ -446,19 +482,66 @@ export default function ActivitiesPlanner() {
                       placeholder={`${t('activities')} (${t('custom') || 'Custom'})`}
                     />
                   </div>
+                  {/* Quick add individual custom activity tokens */}
+                  <div className="mb-2 flex gap-2">
+                    <Input
+                      value={customActivityInput}
+                      onChange={(e) => setCustomActivityInput(e.target.value)}
+                      placeholder={(t('activities') || 'Activities') + '… (Enter to add)'}
+                      className="h-9 text-sm"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          const line = customActivityInput.trim()
+                          if (line) {
+                            setDraft(d => ({ ...d, customActivities: [...(d.customActivities || []), line], updatedAt: new Date().toISOString() }))
+                            setCustomActivityInput('')
+                          }
+                        }
+                      }}
+                    />
+                    <Button
+                      variant="outline"
+                      className="h-9"
+                      onClick={() => {
+                        const line = customActivityInput.trim()
+                        if (line) {
+                          setDraft(d => ({ ...d, customActivities: [...(d.customActivities || []), line], updatedAt: new Date().toISOString() }))
+                          setCustomActivityInput('')
+                        }
+                      }}
+                    >Add</Button>
+                  </div>
+                  {(draft.customActivities || []).length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {(draft.customActivities || []).map((s, idx) => (
+                        <span key={idx} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border">
+                          {s}
+                          <button
+                            type="button"
+                            className="text-muted-foreground hover:text-foreground"
+                            onClick={() => setDraft(d => ({ ...d, customActivities: (d.customActivities || []).filter((_, i) => i !== idx), updatedAt: new Date().toISOString() }))}
+                            aria-label="Remove"
+                          >×</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2 max-h-48 overflow-auto">
                     {uniqueActivities.map(a => {
                       const active = draft.activityIds.includes(a.id);
+                      const count = (draft as any).activityCounts?.[a.id] || 0
                       return (
-                        <button
-                          key={a.id}
-                          type="button"
-                          onClick={() => toggleActivity(a.id)}
-                          className={`text-xs px-2 py-1 rounded border ${active ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-muted'}`}
-                          title={a.descKey ? t(a.descKey) : ''}
-                        >
-                          {t(a.titleKey)}
-                        </button>
+                        <div key={a.id} className={`flex items-center gap-2 text-xs px-2 py-1 rounded border ${active ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-muted'}`} title={a.descKey ? t(a.descKey) : ''}>
+                          <button type="button" onClick={() => toggleActivity(a.id)} aria-label="Toggle" className="select-none">{t(a.titleKey)}</button>
+                          {active && (
+                            <div className="ml-1 inline-flex items-center gap-1">
+                              <button type="button" onClick={() => incrementActivityCount(a.id, -1)} aria-label="Decrement"><Minus className="w-3 h-3" /></button>
+                              <span className="min-w-4 text-center">{count}</span>
+                              <button type="button" onClick={() => incrementActivityCount(a.id, +1)} aria-label="Increment"><PlusCircle className="w-3 h-3" /></button>
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>

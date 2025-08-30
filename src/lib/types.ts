@@ -91,6 +91,8 @@ export interface ActivityPlan {
   notes?: string;
   date: string;
   activityIds: string[];
+  /** Optional tally for selected activities (activity id -> count). */
+  activityCounts?: Record<string, number>;
   skillIds: string[];
   /** Optional tally for selected skills (skill id -> count). */
   skillCounts?: Record<string, number>;
