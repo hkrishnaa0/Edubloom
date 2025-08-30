@@ -2,7 +2,8 @@
  * Falls back to local heuristics if API key/network unavailable.
  */
 import type { Notice } from '@/lib/types'
-import { getNotices as getNoticesFs, getGalleryItems as getGalleryFs, getEvents as getEventsFs, getMediaFiles, getInstitution } from '@/lib/firestoreService'
+import { getNotices as getNoticesFs, getGalleryItems as getGalleryFs, getEvents as getEventsFs, getMediaFiles, getInstitution, getActivityLogsByStudent, getActivities as getActivitiesFs, getStudentById as getStudentByIdFs } from '@/lib/firestoreService'
+import { getStudents as getStudentsLocal } from '@/lib/dataService'
 import { getAllLocalGallery } from '@/lib/localGallery'
 import { loadHistory, saveHistory, type GeminiContent } from '@/lib/assistantMemory'
 
@@ -91,6 +92,11 @@ function toolDeclarations() {
                 enum: ['first', 'last', 'recent', 'oldest', 'median'],
                 description: 'Return a single item at the given position',
               },
+              date: { type: 'string', description: 'Exact date (YYYY-MM-DD) to filter by' },
+              before: { type: 'string', description: 'Only items before this date (YYYY-MM-DD)' },
+              after: { type: 'string', description: 'Only items after this date (YYYY-MM-DD)' },
+              from: { type: 'string', description: 'Start date inclusive (YYYY-MM-DD)' },
+              to: { type: 'string', description: 'End date inclusive (YYYY-MM-DD)' },
             },
           },
         },
@@ -114,6 +120,23 @@ function toolDeclarations() {
               id: { type: 'string' },
               title: { type: 'string' },
               date: { type: 'string' },
+            },
+          },
+        },
+        {
+          name: 'get_child_activities',
+          description: 'Return activity logs for a child (parent) or multiple students (institute). If no studentId is passed for parents, uses their linked children; for institute, uses all students in their institution.' ,
+          parameters: {
+            type: 'object',
+            properties: {
+              studentId: { type: 'string', description: 'Specific student id to fetch logs for' },
+              limit: { type: 'number', description: 'Max logs to return (default 10, max 100)' },
+              order: { type: 'string', enum: ['asc','desc'], description: 'Sort by date' },
+              date: { type: 'string', description: 'Exact date (YYYY-MM-DD)' },
+              before: { type: 'string', description: 'Only items before this date (YYYY-MM-DD)' },
+              after: { type: 'string', description: 'Only items after this date (YYYY-MM-DD)' },
+              from: { type: 'string', description: 'Start date inclusive (YYYY-MM-DD)' },
+              to: { type: 'string', description: 'End date inclusive (YYYY-MM-DD)' },
             },
           },
         },
@@ -180,6 +203,12 @@ async function execTool(
       const order = args?.order === 'asc' ? 'asc' : 'desc'
       const position = args?.position
       const filterType = args?.type === 'video' ? 'video' : args?.type === 'image' ? 'image' : null
+      // date filters
+      const dateEq = typeof args?.date === 'string' ? String(args.date) : null
+      const before = typeof args?.before === 'string' ? String(args.before) : null
+      const after = typeof args?.after === 'string' ? String(args.after) : null
+      const from = typeof args?.from === 'string' ? String(args.from) : null
+      const to = typeof args?.to === 'string' ? String(args.to) : null
       // Prefer new media system (global + institution), then include legacy gallery + local assets
       const media = await getMediaFiles(user?.institutionId, true)
       const legacy = await getGalleryFs(user?.institutionId)
@@ -208,6 +237,16 @@ async function execTool(
       )
       let merged = [...serverMed, ...localMed].filter((x) => !!x.url)
       if (filterType) merged = merged.filter((m) => m.type === filterType)
+      // apply date filters
+      merged = merged.filter((m) => {
+        const d = (m.date || '').slice(0, 10)
+        if (dateEq && d !== dateEq) return false
+        if (before && !(d < before)) return false
+        if (after && !(d > after)) return false
+        if (from && d < from) return false
+        if (to && d > to) return false
+        return true
+      })
       merged.sort((a, b) =>
         order === 'asc'
           ? (a.date || '').localeCompare(b.date || '')
@@ -274,6 +313,78 @@ async function execTool(
       if (!found) return { text: 'No matching event found.' }
       const parts = [found.title, found.date, found.description].filter(Boolean).join('\n')
       return { text: parts }
+    }
+    case 'get_child_activities': {
+      let limit = Number(args?.limit || 10)
+      if (isNaN(limit) || limit < 1) limit = 1
+      if (limit > 100) limit = 100
+      const order = args?.order === 'asc' ? 'asc' : 'desc'
+      const dateEq = typeof args?.date === 'string' ? String(args.date) : null
+      const before = typeof args?.before === 'string' ? String(args.before) : null
+      const after = typeof args?.after === 'string' ? String(args.after) : null
+      const from = typeof args?.from === 'string' ? String(args.from) : null
+      const to = typeof args?.to === 'string' ? String(args.to) : null
+
+      // Build list of student IDs
+      let studentIds: string[] = []
+      const studentId = args?.studentId && String(args.studentId)
+      if (studentId) studentIds = [studentId]
+      else if (user?.role === 'parent' && Array.isArray((user as any).childIds) && (user as any).childIds.length) {
+        studentIds = [...(user as any).childIds]
+      } else if (user?.role === 'institute' && user?.institutionId) {
+        try {
+          const studs = getStudentsLocal(user.institutionId as any) as any[]
+          studentIds = studs.map((s) => s.id)
+        } catch {}
+      }
+      if (!studentIds.length) return { text: 'No students found to retrieve activities.' }
+
+      // Map activity titles once
+      let acts: any[] = []
+      try { acts = await getActivitiesFs(user?.institutionId) as any[] } catch {}
+      const titleFor = (actId?: string) => {
+        if (!actId) return ''
+        const a = acts.find((x) => x.id === actId)
+        return a?.titleKey || a?.title || actId
+      }
+      // Optional student names
+      const nameCache: Record<string,string> = {}
+      const nameFor = async (sid: string) => {
+        if (nameCache[sid]) return nameCache[sid]
+        try { const s: any = await getStudentByIdFs(sid); if (s) { const n = `${s.firstName||''} ${s.lastName||''}`.trim(); nameCache[sid] = n || sid; return nameCache[sid] } } catch {}
+        return sid
+      }
+
+      const rows: Array<{ sid: string; date: string; activityId?: string; notes?: string }> = []
+      for (const sid of studentIds) {
+        try {
+          const logs = await getActivityLogsByStudent(sid, limit)
+          for (const l of logs as any[]) rows.push({ sid, date: l.date || '', activityId: l.activityId, notes: l.observations })
+        } catch {}
+      }
+      let filtered = rows.filter((r) => r.date)
+      filtered = filtered.filter((r) => {
+        const d = (r.date || '').slice(0,10)
+        if (dateEq && d !== dateEq) return false
+        if (before && !(d < before)) return false
+        if (after && !(d > after)) return false
+        if (from && d < from) return false
+        if (to && d > to) return false
+        return true
+      })
+      filtered.sort((a,b) => order === 'asc' ? (a.date||'').localeCompare(b.date||'') : (b.date||'').localeCompare(a.date||''))
+      filtered = filtered.slice(0, limit)
+      if (!filtered.length) return { text: 'No activity logs found.' }
+      // Compose summary
+      const lines: string[] = []
+      lines.push(`Found ${filtered.length} activity log${filtered.length>1?'s':''}.`)
+      for (const r of filtered) {
+        const studentName = await nameFor(r.sid)
+        const title = titleFor(r.activityId)
+        const msg = [r.date, studentName, title].filter(Boolean).join(' — ')
+        lines.push(msg)
+      }
+      return { text: lines.join('\n') }
     }
     case 'who_am_i': {
       if (!user) return { text: 'You are not signed in.' }
@@ -473,8 +584,30 @@ export function createAssistant(user: AssistantUser | null | undefined) {
       const r = await execTool('get_recent_notices', { limit: 5 }, user)
       out = { text: r.text, content: { notices: (r as any).notices } }
     } else if (q.includes('gallery') || q.includes('photo') || q.includes('image') || q.includes('video')) {
-      const type = q.includes('video') ? 'video' : q.includes('photo') || q.includes('image') ? 'image' : undefined
-      const r = await execTool('get_recent_gallery', { limit: 5, type }, user)
+      const type = q.includes('video') ? 'video' : (q.includes('photo') || q.includes('image')) ? 'image' : undefined
+      // naive NLP for count + date filters
+      let limit = 5
+      const m = q.match(/\b(\d{1,2})\b/)
+      if (m) { const n = parseInt(m[1]); if (!isNaN(n) && n > 0) limit = Math.min(n, 50) }
+      let order: 'asc' | 'desc' = 'desc'
+      if (q.includes('older') || q.includes('oldest')) order = 'asc'
+      if (q.includes('newer') || q.includes('latest') || q.includes('recent')) order = 'desc'
+      // dates
+      const dateRe = /(\d{4}-\d{2}-\d{2})/
+      let date: string | undefined
+      let before: string | undefined
+      let after: string | undefined
+      const onMatch = q.match(/\b(on|for)\s+(\d{4}-\d{2}-\d{2})/)
+      if (onMatch) date = onMatch[2]
+      const beforeMatch = q.match(/\b(before|until)\s+(\d{4}-\d{2}-\d{2})/)
+      if (beforeMatch) before = beforeMatch[2]
+      const afterMatch = q.match(/\b(after|since|from)\s+(\d{4}-\d{2}-\d{2})/)
+      if (afterMatch) after = afterMatch[2]
+      const args: any = { limit, type, order }
+      if (date) args.date = date
+      if (before) args.before = before
+      if (after) args.after = after
+      const r = await execTool('get_recent_gallery', args, user)
       out = { text: r.text, content: { images: r.images, videos: r.videos } }
     } else if (q.includes('event')) {
       const r = await execTool('get_event_details', {}, user)

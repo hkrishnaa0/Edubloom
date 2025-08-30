@@ -8,6 +8,8 @@ import App from './App.tsx'
 import './index.css'
 import { ThemeProvider } from 'next-themes'
 import { setupStatusBar } from '@/lib/capacitorStatusBar'
+import { TutorialProvider } from '@/contexts/TutorialContext'
+import TutorialOverlay from '@/components/TutorialOverlay'
 
 // Ensure native status bar does not overlay app content when running on device
 setupStatusBar()
@@ -17,7 +19,10 @@ createRoot(document.getElementById("root")!).render(
     <AuthProvider>
       <LanguageProvider>
         <TooltipProvider>
-          <App />
+          <TutorialProvider>
+            <App />
+            <TutorialOverlay />
+          </TutorialProvider>
           <Toaster />
           <Sonner />
         </TooltipProvider>

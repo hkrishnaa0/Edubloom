@@ -1,5 +1,6 @@
 import React from 'react'
-import { Sparkles, Mic, MicOff, Send, Loader2, ChevronLeft, ChevronRight, SquarePen } from 'lucide-react'
+import { Mic, MicOff, Send, Loader2, ChevronLeft, ChevronRight, SquarePen } from 'lucide-react'
+import BloomieIcon from '@/components/BloomieMascot'
 import { useMobile } from '@/hooks/use-mobile'
 import { Button, IconButton } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -486,7 +487,7 @@ export default function AssistantChat({
           <SheetContent side="bottom" className="h-dvh p-4">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-primary" /> {t('assistant') || 'Bloomie'}
+                <BloomieIcon size={20} animated className="-ml-0.5" /> {t('assistant') || 'Bloomie'}
               </SheetTitle>
             </SheetHeader>
             <div className="mt-3 h-[calc(100%-3rem)]">
@@ -506,7 +507,7 @@ export default function AssistantChat({
         <DialogContent className="w-full max-w-2xl p-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" /> {t('assistant') || 'Bloomie'}
+              <BloomieIcon size={20} animated className="-ml-0.5" /> {t('assistant') || 'Bloomie'}
             </DialogTitle>
           </DialogHeader>
           <div className="mt-2 h-[60vh]">

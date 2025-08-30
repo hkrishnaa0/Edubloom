@@ -1,6 +1,8 @@
 import React from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { Home, Users, Megaphone, User, Image, Sparkles } from 'lucide-react'
+import { Home, Users, Megaphone, User, Image } from 'lucide-react'
+import BloomieIcon from '@/components/BloomieMascot'
+import { startBloomieTour } from '@/lib/mascot'
 import { useAuth } from '@/contexts/AuthContext'
 import { routes, Role } from '@/routes'
 import { useLanguage } from '@/contexts/LanguageContext'
@@ -40,7 +42,7 @@ export default function MobileNavBar({ onAssistantClick }: { onAssistantClick?: 
       icon: role === 'parent' ? User : Users,
       to: studentPath,
     },
-    { key: 'assistant', label: (t('assistant') as any) || 'Bloomie', icon: Sparkles, to: '#' },
+    { key: 'assistant', label: (t('assistant') as any) || 'Bloomie', icon: BloomieIcon as any, to: '#' },
     { key: 'updates', label: t('notices'), icon: Megaphone, to: noticesPath },
     { key: 'gallery', label: t('gallery'), icon: Image, to: routes[role].gallery },
   ]
@@ -71,6 +73,8 @@ export default function MobileNavBar({ onAssistantClick }: { onAssistantClick?: 
                 if (key === 'assistant') { onAssistantClick?.(); return }
                 navigate(to)
               }}
+              onContextMenu={(e) => { if (key === 'assistant') { e.preventDefault(); startBloomieTour((user?.role as any) || 'parent'); } }}
+              onDoubleClick={() => { if (key === 'assistant') startBloomieTour((user?.role as any) || 'parent') }}
               className={`flex flex-col items-center justify-center h-full py-1 gap-1 text-xs ${
                 active ? 'text-primary' : 'text-muted-foreground'
               }`}
@@ -78,8 +82,15 @@ export default function MobileNavBar({ onAssistantClick }: { onAssistantClick?: 
               aria-current={active ? 'page' : undefined}
               role="link"
               title={label}
+              data-tour-id={
+                key === 'assistant' ? 'assistant-trigger-mobile' :
+                key === 'updates' ? 'nav-notices' :
+                key === 'gallery' ? 'nav-gallery' :
+                key === 'students' ? (role === 'parent' ? 'nav-childActivities' : 'nav-students') :
+                key === 'dashboard' ? 'nav-dashboard' : undefined
+              }
             >
-              <Icon className={`h-5 w-5 ${active ? '' : ''}`} />
+              <Icon className={`${key === 'assistant' ? 'h-6 w-6' : 'h-5 w-5'}`} />
               <span>{label}</span>
             </button>
           )
@@ -89,3 +100,6 @@ export default function MobileNavBar({ onAssistantClick }: { onAssistantClick?: 
     </nav>
   )
 }
+
+// Adapter to use the BloomieMascot in the same slot as lucide icons
+// Adapter no longer needed; using BloomieIcon directly

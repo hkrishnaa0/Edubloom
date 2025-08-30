@@ -2,6 +2,10 @@ import React, { useState } from 'react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import aboutData from '@/data/about'
+import { Button, IconButton } from '@/components/ui/button'
+import { useAuth } from '@/contexts/AuthContext'
+import { startBloomieTour, getStepsForRole } from '@/lib/mascot'
+import { BookOpen } from 'lucide-react'
 
 type Person = { name: string; role?: string; photo?: string; link?: string; rollNo?: string }
 type AboutData = {
@@ -24,6 +28,7 @@ export default function About() {
   const [data, setData] = useState<AboutData | null>(aboutData)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { user } = useAuth()
 
   return (
     <div className="max-w-3xl mx-auto space-y-8">
@@ -36,6 +41,15 @@ export default function About() {
           })()}
         </div>
         <p className="text-muted-foreground">{t('aboutSubtitle')}</p>
+        <div className="pt-2">
+          <IconButton
+            onClick={() => startBloomieTour(getStepsForRole((user?.role as any) || 'parent'))}
+            title={t('takeATour') || 'Take a Tour'}
+            aria-label={t('takeATour') || 'Take a Tour'}
+          >
+            <BookOpen className="h-5 w-5" />
+          </IconButton>
+        </div>
       </header>
 
       {loading && <p className="text-muted-foreground">{t('loading') || 'Loading...'}</p>}
