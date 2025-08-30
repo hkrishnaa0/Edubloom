@@ -782,12 +782,21 @@ export async function getActivityPlans(
   institutionId?: string,
   teacherId?: string,
   date?: string,
+  categories?: string[],
 ): Promise<ActivityPlan[]> {
   let refQ: any = collection(db, 'activityPlans');
   const filters: any[] = [];
   if (institutionId) filters.push(where('institutionId', '==', institutionId));
   if (teacherId) filters.push(where('teacherId', '==', teacherId));
   if (date) filters.push(where('date', '==', date));
+  if (categories && categories.length > 0) {
+    // Use array-contains for single category and array-contains-any for multiple
+    filters.push(
+      categories.length === 1
+        ? where('categories', 'array-contains', categories[0])
+        : where('categories', 'array-contains-any', categories),
+    );
+  }
   const q = filters.length ? query(refQ, ...filters) : refQ;
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({ id: d.id, ...(d.data() as ActivityPlan) }));

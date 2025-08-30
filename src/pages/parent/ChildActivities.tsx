@@ -53,23 +53,17 @@ const ChildActivities: React.FC = () => {
 
         // Load activity plans that target each child's category
         const plansMap: Record<string, ActivityPlan[]> = {};
-        const allPlans = await getActivityPlans(user.institutionId);
-        console.log('All activity plans:', allPlans);
-        
+        const uniqueCategories = Array.from(
+          new Set(fetchedChildren.map(c => c.category).filter(Boolean))
+        ) as string[];
+        const allPlans = uniqueCategories.length
+          ? await getActivityPlans(user.institutionId, undefined, undefined, uniqueCategories)
+          : [];
         for (const child of fetchedChildren) {
-          console.log(`Child ${child.firstName} category:`, child.category);
-          if (child.category) {
-            // Get all activity plans that target this child's category
-            const childPlans = allPlans.filter(plan => {
-              console.log(`Plan "${plan.title}" categories:`, plan.categories);
-              return plan.categories && plan.categories.includes(child.category);
-            });
-            console.log(`Filtered plans for ${child.firstName}:`, childPlans);
-            plansMap[child.id] = childPlans;
-          } else {
-            console.log(`Child ${child.firstName} has no category`);
-            plansMap[child.id] = [];
-          }
+          const cat = child.category;
+          plansMap[child.id] = cat
+            ? allPlans.filter(plan => plan.categories?.includes(cat))
+            : [];
         }
         setPlansByChild(plansMap);
 
