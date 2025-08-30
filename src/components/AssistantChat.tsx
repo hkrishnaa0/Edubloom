@@ -19,7 +19,7 @@ import type { GalleryItem } from '@/types/gallery'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-type AssistantContent = { images?: string[]; notices?: Notice[] }
+type AssistantContent = { images?: string[]; videos?: string[]; notices?: Notice[] }
 type ChatMsg = { id: string; role: 'user' | 'assistant'; text?: string; content?: AssistantContent }
 
 function useAssistantData() {
@@ -49,7 +49,11 @@ function useAssistantData() {
         id: `${Date.now()}-a`,
         role: 'assistant',
         text: res.text,
-        content: { images: res.content?.images, notices: res.content?.notices as Notice[] | undefined },
+        content: {
+          images: res.content?.images,
+          videos: res.content?.videos,
+          notices: res.content?.notices as Notice[] | undefined,
+        },
       }
       setMessages((m) => {
         const next = [...m, reply]
@@ -102,25 +106,30 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
   const [speaking, setSpeaking] = React.useState(false)
   const recRef = React.useRef<any>(null)
   const listRef = React.useRef<HTMLDivElement | null>(null)
-  const [lightbox, setLightbox] = React.useState<{ open: boolean; images: string[]; index: number }>({ open: false, images: [], index: 0 })
+  const [lightbox, setLightbox] = React.useState<{ open: boolean; media: { url: string; type: 'photo' | 'video' }[]; index: number }>({
+    open: false,
+    media: [],
+    index: 0,
+  })
   const slides = React.useMemo(() => {
-    return (lightbox.images || []).map((url, i) => ({
+    return (lightbox.media || []).map((m, i) => ({
       id: `assistant-${i}`,
-      url,
-      type: 'photo' as const,
+      url: m.url,
+      type: m.type,
       item: {
         id: `assistant-${i}`,
-        title: `Image ${i + 1}`,
+        title: `Media ${i + 1}`,
         description: '',
-        mediaUrl: url,
-        mediaType: 'photo',
+        mediaUrl: m.url,
+        mediaType: m.type,
         category: 'activities',
         uploadedBy: 'Assistant',
         uploadedAt: new Date().toISOString(),
         tags: [],
+        media: [{ url: m.url, type: m.type }],
       } as GalleryItem,
     }))
-  }, [lightbox.images])
+  }, [lightbox.media])
 
   React.useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
@@ -351,11 +360,38 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
                     <button
                       key={`${src}-${i}`}
                       type="button"
-                      onClick={() => setLightbox({ open: true, images: m.content?.images || [], index: i })}
+                      onClick={() =>
+                        setLightbox({
+                          open: true,
+                          media: (m.content?.images || []).map((u) => ({ url: u, type: 'photo' as const })),
+                          index: i,
+                        })
+                      }
                       className="block group"
                       aria-label="Open image"
                     >
                       <img src={src} alt="Gallery item" loading="lazy" decoding="async" className="w-full h-32 sm:h-36 object-cover rounded-md border group-hover:opacity-95" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {m.content?.videos && m.content.videos.length > 0 && (
+                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {m.content.videos.map((src, i) => (
+                    <button
+                      key={`${src}-${i}`}
+                      type="button"
+                      onClick={() =>
+                        setLightbox({
+                          open: true,
+                          media: (m.content?.videos || []).map((u) => ({ url: u, type: 'video' as const })),
+                          index: i,
+                        })
+                      }
+                      className="block group"
+                      aria-label="Open video"
+                    >
+                      <video src={src} className="w-full h-32 sm:h-36 object-cover rounded-md border group-hover:opacity-95" />
                     </button>
                   ))}
                 </div>
