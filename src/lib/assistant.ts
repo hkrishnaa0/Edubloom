@@ -125,13 +125,15 @@ function toolDeclarations() {
         },
         {
           name: 'get_child_activities',
-          description: 'Return activity logs for a child (parent) or multiple students (institute). If no studentId is passed for parents, uses their linked children; for institute, uses all students in their institution.' ,
+          description:
+            'Return activity logs for a child (parent) or multiple students (institute). If category is provided, restrict to students in that category. If no studentId is passed for parents, uses their linked children; for institute, uses all students in their institution.',
           parameters: {
             type: 'object',
             properties: {
+              category: { type: 'string', description: 'Filter students by category' },
               studentId: { type: 'string', description: 'Specific student id to fetch logs for' },
               limit: { type: 'number', description: 'Max logs to return (default 10, max 100)' },
-              order: { type: 'string', enum: ['asc','desc'], description: 'Sort by date' },
+              order: { type: 'string', enum: ['asc', 'desc'], description: 'Sort by date' },
               date: { type: 'string', description: 'Exact date (YYYY-MM-DD)' },
               before: { type: 'string', description: 'Only items before this date (YYYY-MM-DD)' },
               after: { type: 'string', description: 'Only items after this date (YYYY-MM-DD)' },
@@ -326,19 +328,41 @@ async function execTool(
       const to = typeof args?.to === 'string' ? String(args.to) : null
 
       // Build list of student IDs
+      const category = typeof args?.category === 'string' ? String(args.category) : null
       let studentIds: string[] = []
       const studentId = args?.studentId && String(args.studentId)
-      if (studentId) studentIds = [studentId]
-      else if (user?.role === 'parent' && Array.isArray((user as any).childIds) && (user as any).childIds.length) {
-        studentIds = [...(user as any).childIds]
+      if (studentId) {
+        // Respect category filter if provided
+        if (category) {
+          try {
+            const studs = getStudentsLocal(user?.institutionId as any) as any[]
+            const match = studs.find((s) => s.id === studentId && s.category === category)
+            if (match) studentIds = [match.id]
+          } catch {}
+        } else {
+          studentIds = [studentId]
+        }
+      } else if (user?.role === 'parent' && Array.isArray((user as any).childIds) && (user as any).childIds.length) {
+        try {
+          let studs = getStudentsLocal(user?.institutionId as any) as any[]
+          studs = studs.filter((s) => (user as any).childIds.includes(s.id))
+          if (category) studs = studs.filter((s) => s.category === category)
+          studentIds = studs.map((s) => s.id)
+        } catch {
+          studentIds = category
+            ? []
+            : [...(user as any).childIds]
+        }
       } else if ((user?.role === 'institute' || user?.role === 'teacher') && user?.institutionId) {
         try {
-          const studs = getStudentsLocal(user.institutionId as any) as any[]
+          let studs = getStudentsLocal(user.institutionId as any) as any[]
+          if (category) studs = studs.filter((s) => s.category === category)
           studentIds = studs.map((s) => s.id)
         } catch {}
       } else if (user?.role === 'abs-admin') {
         try {
-          const studs = getStudentsLocal() as any[]
+          let studs = getStudentsLocal() as any[]
+          if (category) studs = studs.filter((s) => s.category === category)
           studentIds = studs.map((s) => s.id)
         } catch {}
       }
