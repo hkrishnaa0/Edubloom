@@ -8,7 +8,7 @@ type Props = {
 }
 
 // Icon-style Bloomie (matches lucide stroke aesthetics)
-export default function BloomieIcon({ size = 20, className = '', animated = true, title = 'Bloomie' }: Props) {
+export default function BloomieIcon({ size = 24, className = '', animated = true, title = 'Bloomie' }: Props) {
   const s = size
   return (
     <svg
@@ -32,17 +32,17 @@ export default function BloomieIcon({ size = 20, className = '', animated = true
       <path className={animated ? 'bloomie-dash' : ''} d="M17 4c1.8 0.7 3.2 1.5 4.5 2.6" />
       <path className={animated ? 'bloomie-dash' : ''} d="M15 6c1.2 0.6 2.4 1.2 3.6 2" />
       <style>{`
-        @keyframes bloomie-wiggle { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-0.6px) } }
-        @keyframes bloomie-dash { to { stroke-dashoffset: -20 } }
-        .bloomie-wiggle { animation: bloomie-wiggle 1.8s ease-in-out infinite; transform-origin: 12px 8px; }
-        .bloomie-dash { stroke-dasharray: 6 6; animation: bloomie-dash 2s linear infinite; }
+        @keyframes bloomie-wiggle { 0%,100% { transform: translateY(0) rotate(0deg) } 50% { transform: translateY(-1px) rotate(-8deg) } }
+        @keyframes bloomie-dash { to { stroke-dashoffset: -24 } }
+        .bloomie-wiggle { animation: bloomie-wiggle 1.6s ease-in-out infinite; transform-origin: 12px 8px; }
+        .bloomie-dash { stroke-dasharray: 8 6; animation: bloomie-dash 1.6s linear infinite; }
       `}</style>
     </svg>
   )
 }
 
 // Logo-style Bloomie used in the tutorial overlay (slightly richer visuals)
-export function BloomieLogo({ size = 28, className = '', animated = true, title = 'Bloomie' }: Props) {
+export function BloomieLogo({ size = 40, className = '', animated = true, title = 'Bloomie' }: Props) {
   const s = size
   return (
     <span className={`inline-block relative ${className}`} style={{ width: s, height: s }} aria-label={title} role="img">
@@ -66,7 +66,7 @@ export function BloomieLogo({ size = 28, className = '', animated = true, title 
           className={`${animated ? 'animate-bloomie-tail' : ''} block rounded-full`}
           style={{
             width: s * 1.5,
-            height: Math.max(2, Math.floor(s * 0.14)),
+            height: Math.max(3, Math.floor(s * 0.16)),
             background:
               'linear-gradient(90deg, rgba(251,191,36,0) 0%, rgba(251,191,36,0.6) 40%, rgba(249,115,22,0.7) 75%, rgba(236,72,153,0.0) 100%)',
             filter: 'blur(0.3px)'
@@ -74,8 +74,8 @@ export function BloomieLogo({ size = 28, className = '', animated = true, title 
         />
       </span>
       <style>{`
-        @keyframes bloomie-tail { 0% { transform: scaleX(0.6); opacity: .8 } 50% { transform: scaleX(1); opacity: 1 } 100% { transform: scaleX(0.6); opacity: .8 } }
-        .animate-bloomie-tail { animation: bloomie-tail 1.6s ease-in-out infinite }
+        @keyframes bloomie-tail { 0% { transform: scaleX(0.7); opacity: .8 } 50% { transform: scaleX(1.1); opacity: 1 } 100% { transform: scaleX(0.7); opacity: .8 } }
+        .animate-bloomie-tail { animation: bloomie-tail 1.8s ease-in-out infinite }
       `}</style>
     </span>
   )

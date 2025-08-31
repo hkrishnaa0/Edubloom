@@ -90,7 +90,11 @@ export default function MobileNavBar({ onAssistantClick }: { onAssistantClick?: 
                 key === 'dashboard' ? 'nav-dashboard' : undefined
               }
             >
-              <Icon className={`${key === 'assistant' ? 'h-6 w-6' : 'h-5 w-5'}`} />
+              {key === 'assistant' ? (
+                <Icon size={24} />
+              ) : (
+                <Icon className="h-5 w-5" />
+              )}
               <span>{label}</span>
             </button>
           )
