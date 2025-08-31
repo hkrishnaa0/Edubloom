@@ -47,10 +47,33 @@ export default function TutorialOverlay() {
     ;(focusables[0] || el).focus()
   }, [active, index])
 
-  const rect = React.useMemo(() => {
-    if (!active) return null
+  const [rect, setRect] = React.useState<DOMRect | null>(null)
+
+  React.useEffect(() => {
+    if (!active) return
     const step = steps[index]
-    return step ? getRect(step.selector) : null
+    if (!step) return
+
+    let cancelled = false
+    const measure = () => {
+      if (cancelled) return
+      setRect(getRect(step.selector))
+    }
+
+    if (step.openHamburger) {
+      try {
+        const open = document.getElementById('mobile-menu')
+        if (!open) {
+          const btn = document.querySelector('[data-tour-id="hamburger"]') as HTMLElement | null
+          btn?.click()
+        }
+      } catch {}
+      const id = setTimeout(measure, 300)
+      return () => { cancelled = true; clearTimeout(id) }
+    }
+
+    measure()
+    return () => { cancelled = true }
   }, [active, index, steps])
 
   if (!active) return null
@@ -59,6 +82,7 @@ export default function TutorialOverlay() {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 0
   const vh = typeof window !== 'undefined' ? window.innerHeight : 0
   const r = rect || new DOMRect(vw * 0.5 - 120, vh * 0.4, 240, 80)
+  const bottomNavHeight = 64 // height of mobile nav bar (h-16)
 
   const pad = 8
   const top = Math.max(0, r.top - pad)
@@ -127,9 +151,6 @@ export default function TutorialOverlay() {
         @keyframes bloomie-sheet { from { transform: translateY(12px); opacity: .96 } to { transform: translateY(0); opacity: 1 } }
       `}</style>
       {/* Auto-open hamburger for steps that need the menu (mobile only) */}
-      {isMobile && steps[index]?.openHamburger && (
-        <AutoOpenHamburger />
-      )}
       {/* Dimmer with a rectangular hole using 4 slices */}
       <div className="pointer-events-auto fixed inset-0" onClick={next}>
         {/* top slice */}
@@ -150,9 +171,10 @@ export default function TutorialOverlay() {
       <div
         ref={tipRef}
         className={`fixed bg-popover text-popover-foreground border border-border rounded-md shadow-lg p-3 focus:outline-none ${useBottomSheet ? 'left-3 right-3 animate-[bloomie-sheet_180ms_ease-out]' : ''} relative`}
-        style={useBottomSheet
-          ? { bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }
-          : { top: tooltipTop, left: tooltipLeft, width: tooltipWidth, paddingBottom: below ? 'calc(env(safe-area-inset-bottom, 0px) + 12px)' : undefined }
+        style={
+          useBottomSheet
+            ? { bottom: `calc(env(safe-area-inset-bottom, 0px) + ${bottomNavHeight + 12}px)` }
+            : { top: tooltipTop, left: tooltipLeft, width: tooltipWidth, paddingBottom: below ? 'calc(env(safe-area-inset-bottom, 0px) + 12px)' : undefined }
         }
         role="dialog"
         aria-labelledby="edubloom-tour-title"
@@ -209,14 +231,3 @@ export default function TutorialOverlay() {
   )
 }
 
-function AutoOpenHamburger() {
-  React.useEffect(() => {
-    try {
-      const open = document.getElementById('mobile-menu')
-      if (open) return
-      const btn = document.querySelector('[data-tour-id="hamburger"]') as HTMLElement | null
-      btn?.click()
-    } catch {}
-  }, [])
-  return null
-}
