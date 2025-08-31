@@ -41,15 +41,7 @@ export default function About() {
           })()}
         </div>
         <p className="text-muted-foreground">{t('aboutSubtitle')}</p>
-        <div className="pt-2">
-          <IconButton
-            onClick={() => startBloomieTour(getStepsForRole((user?.role as any) || 'parent'))}
-            title={t('takeATour') || 'Take a Tour'}
-            aria-label={t('takeATour') || 'Take a Tour'}
-          >
-            <BookOpen className="h-5 w-5" />
-          </IconButton>
-        </div>
+      
       </header>
 
       {loading && <p className="text-muted-foreground">{t('loading') || 'Loading...'}</p>}
