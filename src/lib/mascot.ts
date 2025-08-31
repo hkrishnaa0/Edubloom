@@ -47,6 +47,12 @@ export function defaultSteps(): TourStep[] {
       description:
         'Update your profile, theme, and preferences here. Ask me “open settings” anytime.'
     },
+    {
+      id: 'tour-cta',
+      selector: '[data-tour-id="cta-tour"], [data-tour-id="cta-tour-mobile"]',
+      title: 'Tour Icon',
+      description: 'Tap this icon anytime to replay the tour later.'
+    },
   ]
   return steps
 }
@@ -108,6 +114,12 @@ export function getStepsForRole(role: Role): TourStep[] {
         descriptionKey: 'tour.feedback.desc',
         openHamburger: true,
       },
+      {
+        id: 'tour-cta',
+        selector: '[data-tour-id="cta-tour"], [data-tour-id="cta-tour-mobile"]',
+        title: 'Tour Icon',
+        description: 'Use this to start the tour anytime in the future.',
+      },
     ]
   }
 
@@ -132,6 +144,12 @@ export function getStepsForRole(role: Role): TourStep[] {
         openHamburger: true,
       },
       ...common.slice(1),
+      {
+        id: 'tour-cta',
+        selector: '[data-tour-id="cta-tour"], [data-tour-id="cta-tour-mobile"]',
+        title: 'Tour Icon',
+        description: 'Use this to start the tour anytime in the future.',
+      },
     ]
   }
 
@@ -154,6 +172,12 @@ export function getStepsForRole(role: Role): TourStep[] {
       description: 'Review and respond to incoming feedback here. I can summarize new items on request.',
       titleKey: 'tour.feedbacks.title',
       descriptionKey: 'tour.feedbacks.desc',
+    },
+    {
+      id: 'tour-cta',
+      selector: '[data-tour-id="cta-tour"], [data-tour-id="cta-tour-mobile"]',
+      title: 'Tour Icon',
+      description: 'Use this to start the tour anytime in the future.',
     },
   ]
 }

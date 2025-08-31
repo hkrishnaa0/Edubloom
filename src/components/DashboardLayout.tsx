@@ -569,8 +569,6 @@ export const DashboardLayout = () => {
         )}
         {/* Mobile Bottom Nav with Assistant icon */}
         <MobileNavBar onAssistantClick={() => setAssistantOpen(true)} />
-        {/* Dismissible floating hint for first-time users */}
-        <FirstTimeHint role={user?.role as Role} />
       </div>
     </div>
   );

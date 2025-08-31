@@ -1,4 +1,6 @@
 import React from 'react'
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { toast } from '@/hooks/use-toast'
 import { Mic, MicOff, Send, Loader2, ChevronLeft, ChevronRight, SquarePen } from 'lucide-react'
 import BloomieIcon from '@/components/BloomieMascot'
 import { useMobile } from '@/hooks/use-mobile'
@@ -19,6 +21,21 @@ import GalleryLightbox from '@/components/GalleryLightbox'
 import type { GalleryItem } from '@/types/gallery'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { requestMicrophonePermission } from '@/lib/capacitorMicrophone'
+
+// Resolve native speech plugin when running on device (no hard import needed)
+let NativeSpeech: any | null = null
+function getNativeSpeechPluginSync() {
+  if (!Capacitor.isNativePlatform()) return null
+  if (NativeSpeech) return NativeSpeech
+  try {
+    // Creates a proxy that talks to native if available
+    NativeSpeech = registerPlugin<any>('SpeechRecognition')
+    return NativeSpeech
+  } catch {
+    return null
+  }
+}
 
 type AssistantContent = { images?: string[]; videos?: string[]; notices?: Notice[] }
 type ChatMsg = { id: string; role: 'user' | 'assistant'; text?: string; content?: AssistantContent }
@@ -106,6 +123,11 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
   const [voiceMode, setVoiceMode] = React.useState(false)
   const [speaking, setSpeaking] = React.useState(false)
   const recRef = React.useRef<any>(null)
+  const nativeSubsRef = React.useRef<Array<{ remove: () => void }>>([])
+  const nativeLastPartialAtRef = React.useRef<number>(0)
+  const nativeFinalizeTimerRef = React.useRef<number | null>(null)
+  const nativeLastTextRef = React.useRef<string>('')
+  const nativeNoSpeechTimerRef = React.useRef<number | null>(null)
   const listRef = React.useRef<HTMLDivElement | null>(null)
   const [lightbox, setLightbox] = React.useState<{ open: boolean; media: { url: string; type: 'photo' | 'video' }[]; index: number }>({
     open: false,
@@ -135,6 +157,17 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
   React.useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
   }, [messages, isThinking])
+
+  // Cleanup timers/listeners on unmount
+  React.useEffect(() => {
+    return () => {
+      try { recRef.current?.stop?.() } catch {}
+      nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
+      nativeSubsRef.current = []
+      if (nativeFinalizeTimerRef.current) { clearTimeout(nativeFinalizeTimerRef.current); nativeFinalizeTimerRef.current = null }
+      if (nativeNoSpeechTimerRef.current) { clearTimeout(nativeNoSpeechTimerRef.current); nativeNoSpeechTimerRef.current = null }
+    }
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -213,10 +246,168 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
     return rec
   }
 
-  const startStopListening = () => {
+  async function ensureNativeReady(Plugin: any): Promise<boolean> {
     try {
+      let avail = true
+      try {
+        const a = await Plugin.available?.()
+        avail = !!(a?.available ?? a?.value ?? a)
+      } catch { avail = false }
+      if (!avail) return false
+
+      let has = true
+      try {
+        const h = await Plugin.hasPermission?.()
+        has = !!(h?.permission ?? h?.value ?? h)
+      } catch { /* older plugin may not have hasPermission; request anyway */ }
+      if (!has) {
+        try { await Plugin.requestPermission?.() } catch {}
+        try {
+          const h2 = await Plugin.hasPermission?.()
+          has = !!(h2?.permission ?? h2?.value ?? h2)
+        } catch {}
+      }
+      if (!has) {
+        toast({ title: 'Microphone blocked', description: 'Please allow microphone access in system settings.' })
+        return false
+      }
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  async function addAnyListener(Plugin: any, names: string[], cb: (data: any) => void) {
+    for (const n of names) {
+      try {
+        const sub = await Plugin.addListener?.(n, cb)
+        if (sub && typeof sub.remove === 'function') return sub
+      } catch {}
+    }
+    return { remove: () => {} }
+  }
+
+  const startStopListening = async () => {
+    try {
+      // Prefer native plugin on device
+      const Plugin = getNativeSpeechPluginSync()
+      if (Plugin) {
+        const ok = await ensureNativeReady(Plugin)
+        if (!ok) {
+          // fall through to web
+        } else {
+        if (!listening) {
+          // Clear old subs
+          nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
+          nativeSubsRef.current = []
+          // Interim updates (try multiple event names for compatibility)
+          const subPartial = await addAnyListener(Plugin, ['partialResults', 'partialResult', 'partial'], (data: any) => {
+            const arr = (data?.value || data?.matches || []) as any[]
+            const txt = (arr?.[0] || '').toString()
+            if (txt) {
+              setText(txt)
+              nativeLastTextRef.current = txt
+              nativeLastPartialAtRef.current = Date.now()
+              if (nativeFinalizeTimerRef.current) { clearTimeout(nativeFinalizeTimerRef.current); nativeFinalizeTimerRef.current = null }
+              // Fallback: if no final event arrives shortly, treat last partial as final
+              nativeFinalizeTimerRef.current = window.setTimeout(async () => {
+                const gap = Date.now() - nativeLastPartialAtRef.current
+                if (gap < 1100) return
+                const finalText = (nativeLastTextRef.current || '').trim()
+                if (!finalText) return
+                setText('')
+                if (!speaking && voiceMode) {
+                  const p = send(finalText, true)
+                  p.then(async (res) => {
+                    if (res?.text) {
+                      try {
+                        setSpeaking(true)
+                        await speakAsync(res.text)
+                      } finally {
+                        setSpeaking(false)
+                        if (voiceMode && listening) {
+                          try { await Plugin.stop() } catch {}
+                          try { await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1 }) } catch {}
+                        }
+                      }
+                    }
+                  }).catch(() => {})
+                }
+              }, 1200) as unknown as number
+            }
+          })
+          // Final results
+          const subResult = await addAnyListener(Plugin, ['result', 'finalResults', 'final'], async (data: any) => {
+            const finalText = (data?.value?.[0] || data?.matches?.[0] || '').toString()
+            if (finalText?.trim()) {
+              if (nativeFinalizeTimerRef.current) { clearTimeout(nativeFinalizeTimerRef.current); nativeFinalizeTimerRef.current = null }
+              setText('')
+              if (!speaking && voiceMode) {
+                const p = send(finalText, true)
+                p.then(async (res) => {
+                  if (res?.text) {
+                    try {
+                      setSpeaking(true)
+                      await speakAsync(res.text)
+                    } finally {
+                      setSpeaking(false)
+                      // keep continuous mode looping
+                      if (voiceMode && listening) {
+                        try { await Plugin.stop() } catch {}
+                        try { await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1 }) } catch {}
+                      }
+                    }
+                  }
+                }).catch(() => {})
+              }
+            }
+          })
+          const subError = await addAnyListener(Plugin, ['error'], async () => {
+            if (voiceMode) {
+              try { await Plugin.stop() } catch {}
+              try { await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1 }) } catch { setListening(false) }
+            } else {
+              setListening(false)
+            }
+          })
+          nativeSubsRef.current.push(subPartial, subResult, subError)
+          await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1 })
+          // If no partials arrive soon (device quirk), fallback to popup UI once
+          if (nativeNoSpeechTimerRef.current) { clearTimeout(nativeNoSpeechTimerRef.current); nativeNoSpeechTimerRef.current = null }
+          const startedAt = Date.now()
+          nativeNoSpeechTimerRef.current = window.setTimeout(async () => {
+            if (!voiceMode || !listening) return
+            // If no partial since start, try popup one-shot then resume continuous
+            if (nativeLastPartialAtRef.current < startedAt) {
+              try { await Plugin.stop() } catch {}
+              try {
+                const popupRes: any = await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1, popup: true })
+              } catch {}
+              try { await Plugin.stop() } catch {}
+              try { await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1 }) } catch {}
+            }
+          }, 2500) as unknown as number
+          recRef.current = { stop: async () => { try { await Plugin.stop() } catch {} } }
+          setListening(true)
+        } else {
+          try { await Plugin.stop() } catch {}
+          nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
+          nativeSubsRef.current = []
+          if (nativeFinalizeTimerRef.current) { clearTimeout(nativeFinalizeTimerRef.current); nativeFinalizeTimerRef.current = null }
+          if (nativeNoSpeechTimerRef.current) { clearTimeout(nativeNoSpeechTimerRef.current); nativeNoSpeechTimerRef.current = null }
+          setListening(false)
+        }
+        return
+        }
+      }
+
+      // Web Speech fallback
       const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-      if (!SR) { return }
+      if (!SR) {
+        try { toast?.({ title: 'Voice unavailable', description: 'No native or web speech engine found on this device.' }) } catch {}
+        return
+      }
+      try { requestMicrophonePermission() } catch {}
       if (!listening) {
         const rec = setupRecognizer(true)
         if (!rec) return
@@ -242,8 +433,59 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
   }
 
   // One-shot mic: short tap starts a single capture that speaks the reply
-  const startOneShot = () => {
+  const startOneShot = async () => {
     if (speaking || listening) return
+    try { requestMicrophonePermission() } catch {}
+
+    // Prefer native plugin on device
+    const Plugin = getNativeSpeechPluginSync()
+    if (Plugin) {
+      const ok = await ensureNativeReady(Plugin)
+      if (!ok) {
+        // fall through to web
+      } else {
+      // Clear old subs
+      nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
+      nativeSubsRef.current = []
+      setListening(true)
+      let handled = false
+      const subResult = await addAnyListener(Plugin, ['result', 'finalResults', 'final'], async (data: any) => {
+        if (handled) return
+        const finalText = (data?.value?.[0] || data?.matches?.[0] || '').toString()
+        if (finalText?.trim()) {
+          handled = true
+          try { await Plugin.stop() } catch {}
+          send(finalText, false).then(async (res) => {
+            try {
+              if (res?.text) {
+                setSpeaking(true)
+                await speakAsync(res.text)
+              }
+            } finally {
+              setSpeaking(false)
+              setListening(false)
+              nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
+              nativeSubsRef.current = []
+            }
+          })
+        }
+      })
+      const subError = await addAnyListener(Plugin, ['error'], () => {
+        setListening(false)
+        nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
+        nativeSubsRef.current = []
+      })
+      nativeSubsRef.current.push(subResult, subError)
+      try {
+        await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1 })
+      } catch {
+        setListening(false)
+      }
+      return
+      }
+    }
+
+    // Web fallback
     const rec = setupRecognizer(false)
     if (!rec) return
     recRef.current = rec
