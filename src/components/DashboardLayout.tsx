@@ -30,7 +30,7 @@ import { routes, RouteMap, Role } from '@/routes';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import MobileNavBar from '@/components/MobileNavBar';
 import AssistantChat from '@/components/AssistantChat';
-import BloomieIcon, { BloomieLogo } from '@/components/BloomieMascot';
+import BloomieIcon from '@/components/BloomieMascot';
 import { startBloomieTour, getStepsForRole } from '@/lib/mascot';
 
 interface NavItem {
@@ -424,7 +424,7 @@ export const DashboardLayout = () => {
                   title={t('assistant') || 'Bloomie'}
                   data-tour-id="assistant-trigger"
                 >
-                  <BloomieIcon size={20} animated />
+                  <BloomieIcon size={24} animated />
                   <span className="hidden sm:inline">{t('assistant') || 'Bloomie'}</span>
                 </Button>
               )}

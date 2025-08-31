@@ -487,7 +487,7 @@ export default function AssistantChat({
           <SheetContent side="bottom" className="h-dvh p-4">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2">
-                <BloomieIcon size={20} animated className="-ml-0.5" /> {t('assistant') || 'Bloomie'}
+                <BloomieIcon size={24} animated className="-ml-0.5" /> {t('assistant') || 'Bloomie'}
               </SheetTitle>
             </SheetHeader>
             <div className="mt-3 h-[calc(100%-3rem)]">
@@ -507,7 +507,7 @@ export default function AssistantChat({
         <DialogContent className="w-full max-w-2xl p-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <BloomieIcon size={20} animated className="-ml-0.5" /> {t('assistant') || 'Bloomie'}
+              <BloomieIcon size={24} animated className="-ml-0.5" /> {t('assistant') || 'Bloomie'}
             </DialogTitle>
           </DialogHeader>
           <div className="mt-2 h-[60vh]">

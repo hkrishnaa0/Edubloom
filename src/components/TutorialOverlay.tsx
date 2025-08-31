@@ -183,7 +183,7 @@ export default function TutorialOverlay() {
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-2 mb-1">
-          <BloomieIcon size={22} animated />
+          <BloomieIcon size={24} animated />
           <div id="edubloom-tour-title" className="font-semibold">{tr(step.titleKey, step.title)}</div>
         </div>
         {!useBottomSheet && (
