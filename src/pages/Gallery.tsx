@@ -1,19 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button, IconButton } from '@/components/ui/button';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 // Tags removed: Badge no longer used here
 import {
   Image as ImageIcon,
   Plus,
   Upload,
-  Download,
   Search,
-  Calendar,
-  Users,
-  GraduationCap,
-  Loader2,
-  ChevronDown
+  Loader2
 } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -48,35 +43,27 @@ import {
   getGalleryItems as getGalleryFs,
   addGalleryItem as addGalleryFs,
   deleteGalleryItem as deleteGalleryFs,
+  updateGalleryItem as updateGalleryFs,
   getMediaFiles,
   uploadGlobalMedia,
   deleteMediaFile,
 } from '@/lib/firestoreService';
 import { uploadMedia, deleteMedia } from '@/lib/galleryApi';
 import { getSignedUrl } from '@/lib/galleryApi';
-import { formatDate } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { getAllLocalGallery } from '@/lib/localGallery';
-
-  interface GalleryItem {
-    id: string;
-    title: string;
-    description: string;
-    mediaUrl: string;
-    storageKey?: string;
-    mediaType: 'photo' | 'video';
-    category: 'events' | 'students' | 'campus' | 'activities';
-    uploadedBy: string;
-    uploadedAt: string;
-    tags: string[];
-    isGlobal?: boolean;
-    media?: Array<{
-      url: string;
-      type: 'photo' | 'video';
-      storageKey?: string;
-      alt?: string;
-    }>;
-  }
+import { GalleryItem } from '@/types/gallery';
+import GalleryLightbox from '@/components/GalleryLightbox';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export const Gallery: React.FC = () => {
   const { user } = useAuth();
@@ -84,15 +71,16 @@ export const Gallery: React.FC = () => {
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [displayUrls, setDisplayUrls] = useState<Record<string, string>>({});
   const [filteredItems, setFilteredItems] = useState<GalleryItem[]>([]);
-  const [visibleCount, setVisibleCount] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  // View dialog / selected item state
+  // Lightbox state
   const [isViewOpen, setIsViewOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<GalleryItem | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  type Slide = { id: string; url: string; type: 'photo' | 'video'; item: GalleryItem };
+  const [pendingDeleteSlide, setPendingDeleteSlide] = useState<Slide | null>(null);
   const [uploadData, setUploadData] = useState({
     title: '',
     description: '',
@@ -102,14 +90,72 @@ export const Gallery: React.FC = () => {
     tags: '' as string,
   });
 
+  const BATCH_SIZE = 20;
+  const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleItems = useMemo(
+    () => filteredItems.slice(0, visibleCount),
+    [filteredItems, visibleCount]
+  );
+
+  const slides = useMemo(() => {
+    const arr: { id: string; url: string; type: 'photo' | 'video'; item: GalleryItem }[] = [];
+    visibleItems.forEach((item) => {
+      if (item.media && Array.isArray(item.media) && item.media.length) {
+        item.media.forEach((m, idx) => {
+          const key = `${item.id}:${idx}`;
+          const url = m.storageKey ? (displayUrls[key] || m.url) : m.url;
+          arr.push({ id: key, url, type: m.type, item });
+        });
+      } else {
+        const url = item.storageKey ? (displayUrls[item.id] || item.mediaUrl) : item.mediaUrl;
+        arr.push({ id: item.id, url, type: item.mediaType, item });
+      }
+    });
+    return arr;
+  }, [visibleItems, displayUrls]);
+
   useEffect(() => {
     loadGalleryItems();
   }, [user?.institutionId]);
 
   useEffect(() => {
     filterItems();
-    setVisibleCount(10);
   }, [galleryItems, searchTerm, selectedCategory]);
+
+  useEffect(() => {
+    setVisibleCount(BATCH_SIZE);
+  }, [filteredItems]);
+
+  useEffect(() => {
+    const target = loadMoreRef.current;
+    if (!target) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        setVisibleCount((prev) => Math.min(prev + BATCH_SIZE, filteredItems.length));
+      }
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [filteredItems, visibleCount]);
+
+  useEffect(() => {
+    const need = visibleItems.filter((it) => {
+      if (it.media && Array.isArray(it.media) && it.media.length) {
+        return it.media.some(
+          (m, idx) =>
+            m.storageKey &&
+            !m.storageKey.startsWith('global-media/') &&
+            !displayUrls[`${it.id}:${idx}`]
+        );
+      }
+      return it.storageKey && !it.storageKey.startsWith('global-media/') && !displayUrls[it.id];
+    });
+    if (need.length) {
+      resolveSignedUrls(need).catch(() => {});
+    }
+  }, [visibleItems]);
 
   const loadGalleryItems = async () => {
     setIsLoading(true);
@@ -149,8 +195,6 @@ export const Gallery: React.FC = () => {
       );
 
       setGalleryItems(sortedItems);
-      // Resolve signed URLs for server items only (those having storageKey and not global-media)
-      await resolveSignedUrls(serverItems).catch(() => {});
     } finally {
       setIsLoading(false);
     }
@@ -181,34 +225,26 @@ export const Gallery: React.FC = () => {
     }
     if (tasks.length === 0) return;
     const results = await Promise.all(tasks);
-    const urlMap = new Map(results);
-    setGalleryItems((prev) =>
-      prev.map((it) => {
-        if (it.media && Array.isArray(it.media) && it.media.length) {
-          const updatedMedia = it.media.map((m, idx) => {
-            const key = `${it.id}:${idx}`;
-            return urlMap.has(key) ? { ...m, url: urlMap.get(key)! } : m;
-          });
-          return { ...it, media: updatedMedia };
-        } else if (urlMap.has(it.id)) {
-          return { ...it, mediaUrl: urlMap.get(it.id)! };
-        }
-        return it;
-      })
-    );
+    setDisplayUrls((prev) => {
+      const map = { ...prev };
+      for (const [key, url] of results) {
+        map[key] = url;
+      }
+      return map;
+    });
   }
 
-  // Periodically refresh signed URLs for currently loaded server items (TTL/2)
+  // Periodically refresh signed URLs for currently visible server items (TTL/2)
   useEffect(() => {
     const ttlSec = Number((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_SIGNED_TTL || 3600);
     const intervalMs = Math.max(30000, Math.floor((ttlSec * 1000) / 2));
-    if (!galleryItems.length) return;
+    if (!visibleItems.length) return;
     const id = setInterval(() => {
-      const serverItemsOnly = galleryItems.filter((it) => !!it.storageKey || (it.media?.some(m => m.storageKey)));
+      const serverItemsOnly = visibleItems.filter((it) => !!it.storageKey || (it.media?.some((m) => m.storageKey)));
       resolveSignedUrls(serverItemsOnly).catch(() => {});
     }, intervalMs);
     return () => clearInterval(id);
-  }, [galleryItems]);
+  }, [visibleItems]);
 
   const filterItems = () => {
     let filtered = galleryItems;
@@ -352,7 +388,6 @@ export const Gallery: React.FC = () => {
       });
       return;
     }
-    if (!window.confirm(t('areYouSureDeleteMedia'))) return;
     try {
       // Handle different types of media deletion
       const keys: (string | undefined)[] = [];
@@ -406,6 +441,7 @@ export const Gallery: React.FC = () => {
         description: t('mediaDeletedSuccessfully'),
       });
       speakText(t('mediaDeletedSuccessfully'));
+      setIsViewOpen(false);
     } catch (err) {
       console.error('Delete error:', err);
       toast({
@@ -413,6 +449,79 @@ export const Gallery: React.FC = () => {
         description: t('failedToDeleteMedia'),
         variant: 'destructive',
       });
+    }
+  };
+
+  // Delete only the currently viewed slide (media entry), preserving other media in legacy items
+  const handleDeleteSlide = (slide: Slide) => {
+    setPendingDeleteSlide(slide);
+  };
+
+  const performDeleteSlide = async (slide: Slide) => {
+    const item = slide.item;
+    if (!canDeleteItem(item)) {
+      const isGlobalMedia = item.isGlobal || (item.storageKey && item.storageKey.startsWith('global-media/'));
+      toast({
+        title: t('permissionDenied'),
+        description: isGlobalMedia
+          ? (language === 'en' ? 'Only administrators can delete global media' : t('noAccessToDelete'))
+          : t('noAccessToDelete'),
+        variant: 'destructive',
+      });
+      return;
+    }
+    try {
+      // Determine which media index this slide represents
+      const parts = String(slide.id).split(':');
+      const mediaIndex = parts.length > 1 ? Number(parts[1]) : 0;
+
+      // Resolve the specific storage key for this slide
+      const mediaArray = Array.isArray(item.media) ? item.media : undefined;
+      const mediaEntry = mediaArray && mediaArray[mediaIndex] ? mediaArray[mediaIndex] : undefined;
+      const mediaKey = mediaEntry?.storageKey ?? item.storageKey;
+
+      // Handle global media (stored in Firestore 'media' collection and Firebase Storage)
+      const isGlobal = item.isGlobal || (mediaKey && mediaKey.startsWith('global-media/'));
+      if (isGlobal) {
+        const ok = await deleteMediaFile(item.id, mediaKey);
+        if (!ok) throw new Error('Failed to delete media file');
+      } else {
+        // Supabase-backed storage
+        if (mediaKey) {
+          const ok = await deleteMedia(mediaKey);
+          if (!ok) throw new Error('Failed to delete media from storage');
+        }
+
+        // If legacy gallery doc with multiple media, remove only this entry
+        if (mediaArray && mediaArray.length > 1) {
+          const newMedia = mediaArray.filter((_, i) => i !== mediaIndex);
+          if (newMedia.length === 0) {
+            // If nothing remains, delete the whole gallery item
+            await deleteGalleryFs(item.id);
+          } else {
+            // Update top-level fields to reflect the first remaining media
+            const first = newMedia[0];
+            await updateGalleryFs(item.id, {
+              media: newMedia,
+              mediaUrl: first.url,
+              mediaType: first.type,
+              storageKey: first.storageKey,
+            } as any);
+          }
+        } else {
+          // Single media legacy gallery item: delete document
+          await deleteGalleryFs(item.id);
+        }
+      }
+
+      await loadGalleryItems();
+      toast({ title: t('success'), description: t('mediaDeletedSuccessfully') });
+      speakText(t('mediaDeletedSuccessfully'));
+      setIsViewOpen(false);
+      setPendingDeleteSlide(null);
+    } catch (err) {
+      console.error('Delete slide error:', err);
+      toast({ title: t('error'), description: t('failedToDeleteMedia'), variant: 'destructive' });
     }
   };
 
@@ -470,7 +579,8 @@ export const Gallery: React.FC = () => {
     return keys.map((k) => ({ key: k, title: formatDayHeading(k), items: map.get(k)! }));
   };
   const openDetail = (item: GalleryItem) => {
-    setSelectedItem(item);
+    const idx = slides.findIndex((s) => s.item.id === item.id);
+    setLightboxIndex(idx >= 0 ? idx : 0);
     setIsViewOpen(true);
   };
   return (
@@ -479,7 +589,7 @@ export const Gallery: React.FC = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 md:gap-4">
           <div className="flex-1">
-            <h1 className="text-2xl font-bold font-exo2">{t('mediaLibrary')}</h1>
+            <h1 className="text-2xl font-bold font-lexend">{t('mediaLibrary')}</h1>
             <p className="text-muted-foreground">
               {filteredItems.length} {t('items')}
             </p>
@@ -698,25 +808,43 @@ export const Gallery: React.FC = () => {
             <Spinner label={t('loading')} size="lg" className="py-12" />
           ) : (
             <div className="space-y-8">
-              {groupByDay(filteredItems).map((group) => (
+              {groupByDay(visibleItems).map((group) => (
                 <div key={group.key} className="space-y-3">
                   <h2 className="text-lg font-semibold">{group.title}</h2>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                     {group.items.map((item) => {
-                      const mediaArray = (item as any).media && Array.isArray((item as any).media)
-                        ? ((item as any).media as any[]).map((m: any, idx: number) => ({
-                            ...m,
-                            url: m.storageKey ? (displayUrls[`${item.id}:${idx}`] || m.url) : m.url,
-                          }))
-                        : [{ url: displayUrls[item.id] || item.mediaUrl, type: item.mediaType, alt: item.title }];
+                      const mediaArray =
+                        (item as any).media && Array.isArray((item as any).media)
+                          ? ((item as any).media as any[]).map((m: any, idx: number) => ({
+                              ...m,
+                              url: m.storageKey ? (displayUrls[`${item.id}:${idx}`] || m.url) : m.url,
+                            }))
+                          : [
+                              {
+                                url: displayUrls[item.id] || item.mediaUrl,
+                                type: item.mediaType,
+                                alt: item.title,
+                              },
+                            ];
                       const thumb = mediaArray[0];
                       return (
                         <Card key={item.id} className="overflow-hidden cursor-pointer" onClick={() => openDetail(item)}>
                           <div className="aspect-square bg-muted flex items-center justify-center">
                             {thumb.type === 'video' ? (
-                              <video src={thumb.url} className="h-full w-full object-cover" muted playsInline preload="metadata" />
+                              <video
+                                src={thumb.url}
+                                className="h-full w-full object-cover"
+                                muted
+                                playsInline
+                                preload="metadata"
+                              />
                             ) : (
-                              <img src={thumb.url} alt={thumb.alt || item.title} className="h-full w-full object-cover" />
+                              <img
+                                src={thumb.url}
+                                alt={thumb.alt || item.title}
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
                             )}
                           </div>
                         </Card>
@@ -725,6 +853,7 @@ export const Gallery: React.FC = () => {
                   </div>
                 </div>
               ))}
+              {visibleCount < filteredItems.length && <div ref={loadMoreRef} className="h-10" />}
             </div>
           )}
 
@@ -748,52 +877,32 @@ export const Gallery: React.FC = () => {
             </div>
           )}
         </section>
-        {/* Detail Dialog */}
-        <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-          <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-4xl">
-            {selectedItem && (
-              <div className="space-y-4">
-                <div className="aspect-video bg-black flex items-center justify-center">
-                  {(() => {
-                    const m = selectedItem.media && selectedItem.media[0]
-                      ? selectedItem.media[0]
-                      : { url: selectedItem.mediaUrl, type: selectedItem.mediaType } as any;
-                    return m.type === 'video' ? (
-                      <video src={m.url} className="h-full w-full object-contain" controls />
-                    ) : (
-                      <img src={m.url} alt={selectedItem.title} className="h-full w-full object-contain" />
-                    );
-                  })()}
-                </div>
-                <div className="space-y-2">
-                  <h2 className="text-xl font-semibold">{selectedItem.title}</h2>
-                  <div className="text-sm text-muted-foreground">
-                    {new Date(selectedItem.uploadedAt).toLocaleString()} • {selectedItem.uploadedBy}
-                  </div>
-                  <div>
-                    <span className={`text-[10px] px-2 py-0.5 rounded ${getCategoryColor(selectedItem.category)}`}>
-                      {getCategoryLabel(selectedItem.category)}
-                    </span>
-                  </div>
-                  {selectedItem.description && (
-                    <p className="text-sm">{selectedItem.description}</p>
-                  )}
-                  {selectedItem.tags?.length ? (
-                    <div className="text-xs text-muted-foreground">{selectedItem.tags.join(', ')}</div>
-                  ) : null}
-                </div>
-                <div className="flex justify-end gap-2">
-                  {selectedItem && canDeleteItem(selectedItem) && (
-                    <Button variant="destructive" onClick={() => { if (selectedItem) handleDelete(selectedItem); }}>
-                      {t('delete')}
-                    </Button>
-                  )}
-                  <Button variant="secondary" onClick={() => setIsViewOpen(false)}>{t('close')}</Button>
-                </div>
-              </div>
-            )}
-          </DialogContent>
-        </Dialog>
+        <GalleryLightbox
+          open={isViewOpen}
+          onClose={() => setIsViewOpen(false)}
+          slides={slides}
+          startIndex={lightboxIndex}
+          onDeleteSlide={handleDeleteSlide}
+          canDeleteSlide={(slide) => canDeleteItem(slide.item)}
+        />
+
+        {/* Confirm deletion dialog */}
+        <AlertDialog open={!!pendingDeleteSlide} onOpenChange={(o) => { if (!o) setPendingDeleteSlide(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('areYouSure')}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t('areYouSureDeleteMedia')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => pendingDeleteSlide && performDeleteSlide(pendingDeleteSlide)}>
+                {t('delete')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );

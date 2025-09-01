@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react'
-import { Spinner } from '@/components/ui/spinner'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { WifiOff } from 'lucide-react'
 
-export const LoadingScreen: React.FC<{ label?: string }>
-  = ({ label }) => {
+export const LoadingScreen: React.FC<{ label?: string, subtitle?: string }>
+  = ({ label, subtitle }) => {
   const { t, language } = useLanguage()
   const [online, setOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true)
 
@@ -33,27 +32,36 @@ export const LoadingScreen: React.FC<{ label?: string }>
           </div>
         </div>
       )}
-      <div className="text-center space-y-3">
+      <div className="text-center space-y-4">
         <div className="flex justify-center">
-          <img
-            src="/logo.png"
-            alt="App Logo"
-            onError={(e) => {
-              const target = e.target as HTMLImageElement
-              target.onerror = null
-              target.src = '/logo.jpg'
-            }}
-            className="h-16 md:h-20 w-auto object-contain"
-          />
+          <div className="relative">
+            <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-primary/20 via-secondary/20 to-accent/20 blur-xl animate-pulse" aria-hidden />
+            <img
+              src="/logo.png"
+              alt="App Logo"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement
+                target.onerror = null
+                target.src = '/logo.jpg'
+              }}
+              className="relative h-16 md:h-20 w-auto object-contain drop-shadow-sm"
+            />
+          </div>
         </div>
-        <div>
+        <div className="space-y-1">
           <div className="text-2xl font-semibold tracking-tight">Edubloom</div>
-          <div className="text-sm text-muted-foreground mt-1">{t('loading')}</div>
+          <div className="text-sm text-muted-foreground">{label || t('loading')}</div>
+          {subtitle ? <div className="text-xs text-muted-foreground/80">{subtitle}</div> : null}
         </div>
       </div>
-      <Spinner size="lg" label={label ?? ''} />
+      <div className="w-56 h-2 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label={label || t('loading')} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-primary/60 via-secondary/60 to-accent/60 animate-[shimmer_1.2s_ease_infinite]" />
+      </div>
     </div>
   )
 }
 
 export default LoadingScreen
+
+/* Tailwind keyframes (via arbitrary value) fallback for shimmer */
+/* If you prefer, add to tailwind.config extend.keyframes for 'shimmer' */

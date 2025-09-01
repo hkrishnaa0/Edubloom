@@ -35,6 +35,20 @@ function fileNameFromPath(path: string): string {
   return parts[parts.length - 1] || 'media';
 }
 
+function getFixedLocalMediaDate(): string | null {
+  try {
+    const env = (import.meta as unknown as { env?: Record<string, string> }).env as Record<string, string> | undefined;
+    const raw = env?.VITE_LOCAL_MEDIA_FIXED_DATE || '';
+    if (!raw) return null;
+    // Expect YYYY-MM-DD
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    console.warn('[localGallery] Ignoring invalid VITE_LOCAL_MEDIA_FIXED_DATE:', raw);
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 // Load all media that live under a directory named exactly the provided date (YYYY-MM-DD)
 export async function getLocalGalleryByDate(dateISO: string): Promise<LocalGalleryItem[]> {
   if (!dateISO) return [];
@@ -72,10 +86,11 @@ export async function getLocalGalleryByDate(dateISO: string): Promise<LocalGalle
 export async function getAllLocalGallery(): Promise<LocalGalleryItem[]> {
   const items: LocalGalleryItem[] = [];
   const dateRegex = /\/localGallery\/(\d{4}-\d{2}-\d{2})\//;
+  const fixed = getFixedLocalMediaDate();
   let idx = 0;
   for (const [key, url] of Object.entries(allAssets)) {
     const match = key.match(dateRegex);
-    const dateStr = match?.[1] || new Date().toISOString().slice(0, 10);
+    const dateStr = fixed || match?.[1] || new Date().toISOString().slice(0, 10);
     const type = inferTypeFromExt(url);
     const title = dateStr; // Title should be the date
     const id = `local-${dateStr}-${idx++}`;

@@ -1,19 +1,21 @@
 import React from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Home, Users, Megaphone, User, Image } from 'lucide-react'
+import BloomieIcon from '@/components/BloomieMascot'
+import { startBloomieTour } from '@/lib/mascot'
 import { useAuth } from '@/contexts/AuthContext'
 import { routes, Role } from '@/routes'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { useMobile } from '@/hooks/use-mobile'
 
 type Item = {
-  key: 'dashboard' | 'students' | 'updates' | 'gallery'
+  key: 'dashboard' | 'students' | 'updates' | 'gallery' | 'assistant'
   label: string
   icon: React.ElementType
   to: string
 }
 
-export default function MobileNavBar() {
+export default function MobileNavBar({ onAssistantClick }: { onAssistantClick?: () => void }) {
   const { user } = useAuth()
   const { t } = useLanguage()
   const navigate = useNavigate()
@@ -40,6 +42,7 @@ export default function MobileNavBar() {
       icon: role === 'parent' ? User : Users,
       to: studentPath,
     },
+    { key: 'assistant', label: (t('assistant') as any) || 'Bloomie', icon: BloomieIcon as any, to: '#' },
     { key: 'updates', label: t('notices'), icon: Megaphone, to: noticesPath },
     { key: 'gallery', label: t('gallery'), icon: Image, to: routes[role].gallery },
   ]
@@ -60,23 +63,45 @@ export default function MobileNavBar() {
 
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border h-16">
-      <div className="grid grid-cols-4 h-full">
+      <div className="grid grid-cols-5 h-full">
         {items.map(({ key, label, icon: Icon, to }) => {
           const active = isActive({ key, label, icon: Icon, to })
           return (
             <button
               key={key}
-              onClick={() => navigate(to)}
-              className={`flex flex-col items-center justify-center h-full py-1 gap-1 text-xs ${
-                active ? 'text-primary' : 'text-muted-foreground'
+              onClick={() => {
+                if (key === 'assistant') { onAssistantClick?.(); return }
+                navigate(to)
+              }}
+              onContextMenu={(e) => { if (key === 'assistant') { e.preventDefault(); startBloomieTour((user?.role as any) || 'parent'); } }}
+              onDoubleClick={() => { if (key === 'assistant') startBloomieTour((user?.role as any) || 'parent') }}
+              className={`relative flex flex-col items-center justify-center h-full py-1 gap-1 text-xs rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                active ? 'text-primary ring-2 ring-primary/30 bg-accent/30' : 'text-muted-foreground'
               }`}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
               role="link"
               title={label}
+              data-tour-id={
+                key === 'assistant' ? 'assistant-trigger-mobile' :
+                key === 'updates' ? 'nav-notices' :
+                key === 'gallery' ? 'nav-gallery' :
+                key === 'students' ? (role === 'parent' ? 'nav-childActivities' : 'nav-students') :
+                key === 'dashboard' ? 'nav-dashboard' : undefined
+              }
             >
-              <Icon className={`h-5 w-5 ${active ? '' : ''}`} />
-              <span>{label}</span>
+              {key === 'assistant' ? (
+                <Icon size={24} />
+              ) : (
+                <Icon className="h-5 w-5" />
+              )}
+              <span className="leading-none">{label}</span>
+              {active && (
+                <span
+                  aria-hidden
+                  className="absolute top-0 h-1 w-6 rounded-b-full bg-current"
+                />
+              )}
             </button>
           )
         })}
@@ -85,3 +110,6 @@ export default function MobileNavBar() {
     </nav>
   )
 }
+
+// Adapter to use the BloomieMascot in the same slot as lucide icons
+// Adapter no longer needed; using BloomieIcon directly

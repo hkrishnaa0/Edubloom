@@ -1,12 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;700&display=swap');
 /* Edubloom Design System */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Utility class to apply Exo 2 */
-.font-exo2 {
-  font-family: 'Exo 2', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+/* Utility classes for fonts */
+.font-lexend {
+  font-family: 'Lexend', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
 /* Safe-area helpers: keep content below status bar on devices with notches */
@@ -22,12 +22,147 @@
   padding-top: max(env(safe-area-inset-top), 24px);
 }
 
-/* Apply Exo 2 to notice and gallery textual content by default */
+/* Apply Lexend to notice and gallery textual content by default */
 [data-component='notice-card'] h3,
 [data-component='notice-card'] p,
 [data-component='timeline-media'] .tm-title,
 [data-component='timeline-media'] .tm-caption {
-  font-family: 'Exo 2', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-family: 'Lexend', 'Noto Sans Tamil', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+/* Base typography and readability */
+@layer base {
+  :root { --font-scale: 1; }
+  html { font-size: calc(16px * var(--font-scale)); }
+  body {
+    font-family: 'Lexend', 'Noto Sans Tamil', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    line-height: 1.7;
+    letter-spacing: 0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Pastel Theme Overrides (appended to take precedence) */
+:root, .light {
+  /* Neutrals */
+  --background: 210 40% 98%;
+  --foreground: 240 30% 15%;
+  /* Surfaces */
+  --card: 0 0% 100%;
+  --card-foreground: 240 30% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 30% 15%;
+  /* Brand */
+  --primary: 188 45% 34%;
+  --primary-foreground: 0 0% 100%;
+  --primary-hover: 188 45% 30%;
+  --secondary: 262 35% 45%;
+  --secondary-foreground: 0 0% 100%;
+  /* Semantic */
+  --muted: 210 22% 93%;
+  --muted-foreground: 240 10% 40%;
+  --accent: 24 95% 85%;
+  --accent-foreground: 240 30% 15%;
+  --destructive: 354 65% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 140 45% 30%;
+  --success-foreground: 0 0% 100%;
+  --warning: 35 90% 45%;
+  --warning-foreground: 0 0% 100%;
+  --info: 205 90% 42%;
+  --info-foreground: 0 0% 100%;
+  /* Controls */
+  --border: 210 20% 80%;
+  --input: 210 20% 92%;
+  --ring: 188 45% 34%;
+  /* Sidebar */
+  --sidebar-background: 210 35% 97%;
+  --sidebar-foreground: 240 30% 20%;
+  --sidebar-border: 210 20% 85%;
+  --sidebar-accent: 24 95% 90%;
+  --sidebar-accent-foreground: 240 30% 20%;
+  --sidebar-primary: 188 45% 34%;
+  --sidebar-primary-foreground: 0 0% 100%;
+}
+
+.dark {
+  --background: 240 20% 12%;
+  --foreground: 210 30% 96%;
+  --card: 240 20% 16%;
+  --card-foreground: 210 30% 96%;
+  --popover: 240 20% 16%;
+  --popover-foreground: 210 30% 96%;
+  --primary: 188 60% 58%;
+  --primary-foreground: 240 20% 12%;
+  --secondary: 262 50% 70%;
+  --secondary-foreground: 240 20% 12%;
+  --muted: 240 15% 20%;
+  --muted-foreground: 210 15% 80%;
+  --accent: 24 90% 70%;
+  --accent-foreground: 240 20% 12%;
+  --destructive: 354 70% 60%;
+  --destructive-foreground: 240 20% 12%;
+  --success: 140 55% 45%;
+  --success-foreground: 240 20% 12%;
+  --warning: 35 95% 55%;
+  --warning-foreground: 240 20% 12%;
+  --info: 205 90% 55%;
+  --info-foreground: 240 20% 12%;
+  --border: 240 20% 26%;
+  --input: 240 20% 24%;
+  --ring: 188 60% 58%;
+  --sidebar-background: 240 20% 13%;
+  --sidebar-foreground: 210 20% 92%;
+  --sidebar-border: 240 20% 24%;
+  --sidebar-accent: 24 85% 35%;
+  --sidebar-accent-foreground: 0 0% 0%;
+  --sidebar-primary: 188 60% 58%;
+  --sidebar-primary-foreground: 240 20% 12%;
+}
+
+/* Accessible theme: moderate brightness with enhanced contrast */
+.accessible {
+  --font-scale: 1.1;
+  --background: 210 25% 96%;
+  --foreground: 240 35% 15%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 35% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 35% 15%;
+  --primary: 188 50% 30%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 262 40% 40%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 210 18% 90%;
+  --muted-foreground: 240 15% 30%;
+  --accent: 24 95% 80%;
+  --accent-foreground: 240 35% 15%;
+  --destructive: 354 70% 42%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 140 55% 28%;
+  --success-foreground: 0 0% 100%;
+  --warning: 35 95% 40%;
+  --warning-foreground: 0 0% 100%;
+  --info: 205 95% 38%;
+  --info-foreground: 0 0% 100%;
+  --border: 210 22% 72%;
+  --input: 210 25% 90%;
+  --ring: 188 55% 32%;
+  --sidebar-background: 210 28% 95%;
+  --sidebar-foreground: 240 35% 18%;
+  --sidebar-border: 210 22% 75%;
+  --sidebar-accent: 24 95% 88%;
+  --sidebar-accent-foreground: 240 35% 18%;
+  --sidebar-primary: 188 50% 30%;
+  --sidebar-primary-foreground: 0 0% 100%;
+}
+
+/* Optional High-Contrast helper class (independent of theme) */
+.high-contrast {
+  --muted-foreground: 240 20% 25%;
+  --border: 210 25% 60%;
+  --ring: 210 100% 30%;
 }
 
 /* Custom CSS Variables */
@@ -201,7 +336,7 @@
 body {
   color: hsl(var(--foreground));
   background: hsl(var(--background));
-  font-family: 'Exo 2', sans-serif;
+  font-family: 'Lexend', 'Noto Sans Tamil', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
 html[lang='ta'] body {
@@ -501,6 +636,12 @@ button,
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Shimmer keyframes for loading bars */
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
 }
 
 /* Mobile-specific improvements */

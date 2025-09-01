@@ -29,6 +29,9 @@ import { toast } from '@/hooks/use-toast';
 import { routes, RouteMap, Role } from '@/routes';
 import { useMediaQuery } from '@/hooks/use-mobile';
 import MobileNavBar from '@/components/MobileNavBar';
+import AssistantChat from '@/components/AssistantChat';
+import BloomieIcon from '@/components/BloomieMascot';
+import { startBloomieTour, getStepsForRole } from '@/lib/mascot';
 
 interface NavItem {
   label: string;
@@ -134,6 +137,7 @@ export const DashboardLayout = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [online, setOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -146,6 +150,18 @@ export const DashboardLayout = () => {
     };
   }, []);
 
+  // On route changes, inform user if offline
+  useEffect(() => {
+    if (online === false) {
+      toast({
+        title: t('No internet connection'),
+        description: t('Some actions may fail.'),
+        variant: 'destructive',
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname])
+
   // Ensure navigation is consistent after role changes (e.g., dev role switcher)
   useEffect(() => {
     if (!user) return;
@@ -157,6 +173,25 @@ export const DashboardLayout = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.role]);
+
+  // First-time auto-start tour with per-role steps
+  useEffect(() => {
+    if (!user?.uid) return;
+    try {
+      const uid = user.uid;
+      const completed = localStorage.getItem(`edubloom_tour_completed_${uid}`) || localStorage.getItem('edubloom_tour_completed');
+      const dismissed = localStorage.getItem(`edubloom_tour_dismissed_${uid}`) || localStorage.getItem('edubloom_tour_dismissed');
+      const autostarted = localStorage.getItem(`edubloom_tour_autostarted_${uid}`);
+      if (!completed && !dismissed && !autostarted) {
+        localStorage.setItem(`edubloom_tour_autostarted_${uid}`, '1');
+        setTimeout(() => {
+          try {
+            startBloomieTour(getStepsForRole(user.role as Role));
+          } catch {}
+        }, 1000);
+      }
+    } catch {}
+  }, [user?.uid, user?.role]);
 
   const handleLogout = () => {
     logout();
@@ -218,7 +253,7 @@ export const DashboardLayout = () => {
         <div className="fixed top-2 left-1/2 -translate-x-1/2 z-50">
           <div className="flex items-center gap-2 bg-amber-100 text-amber-900 border border-amber-200 rounded-md px-3 py-2 shadow-sm">
             <WifiOff className="h-4 w-4" />
-            <span className="text-sm font-medium">{t('noInternet') || 'No internet connection. Some actions may fail.'}</span>
+            <span className="text-sm font-medium">No internet connection. Some actions may fail.</span>
           </div>
         </div>
       )}
@@ -285,6 +320,7 @@ export const DashboardLayout = () => {
                     aria-label={t(item.label)}
                     aria-current={isActive ? 'page' : undefined}
                     title={t(item.label)}
+                    data-tour-id={`nav-${item.label}`}
                   >
                     <Icon className="h-5 w-5 flex-shrink-0 mt-0.5" />
                     {!isSidebarCollapsed && (
@@ -333,6 +369,7 @@ export const DashboardLayout = () => {
                     aria-label={t(item.label)}
                     aria-current={isActive ? 'page' : undefined}
                     title={t(item.label)}
+                    data-tour-id={`nav-${item.label}`}
                   >
                     <Icon className="h-5 w-5" />
                   </Button>
@@ -357,6 +394,7 @@ export const DashboardLayout = () => {
                 aria-label={t('toggleMobileMenu')}
                 aria-expanded={isMobileMenuOpen}
                 aria-controls="mobile-menu"
+                data-tour-id="hamburger"
               >
                 {isMobileMenuOpen ? (
                   <X />
@@ -387,12 +425,51 @@ export const DashboardLayout = () => {
 
             {/* Right Section */}
             <div className="ml-auto flex items-center gap-3">
+              {/* Accessibility settings merged into Settings page */}
+              {/* Desktop Assistant button */}
+              {!isMobile && (
+                <Button
+                  variant="ghost"
+                  className="flex items-center gap-2 h-9"
+                  onClick={() => setAssistantOpen(true)}
+                  onContextMenu={(e) => { e.preventDefault(); startBloomieTour(getStepsForRole(user?.role as Role)); }}
+                  aria-label={t('assistant') || 'Bloomie'}
+                  title={t('assistant') || 'Bloomie'}
+                  data-tour-id="assistant-trigger"
+                >
+                  <BloomieIcon size={24} animated />
+                  <span className="hidden sm:inline">{t('assistant') || 'Bloomie'}</span>
+                </Button>
+              )}
+              {/* Take a tour icon (desktop) */}
+              {!isMobile && (
+                <IconButton
+                  onClick={() => startBloomieTour(getStepsForRole(user?.role as Role))}
+                  aria-label={t('takeATour') || 'Take a Tour'}
+                  title={t('takeATour') || 'Take a Tour'}
+                  data-tour-id="cta-tour"
+                >
+                  <BookOpen className="h-5 w-5" />
+                </IconButton>
+              )}
+              {/* Take a tour icon (mobile header) */}
+              {isMobile && (
+                <IconButton
+                  onClick={() => startBloomieTour(getStepsForRole(user?.role as Role))}
+                  aria-label={t('takeATour') || 'Take a Tour'}
+                  title={t('takeATour') || 'Take a Tour'}
+                  data-tour-id="cta-tour-mobile"
+                >
+                  <BookOpen className="h-5 w-5" />
+                </IconButton>
+              )}
               <Button
                 variant="ghost"
                 className="flex items-center gap-2 h-9"
                 onClick={() => handleNavigation(routes[user?.role as Role].settings, 'settings')}
                 aria-label={t('settings')}
                 title={t('settings')}
+                data-tour-id="nav-settings"
               >
                 <Avatar className="h-7 w-7">
                   <AvatarFallback className={getRoleColor(user?.role || '')}>
@@ -448,6 +525,7 @@ export const DashboardLayout = () => {
                         aria-label={t(item.label)}
                         aria-current={isActive ? 'page' : undefined}
                         title={t(item.label)}
+                        data-tour-id={`nav-${item.label}`}
                       >
                         <Icon className="h-5 w-5" />
                         <div className="flex-1 text-left">
@@ -494,9 +572,52 @@ export const DashboardLayout = () => {
             <Outlet />
           </div>
         </main>
-        {/* Mobile Bottom Nav */}
-        <MobileNavBar />
+        {/* Assistant panel */}
+        {user && (
+          <AssistantChat
+            open={assistantOpen}
+            onOpenChange={setAssistantOpen}
+            renderTrigger={undefined}
+          />
+        )}
+        {/* Mobile Bottom Nav with Assistant icon */}
+        <MobileNavBar onAssistantClick={() => setAssistantOpen(true)} />
       </div>
     </div>
   );
 };
+
+function FirstTimeHint({ role }: { role: Role }) {
+  const { user } = useAuth()
+  const [show, setShow] = React.useState(false)
+  React.useEffect(() => {
+    try {
+      const uid = user?.uid || ''
+      const completed = localStorage.getItem(`edubloom_tour_completed_${uid}`) || localStorage.getItem('edubloom_tour_completed');
+      const dismissed = localStorage.getItem(`edubloom_tour_dismissed_${uid}`) || localStorage.getItem('edubloom_tour_dismissed');
+      if (!completed && !dismissed) setShow(true)
+    } catch { setShow(false) }
+  }, [user?.uid])
+  if (!show) return null
+  return (
+    <div className="fixed bottom-20 right-4 z-40">
+      <div className="flex items-center gap-2 bg-popover text-popover-foreground border border-border rounded-md shadow-lg px-3 py-2">
+        <button
+          onClick={() => { try { localStorage.setItem('edubloom_tour_dismissed', '1') } catch {}; setShow(false) }}
+          className="text-xs text-muted-foreground hover:text-foreground"
+          aria-label="Dismiss"
+          title="Dismiss"
+        >
+          ×
+        </button>
+        <span className="text-sm">New here?</span>
+        <button
+          onClick={() => { try { localStorage.setItem('edubloom_tour_seen', '1') } catch {}; setShow(false); startBloomieTour(getStepsForRole(role)) }}
+          className="text-xs px-2 py-1 rounded-md bg-primary text-primary-foreground hover:opacity-90"
+        >
+          Take a Tour
+        </button>
+      </div>
+    </div>
+  )
+}

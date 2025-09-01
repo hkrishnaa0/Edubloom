@@ -160,6 +160,7 @@ service cloud.firestore {
       allow read: if isSignedIn() && (
         hasRole('abs-admin') ||
         (hasRole('teacher') && sameInstitution(resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(resource.data.institutionId)) ||
         (hasRole('parent') && isParentOf(resource.data.studentId))
       );
       allow create: if isSignedIn() && ('institutionId' in request.resource.data) && (
@@ -199,14 +200,15 @@ service cloud.firestore {
         resource.data.isGlobal == true ||
         (resource.data.institutionId != null && sameInstitution(resource.data.institutionId))
       );
-      allow create: if isSignedIn() && (
+      allow create: if isSignedIn() && ('institutionId' in request.resource.data) && (
         hasRole('abs-admin') ||
-        (request.resource.data.institutionId != null && sameInstitution(request.resource.data.institutionId))
+        (hasRole('teacher') && sameInstitution(request.resource.data.institutionId)) ||
+        (hasRole('institute') && sameInstitution(request.resource.data.institutionId))
       );
-      allow update, delete: if isSignedIn() && (
-        hasRole('abs-admin') ||
-        (resource.data.institutionId != null && sameInstitution(resource.data.institutionId))
-      );
+      allow update, delete: if isSignedIn() && ('institutionId' in resource.data) && ('institutionId' in request.resource.data) &&
+        sameInstitution(resource.data.institutionId) && sameInstitution(request.resource.data.institutionId) && (
+          hasRole('abs-admin') || hasRole('teacher') || hasRole('institute')
+        );
     }
 
     // Parent Feedback collection
@@ -246,6 +248,11 @@ service cloud.firestore {
     match /institutions/{id}/{coll}/{doc} {
       allow read: if hasRole('abs-admin') || (hasRole('institute') && sameInstitution(id));
       allow write: if hasRole('abs-admin') || (hasRole('institute') && sameInstitution(id));
+    }
+
+    // Explicitly deny access to any other documents
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

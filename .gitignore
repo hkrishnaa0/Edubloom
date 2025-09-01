@@ -31,3 +31,7 @@ ios/
 .env.development.local
 .env.test.local
 .env.production.local
+
+# Bun lockfiles
+bun.lockb
+bun.lock

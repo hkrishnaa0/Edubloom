@@ -1,45 +1,47 @@
-import React, { useEffect, useRef } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, Suspense, lazy } from 'react';
+import LoadingScreen from '@/components/LoadingScreen';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar } from '@capacitor/status-bar';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import AuthPortal from '@/components/AuthPortal';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
-import { Gallery } from '@/pages/Gallery';
-import { Notices } from '@/pages/Notices';
-import NotFound from './pages/NotFound';
+const Gallery = lazy(() => import('@/pages/Gallery').then(m => ({ default: m.Gallery })));
+const Notices = lazy(() => import('@/pages/Notices').then(m => ({ default: m.Notices })));
+const NotFound = lazy(() => import('./pages/NotFound'));
 import { routes } from '@/routes';
 import SplashScreen from '@/components/SplashScreen';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { AdminDashboard } from '@/pages/admin/AdminDashboard';
-import { Students as AdminStudents } from '@/pages/admin/Students';
-import { LessonPlans as AdminLessonPlans } from '@/pages/admin/LessonPlans';
-import { Events as AdminEvents } from '@/pages/admin/Events';
-import InstitutionsList from '@/pages/admin/Institutions/List';
-import InstitutionsCreate from '@/pages/admin/Institutions/Create';
-import InstitutionsEdit from '@/pages/admin/Institutions/Edit';
+const AdminDashboard = lazy(() => import('@/pages/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
+const AdminStudents = lazy(() => import('@/pages/admin/Students').then(m => ({ default: m.Students })));
+const AdminLessonPlans = lazy(() => import('@/pages/admin/LessonPlans').then(m => ({ default: m.LessonPlans })));
+const AdminEvents = lazy(() => import('@/pages/admin/Events').then(m => ({ default: m.Events })));
+const InstitutionsList = lazy(() => import('@/pages/admin/Institutions/List'));
+const InstitutionsCreate = lazy(() => import('@/pages/admin/Institutions/Create'));
+const InstitutionsEdit = lazy(() => import('@/pages/admin/Institutions/Edit'));
 // Teacher pages removed as role no longer exists
-import { Dashboard as ParentDashboard } from '@/pages/parent/Dashboard';
-import { Events as ParentEvents } from '@/pages/parent/Events';
-import FeedbackPage from '@/pages/Feedback';
-import FeedbackManagement from '@/pages/FeedbackManagement';
+const ParentDashboard = lazy(() => import('@/pages/parent/Dashboard').then(m => ({ default: m.Dashboard })));
+const ParentEvents = lazy(() => import('@/pages/parent/Events').then(m => ({ default: m.Events })));
+const FeedbackPage = lazy(() => import('@/pages/Feedback'));
+const FeedbackManagement = lazy(() => import('@/pages/FeedbackManagement'));
 // JoinInstitution removed for teacher role
-import { Dashboard as InstituteDashboard } from '@/pages/institute/Dashboard';
-import InstituteSettings from '@/pages/institute/Settings';
-import { Events as SharedEvents } from '@/pages/shared/Events';
-import { Students as SharedStudents } from '@/pages/shared/Students';
-import { LessonPlans as SharedLessonPlans } from '@/pages/shared/LessonPlans';
-import PendingApproval from '@/pages/PendingApproval';
+const InstituteDashboard = lazy(() => import('@/pages/institute/Dashboard').then(m => ({ default: m.Dashboard })));
+const InstituteSettings = lazy(() => import('@/pages/institute/Settings'));
+const SharedEvents = lazy(() => import('@/pages/shared/Events').then(m => ({ default: m.Events })));
+const SharedStudents = lazy(() => import('@/pages/shared/Students').then(m => ({ default: m.Students })));
+const SharedLessonPlans = lazy(() => import('@/pages/shared/LessonPlans').then(m => ({ default: m.LessonPlans })));
+const PendingApproval = lazy(() => import('@/pages/PendingApproval'));
 import DevRoleSwitcher from '@/components/DevRoleSwitcher';
-import Settings from '@/pages/Settings';
-import AboutCredits from '@/pages/AboutCredits';
-import About from '@/pages/About';
-import ActivitiesPlanner from '@/pages/shared/ActivitiesPlanner';
-import ChildActivities from '@/pages/parent/ChildActivities';
+const Settings = lazy(() => import('@/pages/Settings'));
+const AboutCredits = lazy(() => import('@/pages/AboutCredits'));
+const About = lazy(() => import('@/pages/About'));
+const ActivitiesPlanner = lazy(() => import('@/pages/shared/ActivitiesPlanner'));
+const ChildActivities = lazy(() => import('@/pages/parent/ChildActivities'));
 import { subscribeToUserNotifications, type NotificationDoc } from '@/lib/firestoreService';
 import { tryLocalNotify } from '@/utils/capNotifications';
+const LaunchCeremony = lazy(() => import('@/pages/LaunchCeremony'));
 
 const ProfilePlaceholder = () => (
   <div className="space-y-6">
@@ -76,6 +78,8 @@ const AppRoutes = () => {
   const { t } = useLanguage();
   const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
   const navigate = useNavigate();
+  const location = useLocation();
+  const isLaunchRoute = location.pathname === '/launch';
   const [showSplash, setShowSplash] = React.useState(true);
   const [minSplashTimeElapsed, setMinSplashTimeElapsed] = React.useState(false);
   const lastSeenNotif = useRef<string | null>(null);
@@ -168,20 +172,23 @@ const AppRoutes = () => {
     };
   }, [navigate]);
 
-  if (showSplash) return <SplashScreen />;
-  if (!user && !BYPASS_AUTH) {
+  if (!isLaunchRoute && showSplash) return <SplashScreen />;
+  if (!isLaunchRoute && !user && !BYPASS_AUTH) {
     return <AuthPortal />;
   }
 
   // Teacher role removed
 
-  if (user.role === 'institute' && user.status === 'pending') {
+  if (user?.role === 'institute' && user?.status === 'pending') {
     return <PendingApproval />;
   }
 
   return (
+    <Suspense fallback={<LoadingScreen label={t('loading') || 'Loading...'} /> }>
     <Routes>
-      <Route path="/" element={<Navigate to={routes[user.role].dashboard} replace />} />
+      {/* Manual launch ceremony route (not linked in UI) */}
+      <Route path="/launch" element={<LaunchCeremony />} />
+      <Route path="/" element={<HomeRedirect />} />
 
       <Route
         path="/admin/*"
@@ -256,6 +263,7 @@ const AppRoutes = () => {
 
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   );
 };
 
@@ -269,3 +277,13 @@ function App() {
 }
 
 export default App;
+
+function HomeRedirect() {
+  const { user } = useAuth();
+  // If user exists, go to their dashboard; otherwise default to about page
+  if (user?.role && routes[user.role]?.dashboard) {
+    return <Navigate to={routes[user.role].dashboard} replace />
+  }
+  return <Navigate to="/about" replace />
+}
+

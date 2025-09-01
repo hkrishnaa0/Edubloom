@@ -12,6 +12,17 @@ const config: CapacitorConfig = {
       // backgroundColor: '#ffffff',
     },
   },
+  android: {
+    // Request runtime microphone permission on Android
+    permissions: ['android.permission.RECORD_AUDIO'],
+  },
+  ios: {
+    // Microphone usage description displayed on first access
+    info: {
+      NSMicrophoneUsageDescription: 'Allow Edubloom to access the microphone to record audio.',
+      NSSpeechRecognitionUsageDescription: 'Allow Edubloom to recognize your speech for voice commands.',
+    },
+  },
 };
 
 export default config;

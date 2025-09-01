@@ -22,13 +22,18 @@ service firebase.storage {
     // Legacy gallery media paths
     match /gallery/{fileName} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn();
+      allow write: if hasRole('abs-admin');
     }
 
     // User profile images
     match /profile-images/{userId}/{fileName} {
       allow read: if isSignedIn();
       allow write: if isSignedIn() && (hasRole('abs-admin') || request.auth.uid == userId);
+    }
+
+    // Deny all other access by default
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }
