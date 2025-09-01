@@ -37,7 +37,7 @@ export default {
                 },
                 extend: {
                         fontFamily: {
-                                sans: ['"Exo 2"', 'system-ui', 'sans-serif'],
+                                sans: ['"Lexend"', '"Noto Sans Tamil"', 'system-ui', 'sans-serif'],
                         },
                         spacing: {
                                 xs: '0.25rem',
@@ -47,6 +47,12 @@ export default {
                                 xl: '2rem',
                         },
                         fontSize: {
+                                // Slightly larger base scale for readability
+                                sm: ['0.9375rem', { lineHeight: '1.65' }],
+                                base: ['1.0625rem', { lineHeight: '1.7' }],
+                                lg: ['1.25rem', { lineHeight: '1.6' }],
+                                xl: ['1.5rem', { lineHeight: '1.45' }],
+                                '2xl': ['1.75rem', { lineHeight: '1.35' }],
                                 display: ['var(--font-display)', { lineHeight: '1.25', fontWeight: '700' }],
                                 h1: ['var(--font-h1)', { lineHeight: '1.25', fontWeight: '700' }],
                                 h2: ['var(--font-h2)', { lineHeight: '1.35', fontWeight: '600' }],

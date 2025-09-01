@@ -7,6 +7,8 @@ export interface Student {
   firstName: string;
   lastName: string;
   email: string;
+  /** Optional academic grade or class label */
+  grade?: string;
   category: string;
   section: string;
   studentId: string;
@@ -150,10 +152,16 @@ export interface Institution {
   teachers: string[];
   status?: 'active' | 'pending';
   categories?: StudentCategory[];
+  /** Optional contact information block (admin UI) */
+  contactInfo?: { phone?: string; email?: string };
+  /** Optional settings applied at the institution level */
+  settings?: { theme?: 'light' | 'dark' | 'system'; language?: string };
 }
 
 export interface StudentCategory {
   id: string;
+  /** Optional alias used by some legacy views */
+  name?: string;
   displayName: string;
   order: number;
   isActive: boolean;

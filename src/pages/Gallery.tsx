@@ -589,7 +589,7 @@ export const Gallery: React.FC = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 md:gap-4">
           <div className="flex-1">
-            <h1 className="text-2xl font-bold font-exo2">{t('mediaLibrary')}</h1>
+            <h1 className="text-2xl font-bold font-lexend">{t('mediaLibrary')}</h1>
             <p className="text-muted-foreground">
               {filteredItems.length} {t('items')}
             </p>

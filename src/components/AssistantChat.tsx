@@ -1,4 +1,4 @@
-import React from 'react'
+﻿import React from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { toast } from '@/hooks/use-toast'
 import { Mic, MicOff, Send, Loader2, ChevronLeft, ChevronRight, SquarePen, Volume2, VolumeX } from 'lucide-react'
@@ -22,15 +22,16 @@ import type { GalleryItem } from '@/types/gallery'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { requestMicrophonePermission, startRecording as nativeStartRecording, stopRecording as nativeStopRecording } from '@/lib/capacitorMicrophone'
+// Ensure the SpeechRecognition web implementation registers itself on web builds
+import '@capacitor-community/speech-recognition'
 import { transcribeGoogleAudio } from '@/lib/googleStt'
 
-// Resolve native speech plugin when running on device (no hard import needed)
+// Resolve Capacitor SpeechRecognition plugin on all platforms (web/native)
 let NativeSpeech: any | null = null
 function getNativeSpeechPluginSync() {
-  if (!Capacitor.isNativePlatform()) return null
   if (NativeSpeech) return NativeSpeech
   try {
-    // Creates a proxy that talks to native if available
+    // Create a proxy that talks to native or web implementation (registered via side-effect import above)
     NativeSpeech = registerPlugin<any>('SpeechRecognition')
     return NativeSpeech
   } catch {
@@ -56,8 +57,9 @@ function useAssistantData() {
   const send = async (text: string, tts = false) => {
     if (!text.trim()) return
     // Append user message first and persist
-    setMessages((m) => {
-      const next = [...m, { id: `${Date.now()}-u`, role: 'user', text }]
+    setMessages((m: ChatMsg[]) => {
+      const item: ChatMsg = { id: `${Date.now()}-u`, role: 'user', text }
+      const next: ChatMsg[] = [...m, item]
       saveUiMessages(user?.uid, next as any)
       return next
     })
@@ -121,11 +123,16 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
   const navigate = useNavigate()
   const [text, setText] = React.useState('')
   const [listening, setListening] = React.useState(false)
-  const [voiceMode, setVoiceMode] = React.useState(false)
+  // Enable voice output by default on native mobile
+  const [voiceMode, setVoiceMode] = React.useState(() => Capacitor.isNativePlatform())
   const voiceModeRef = React.useRef(voiceMode)
   React.useEffect(() => { voiceModeRef.current = voiceMode }, [voiceMode])
   const [speaking, setSpeaking] = React.useState(false)
   const isNative = React.useMemo(() => Capacitor.isNativePlatform(), [])
+  const voiceAutoSend = React.useMemo(() => {
+    const v = (import.meta as any)?.env?.VITE_ASSISTANT_VOICE_AUTO_SEND
+    return String(v ?? 'true').toLowerCase() === 'true'
+  }, [])
   const voiceOutputOnly = React.useMemo(() => {
     const v = (import.meta as any)?.env?.VITE_VOICE_OUTPUT_ONLY
     return String(v ?? 'true').toLowerCase() === 'true'
@@ -139,10 +146,26 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
   const nativeNoSpeechTimerRef = React.useRef<number | null>(null)
   const nativeLoopRef = React.useRef<boolean>(false)
   const nativeTimerRef = React.useRef<number | null>(null)
+  // STT guard: disable recognition during TTS and for a short cooldown after
+  const sttGuardUntilRef = React.useRef<number>(0)
+  const sttDisabledRef = React.useRef<boolean>(false)
+  const shouldIgnoreSTT = React.useCallback(() => sttDisabledRef.current || Date.now() < (sttGuardUntilRef.current || 0), [])
   // Web speech finalize on silence
   const webFinalizeTimerRef = React.useRef<number | null>(null)
   const webLastPartialAtRef = React.useRef<number>(0)
   const webLastTextRef = React.useRef<string>('')
+  // Centralized TTS wrapper
+  const ttsSpeak = React.useCallback(async (text: string) => {
+    sttDisabledRef.current = true
+    setSpeaking(true)
+    try {
+      await speakAsync(text)
+    } finally {
+      setSpeaking(false)
+      sttGuardUntilRef.current = Date.now() + 1500
+      sttDisabledRef.current = false
+    }
+  }, [])
   const listRef = React.useRef<HTMLDivElement | null>(null)
   const [lightbox, setLightbox] = React.useState<{ open: boolean; media: { url: string; type: 'photo' | 'video' }[]; index: number }>({
     open: false,
@@ -220,10 +243,8 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
     if (voiceMode && res?.text) {
       try {
         if (!voiceOutputOnly && listening) { try { recRef.current?.stop?.() } catch {}; setListening(false) }
-        setSpeaking(true)
-        await speakAsync(res.text)
+        await ttsSpeak(res.text)
       } finally {
-        setSpeaking(false)
         if (!voiceOutputOnly && voiceModeRef.current) startStopListening()
       }
     }
@@ -240,6 +261,7 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
     // continuous helps desktop; some browsers ignore it
     try { (rec as any).continuous = continuous } catch {}
     rec.onresult = (ev: any) => {
+      if (shouldIgnoreSTT()) return
       let interim = ''
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const res = ev.results[i]
@@ -249,18 +271,14 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
             if (!speaking && voiceModeRef.current) {
               if (webFinalizeTimerRef.current) { clearTimeout(webFinalizeTimerRef.current); webFinalizeTimerRef.current = null }
               if (voiceAutoSend) {
-                setText('')
+                setText(finalText)
+                try { recRef.current?.stop?.() } catch {}
+                setListening(false)
+                sttGuardUntilRef.current = Date.now() + 1500
                 const p = send(finalText, true)
                 p.then(async (res) => {
                   if (res?.text) {
-                    try {
-                      if (listening) { try { recRef.current?.stop?.() } catch {}; setListening(false) }
-                      setSpeaking(true)
-                      await speakAsync(res.text)
-                    } finally {
-                      setSpeaking(false)
-                      if (voiceModeRef.current) startStopListening()
-                    }
+                    await ttsSpeak(res.text)
                   }
                 }).catch(() => {})
               } else {
@@ -277,6 +295,7 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
       }
       // Show interim text in the input
       if (interim) {
+        if (shouldIgnoreSTT()) return
         setText(interim)
         webLastTextRef.current = interim
         webLastPartialAtRef.current = Date.now()
@@ -289,12 +308,13 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
           if (!finalText) return
           if (!speaking && voiceModeRef.current) {
             if (voiceAutoSend) {
-              setText('')
+              setText(finalText)
               try { recRef.current?.stop?.() } catch {}
               setListening(false)
+              sttGuardUntilRef.current = Date.now() + 1500
               send(finalText, true).then(async (res) => {
                 if (res?.text) {
-                  try { setSpeaking(true); await speakAsync(res.text) } finally { setSpeaking(false) }
+                  await ttsSpeak(res.text)
                 }
               }).catch(() => {})
             } else {
@@ -309,14 +329,14 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
     rec.onend = () => {
       if (voiceModeRef.current) {
         // restart for continuous one-to-one experience
-        if (!speaking && continuous) { try { rec.start() } catch { setListening(false) } }
+        if (!shouldIgnoreSTT() && continuous) { try { rec.start() } catch { setListening(false) } }
       } else {
         setListening(false)
       }
     }
     rec.onerror = () => {
       if (voiceModeRef.current) {
-        if (!speaking && continuous) { try { rec.start() } catch { setListening(false) } }
+        if (!shouldIgnoreSTT() && continuous) { try { rec.start() } catch { setListening(false) } }
       } else {
         setListening(false)
       }
@@ -369,11 +389,78 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
 
   const startStopListening = async () => {
     try {
-      if (speaking) return
-      // Disable when in TTS-only mode or on native mobile
+      if (speaking || sttDisabledRef.current) return
+      // Disable mic input when in TTS-output-only mode
       if (voiceOutputOnly) { return }
-      if (isNative) { return }
-      // Native + Google STT: record small chunks and send to proxy in a loop
+      
+      // Plugin-first (web/native)
+      const Plugin = getNativeSpeechPluginSync()
+      if (Plugin) {
+        const ok = await ensureNativeReady(Plugin)
+        if (ok) {
+          if (!listening) {
+            // Clear old subs
+            nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
+            nativeSubsRef.current = []
+            const subPartial = await addAnyListener(Plugin, ['partialResults'], (data: any) => {
+              const arr = (data?.matches || data?.value || []) as any[]
+              const txt = (arr?.[0] || '').toString()
+              if (txt) {
+                if (shouldIgnoreSTT()) return
+                setText(txt)
+                nativeLastTextRef.current = txt
+                nativeLastPartialAtRef.current = Date.now()
+                if (nativeFinalizeTimerRef.current) { clearTimeout(nativeFinalizeTimerRef.current); nativeFinalizeTimerRef.current = null }
+                nativeFinalizeTimerRef.current = window.setTimeout(async () => {
+                  const gap = Date.now() - nativeLastPartialAtRef.current
+                  if (gap < 1100) return
+                  const finalText = (nativeLastTextRef.current || '').trim()
+                  if (!finalText) return
+                  if (!speaking && voiceModeRef.current) {
+                    if (voiceAutoSend) {
+                      setText(finalText)
+                      // Stop listening before TTS to avoid feedback/echo
+                      try { await Plugin.stop() } catch {}
+                      setListening(false)
+                      sttGuardUntilRef.current = Date.now() + 1500
+                      const p = send(finalText, true)
+                      p.then(async (res) => {
+                        if (res?.text) {
+                          await ttsSpeak(res.text)
+                        }
+                      }).catch(() => {})
+                    } else {
+                      setText(finalText)
+                      try { await Plugin.stop() } catch {}
+                      setListening(false)
+                    }
+                  }
+                }, 1200) as unknown as number
+              }
+            })
+            const subState = await addAnyListener(Plugin, ['listeningState'], (data: any) => {
+              const status = data?.status
+              if (status === 'stopped' && !voiceModeRef.current) setListening(false)
+            })
+            nativeSubsRef.current.push(subPartial, subState)
+            try {
+              await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1, popup: false })
+            } catch {}
+            recRef.current = { stop: async () => { try { await Plugin.stop() } catch {} } }
+            setListening(true)
+          } else {
+            try { await Plugin.stop() } catch {}
+            nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
+            nativeSubsRef.current = []
+            if (nativeFinalizeTimerRef.current) { clearTimeout(nativeFinalizeTimerRef.current); nativeFinalizeTimerRef.current = null }
+            if (nativeNoSpeechTimerRef.current) { clearTimeout(nativeNoSpeechTimerRef.current); nativeNoSpeechTimerRef.current = null }
+            setListening(false)
+          }
+          return
+        }
+      }
+
+      // Native fallback: short audio chunks + Google STT proxy if configured
       if (isNative && googleSttEnabled) {
         if (!listening) {
           setListening(true)
@@ -388,6 +475,7 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
           }
           const runLoop = async () => {
             if (!nativeLoopRef.current || !voiceModeRef.current) { setListening(false); return }
+            if (shouldIgnoreSTT()) { setListening(false); nativeLoopRef.current = false; return }
             try { requestMicrophonePermission() } catch {}
             try {
               await nativeStartRecording()
@@ -409,17 +497,16 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
             }
             const langCode = language === 'ta' ? 'ta-IN' : 'en-US'
             const text = await transcribeGoogleAudio(blob, langCode)
-            if (text && text.trim() && !speaking && voiceModeRef.current) {
+            if (text && text.trim() && !speaking && voiceModeRef.current && !shouldIgnoreSTT()) {
               if (voiceAutoSend) {
+                // Stop listening before TTS
+                nativeLoopRef.current = false
+                setListening(false)
+                sttGuardUntilRef.current = Date.now() + 1500
                 const p = send(text.trim(), true)
                 await p.then(async (res) => {
                   if (res?.text) {
-                    try {
-                      setSpeaking(true)
-                      await speakAsync(res.text)
-                    } finally {
-                      setSpeaking(false)
-                    }
+                    await ttsSpeak(res.text)
                   }
                 }).catch(() => {})
               } else {
@@ -458,80 +545,9 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
         return
       }
 
-      // Fallback to native plugin only if available
-      const Plugin = getNativeSpeechPluginSync()
-      if (!Plugin) {
-        try { toast?.({ title: 'Voice unavailable', description: 'No speech engine found on this device.' }) } catch {}
-        return
-      }
-      const ok = await ensureNativeReady(Plugin)
-      if (!ok) {
-        try { toast?.({ title: 'Microphone blocked', description: 'Please allow microphone access in system settings.' }) } catch {}
-        return
-      }
-      if (!listening) {
-        // Clear old subs
-        nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
-        nativeSubsRef.current = []
-        // Interim updates (per plugin docs: 'partialResults')
-        const subPartial = await addAnyListener(Plugin, ['partialResults'], (data: any) => {
-          const arr = (data?.matches || data?.value || []) as any[]
-          const txt = (arr?.[0] || '').toString()
-          if (txt) {
-            setText(txt)
-            nativeLastTextRef.current = txt
-            nativeLastPartialAtRef.current = Date.now()
-            if (nativeFinalizeTimerRef.current) { clearTimeout(nativeFinalizeTimerRef.current); nativeFinalizeTimerRef.current = null }
-            nativeFinalizeTimerRef.current = window.setTimeout(async () => {
-              const gap = Date.now() - nativeLastPartialAtRef.current
-              if (gap < 1100) return
-              const finalText = (nativeLastTextRef.current || '').trim()
-              if (!finalText) return
-              if (!speaking && voiceModeRef.current) {
-                if (voiceAutoSend) {
-                  setText('')
-                  const p = send(finalText, true)
-                  p.then(async (res) => {
-                    if (res?.text) {
-                      try {
-                        setSpeaking(true)
-                        await speakAsync(res.text)
-                      } finally {
-                        setSpeaking(false)
-                        if (voiceModeRef.current && listening) {
-                          try { await Plugin.stop() } catch {}
-                          try { await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1, popup: false }) } catch {}
-                        }
-                      }
-                    }
-                  }).catch(() => {})
-                } else {
-                  setText(finalText)
-                  try { await Plugin.stop() } catch {}
-                  setListening(false)
-                }
-              }
-            }, 1200) as unknown as number
-          }
-        })
-        const subState = await addAnyListener(Plugin, ['listeningState'], (data: any) => {
-          const status = data?.status
-          if (status === 'stopped' && !voiceModeRef.current) setListening(false)
-        })
-        nativeSubsRef.current.push(subPartial, subState)
-        try {
-          await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: true, maxResults: 1, popup: false })
-        } catch {}
-        recRef.current = { stop: async () => { try { await Plugin.stop() } catch {} } }
-        setListening(true)
-      } else {
-        try { await Plugin.stop() } catch {}
-        nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
-        nativeSubsRef.current = []
-        if (nativeFinalizeTimerRef.current) { clearTimeout(nativeFinalizeTimerRef.current); nativeFinalizeTimerRef.current = null }
-        if (nativeNoSpeechTimerRef.current) { clearTimeout(nativeNoSpeechTimerRef.current); nativeNoSpeechTimerRef.current = null }
-        setListening(false)
-      }
+      // No engines found
+      try { toast?.({ title: 'Voice unavailable', description: 'No speech engine found on this device.' }) } catch {}
+      return
     } catch {}
   }
 
@@ -547,119 +563,7 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
     }
   }
 
-  // One-shot mic: short tap starts a single capture that speaks the reply
-  const startOneShot = async () => {
-    if (speaking || listening) return
-    try { requestMicrophonePermission() } catch {}
-    // Disable when in TTS-only mode or on native mobile
-    if (voiceOutputOnly) { return }
-    if (isNative) { return }
-
-    // Native + Google STT one-shot
-    if (isNative && googleSttEnabled) {
-      try {
-        await nativeStartRecording()
-      } catch {
-        return
-      }
-      // record up to 5s
-      await new Promise<void>((resolve) => {
-        nativeTimerRef.current = window.setTimeout(() => resolve(), 5000) as unknown as number
-      })
-      let blob: Blob | null = null
-      try { blob = await nativeStopRecording() } catch {}
-      if (!blob) return
-      const langCode = language === 'ta' ? 'ta-IN' : 'en-US'
-      const text = await transcribeGoogleAudio(blob, langCode)
-      if (text && text.trim()) {
-        setListening(true)
-        const res = await send(text.trim(), false)
-        try {
-          if (res?.text) {
-            setSpeaking(true)
-            await speakAsync(res.text)
-          }
-        } finally {
-          setSpeaking(false)
-          setListening(false)
-        }
-      }
-      return
-    }
-
-    // Web Speech first
-    const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-    if (SR) {
-      const rec = setupRecognizer(false)
-        if (!rec) return
-        recRef.current = rec
-        setListening(true)
-        let handled = false
-        rec.onresult = (ev: any) => {
-          let finalText = ''
-        for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          const r = ev.results[i]
-          if (r.isFinal) finalText += r[0]?.transcript || ''
-        }
-        if (finalText.trim() && !handled) {
-          handled = true
-          try { rec.stop() } catch {}
-          if (voiceAutoSend) {
-            send(finalText, false).then(async (res) => {
-              try {
-                if (res?.text) {
-                  setSpeaking(true)
-                  await speakAsync(res.text)
-                }
-              } finally {
-                setSpeaking(false)
-                setListening(false)
-              }
-            })
-          } else {
-            setText(finalText)
-            setListening(false)
-          }
-        }
-      }
-      rec.onend = () => { if (!handled) setListening(false) }
-      rec.onerror = () => { setListening(false) }
-      try { rec.start() } catch { setListening(false) }
-      return
-    }
-
-    // Native plugin fallback (on device): use popup one-shot and Promise result
-    const Plugin = getNativeSpeechPluginSync()
-    if (!Plugin) return
-    const ok = await ensureNativeReady(Plugin)
-    if (!ok) return
-    setListening(true)
-    try {
-      const out = await Plugin.start({ language: language === 'ta' ? 'ta-IN' : 'en-US', partialResults: false, maxResults: 1, popup: true })
-      const finalText = (out?.matches?.[0] || '').toString()
-      if (finalText?.trim()) {
-        if (voiceAutoSend) {
-          const res = await send(finalText.trim(), false)
-          try {
-            if (res?.text) {
-              setSpeaking(true)
-              await speakAsync(res.text)
-            }
-          } finally {
-            setSpeaking(false)
-          }
-        } else {
-          setText(finalText.trim())
-        }
-      }
-    } catch {}
-    finally {
-      try { await Plugin.stop() } catch {}
-      setListening(false)
-      nativeSubsRef.current.forEach((s) => { try { s.remove() } catch {} })
-      nativeSubsRef.current = []
-    }
-  }
+  // Removed one-shot helper; unified on the continuous path via startStopListening
 
   // Direct mic input now uses the same recognition path as Voice Mode
   // to keep behavior consistent (and respects auto-send env).
@@ -687,7 +591,7 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
             {(t('assistant') || 'Bloomie')} is in local mode — set VITE_GEMINI_API_KEY or VITE_GEMINI_PROXY_URL
           </span>
         )}
-        {/* Voice Output toggle (TTS only, all platforms) */}
+        {/* Voice Mode toggle (STT+TTS when enabled) */}
         <IconButton
           variant={voiceMode ? 'primary' : 'outline'}
           onClick={toggleVoiceMode}
@@ -820,7 +724,7 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
           className="flex-1 min-w-0"
         />
         {/* Mic input (web only) shown when not in TTS-only mode */}
-        {!voiceOutputOnly && !isNative && (
+        {((!voiceOutputOnly) || isNative) && (
           <IconButton
             type="button"
             variant={listening ? 'destructive' : 'secondary'}
@@ -903,13 +807,13 @@ export default function AssistantChat({
       {Trigger}
       <Dialog open={open} onOpenChange={setOpen}>
         {!Trigger && <DialogTrigger asChild><Button className="hidden" /></DialogTrigger>}
-        <DialogContent className="w-full max-w-2xl p-4">
+        <DialogContent className="w-full max-w-4xl p-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <BloomieIcon size={24} animated className="-ml-0.5" /> {t('assistant') || 'Bloomie'}
             </DialogTitle>
           </DialogHeader>
-          <div className="mt-2 h-[60vh]">
+          <div className="mt-2 h-[75vh]">
             <ChatUI onSend={handleSend} onClose={() => setOpen(false)} />
           </div>
         </DialogContent>
@@ -917,3 +821,4 @@ export default function AssistantChat({
     </>
   )
 }
+

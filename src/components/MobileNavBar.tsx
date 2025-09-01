@@ -75,8 +75,8 @@ export default function MobileNavBar({ onAssistantClick }: { onAssistantClick?: 
               }}
               onContextMenu={(e) => { if (key === 'assistant') { e.preventDefault(); startBloomieTour((user?.role as any) || 'parent'); } }}
               onDoubleClick={() => { if (key === 'assistant') startBloomieTour((user?.role as any) || 'parent') }}
-              className={`flex flex-col items-center justify-center h-full py-1 gap-1 text-xs ${
-                active ? 'text-primary' : 'text-muted-foreground'
+              className={`relative flex flex-col items-center justify-center h-full py-1 gap-1 text-xs rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                active ? 'text-primary ring-2 ring-primary/30 bg-accent/30' : 'text-muted-foreground'
               }`}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
@@ -95,7 +95,13 @@ export default function MobileNavBar({ onAssistantClick }: { onAssistantClick?: 
               ) : (
                 <Icon className="h-5 w-5" />
               )}
-              <span>{label}</span>
+              <span className="leading-none">{label}</span>
+              {active && (
+                <span
+                  aria-hidden
+                  className="absolute top-0 h-1 w-6 rounded-b-full bg-current"
+                />
+              )}
             </button>
           )
         })}

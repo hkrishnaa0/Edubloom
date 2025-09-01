@@ -122,7 +122,8 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({
   const onTouchStart = (e: React.TouchEvent) => {
     if (!slide || slide.type !== 'photo') return;
     if (e.touches.length === 2) {
-      const [a, b] = e.touches;
+      const a = e.touches[0] as Touch;
+      const b = e.touches[1] as Touch;
       const dx = a.clientX - b.clientX;
       const dy = a.clientY - b.clientY;
       pinchRef.current = { d: Math.hypot(dx, dy), s: scale };
@@ -137,7 +138,8 @@ export const GalleryLightbox: React.FC<GalleryLightboxProps> = ({
     if (!slide || slide.type !== 'photo') return;
     if (e.touches.length === 2 && pinchRef.current) {
       e.preventDefault();
-      const [a, b] = e.touches;
+      const a = e.touches[0] as Touch;
+      const b = e.touches[1] as Touch;
       const dx = a.clientX - b.clientX;
       const dy = a.clientY - b.clientY;
       const dist = Math.hypot(dx, dy);

@@ -20,6 +20,7 @@ const config: CapacitorConfig = {
     // Microphone usage description displayed on first access
     info: {
       NSMicrophoneUsageDescription: 'Allow Edubloom to access the microphone to record audio.',
+      NSSpeechRecognitionUsageDescription: 'Allow Edubloom to recognize your speech for voice commands.',
     },
   },
 };

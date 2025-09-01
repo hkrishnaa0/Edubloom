@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, Suspense, lazy } from 'react';
 import LoadingScreen from '@/components/LoadingScreen';
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar } from '@capacitor/status-bar';
@@ -41,6 +41,7 @@ const ActivitiesPlanner = lazy(() => import('@/pages/shared/ActivitiesPlanner'))
 const ChildActivities = lazy(() => import('@/pages/parent/ChildActivities'));
 import { subscribeToUserNotifications, type NotificationDoc } from '@/lib/firestoreService';
 import { tryLocalNotify } from '@/utils/capNotifications';
+const LaunchCeremony = lazy(() => import('@/pages/LaunchCeremony'));
 
 const ProfilePlaceholder = () => (
   <div className="space-y-6">
@@ -77,6 +78,8 @@ const AppRoutes = () => {
   const { t } = useLanguage();
   const BYPASS_AUTH = (import.meta as any).env?.VITE_DEV_BYPASS_AUTH === 'true';
   const navigate = useNavigate();
+  const location = useLocation();
+  const isLaunchRoute = location.pathname === '/launch';
   const [showSplash, setShowSplash] = React.useState(true);
   const [minSplashTimeElapsed, setMinSplashTimeElapsed] = React.useState(false);
   const lastSeenNotif = useRef<string | null>(null);
@@ -169,21 +172,23 @@ const AppRoutes = () => {
     };
   }, [navigate]);
 
-  if (showSplash) return <SplashScreen />;
-  if (!user && !BYPASS_AUTH) {
+  if (!isLaunchRoute && showSplash) return <SplashScreen />;
+  if (!isLaunchRoute && !user && !BYPASS_AUTH) {
     return <AuthPortal />;
   }
 
   // Teacher role removed
 
-  if (user.role === 'institute' && user.status === 'pending') {
+  if (user?.role === 'institute' && user?.status === 'pending') {
     return <PendingApproval />;
   }
 
   return (
     <Suspense fallback={<LoadingScreen label={t('loading') || 'Loading...'} /> }>
     <Routes>
-      <Route path="/" element={<Navigate to={routes[user.role].dashboard} replace />} />
+      {/* Manual launch ceremony route (not linked in UI) */}
+      <Route path="/launch" element={<LaunchCeremony />} />
+      <Route path="/" element={<HomeRedirect />} />
 
       <Route
         path="/admin/*"
@@ -272,4 +277,13 @@ function App() {
 }
 
 export default App;
+
+function HomeRedirect() {
+  const { user } = useAuth();
+  // If user exists, go to their dashboard; otherwise default to about page
+  if (user?.role && routes[user.role]?.dashboard) {
+    return <Navigate to={routes[user.role].dashboard} replace />
+  }
+  return <Navigate to="/about" replace />
+}
 

@@ -1,6 +1,6 @@
 import React from 'react'
 import { useTheme } from 'next-themes'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { Monitor, Moon, Sun, Accessibility } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,7 +14,7 @@ export default function ThemeToggle() {
 
   const current = theme === 'system' ? systemTheme : theme
 
-  const Icon = current === 'dark' ? Moon : current === 'light' ? Sun : Monitor
+  const Icon = current === 'dark' ? Moon : current === 'light' ? Sun : current === 'accessible' ? Accessibility : Monitor
 
   return (
     <DropdownMenu>
@@ -29,6 +29,9 @@ export default function ThemeToggle() {
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme('dark')}>
           <Moon className="h-4 w-4 mr-2" /> Dark
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setTheme('accessible')}>
+          <Accessibility className="h-4 w-4 mr-2" /> Accessible
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme('system')}>
           <Monitor className="h-4 w-4 mr-2" /> System

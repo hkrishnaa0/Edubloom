@@ -14,6 +14,15 @@ import TutorialOverlay from '@/components/TutorialOverlay'
 // Ensure native status bar does not overlay app content when running on device
 setupStatusBar()
 
+// Apply persisted accessibility preferences early
+try {
+  const root = document.documentElement
+  const fs = localStorage.getItem('edubloom_font_scale')
+  if (fs) root.style.setProperty('--font-scale', fs)
+  const hc = localStorage.getItem('edubloom_high_contrast') === '1'
+  root.classList.toggle('high-contrast', hc)
+} catch {}
+
 createRoot(document.getElementById("root")!).render(
   <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
     <AuthProvider>

@@ -413,6 +413,7 @@ export const DashboardLayout = () => {
 
             {/* Right Section */}
             <div className="ml-auto flex items-center gap-3">
+              {/* Accessibility settings merged into Settings page */}
               {/* Desktop Assistant button */}
               {!isMobile && (
                 <Button

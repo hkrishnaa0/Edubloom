@@ -1,10 +1,10 @@
 import nandhana from '@/assets/team/nandhana.png'
-import teamImg from '@/assets/team/team.jpeg'
+import harshan from '@/assets/team/harshan.jpg'
 import aswin from '@/assets/team/aswin.jpg'
 import hkr from '@/assets/team/hkr.jpg'
 import joel from '@/assets/team/joel.jpg'
 import vishnu from '@/assets/team/vishnu.jpg'
-import anandittha from '@/assets/team/anandittha .png'
+import anandittha from '@/assets/team/anandittha.jpg'
 
 export type Person = { name: string; role?: string; photo?: string; link?: string; rollNo?: string }
 export type AboutData = {
@@ -32,7 +32,7 @@ const aboutData: AboutData = {
       { name: 'Nandhana Sunil', role: 'Board Member', photo: nandhana, link: '#', rollNo: '23BCC032' },
       { name: 'Aswin S.', role: 'Board Member', photo: aswin, link: '#', rollNo: '23BCC007' },
        { name: 'Anandhithaa P', role: 'Team', photo: anandittha, link: '#', rollNo: '23BCC005' },
-        { name: 'Harshan', role: 'Team', photo: teamImg, link: '#', rollNo: '23BCC0xx' },
+        { name: 'Harshan', role: 'Team', photo: harshan, link: '#', rollNo: '23BCC018' },
     ],
     developer: { name: 'G. Harikrishna', role: 'App Developer', photo: hkr, link: '#', rollNo: '24BCC013' },
     team: [

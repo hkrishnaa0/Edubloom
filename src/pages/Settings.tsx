@@ -6,7 +6,9 @@ import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useTheme } from 'next-themes'
-import { listVoices, setPreferredVoiceById, getPreferredVoice, type TTSVoice } from '@/lib/tts'
+import { listVoices, setPreferredVoiceById, getPreferredVoice, speak, type TTSVoice } from '@/lib/tts'
+import { Switch } from '@/components/ui/switch'
+import { Volume2 } from 'lucide-react'
 import InstituteSettings from '@/pages/institute/Settings'
 import { updateUserProfile } from '@/lib/firestoreService'
 
@@ -18,6 +20,9 @@ export default function Settings() {
   const [saving, setSaving] = useState(false)
   const [voices, setVoices] = useState<TTSVoice[]>([])
   const [voiceId, setVoiceId] = useState<string>('')
+  const [ttsEnabled, setTtsEnabled] = useState<boolean>(() => {
+    try { return localStorage.getItem('edubloom_tts_enabled') !== '0' } catch { return true }
+  })
 
   const saveProfile = async () => {
     if (!user) return
@@ -47,6 +52,10 @@ export default function Settings() {
   const saveVoice = async (id: string) => {
     setVoiceId(id)
     await setPreferredVoiceById(id)
+  }
+  const toggleTts = (on: boolean) => {
+    setTtsEnabled(on)
+    try { localStorage.setItem('edubloom_tts_enabled', on ? '1' : '0') } catch {}
   }
 
   return (
@@ -95,24 +104,67 @@ export default function Settings() {
           </div>
           <div className="p-4 border rounded-md bg-card space-y-2">
             <Label>Theme</Label>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <button onClick={() => setTheme('light')} className={`px-3 py-1 rounded border ${theme==='light'?'bg-primary text-primary-foreground':''}`}>Light</button>
               <button onClick={() => setTheme('dark')} className={`px-3 py-1 rounded border ${theme==='dark'?'bg-primary text-primary-foreground':''}`}>Dark</button>
+              <button onClick={() => setTheme('accessible')} className={`px-3 py-1 rounded border ${theme==='accessible'?'bg-primary text-primary-foreground':''}`}>Accessible</button>
               <button onClick={() => setTheme('system')} className={`px-3 py-1 rounded border ${theme==='system'?'bg-primary text-primary-foreground':''}`}>System</button>
             </div>
           </div>
-          <div className="p-4 border rounded-md bg-card space-y-2">
+          <div className="p-4 border rounded-md bg-card space-y-3">
+            <Label>Font Size</Label>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Smaller</span>
+              <input
+                type="range"
+                min={0.9}
+                max={1.3}
+                step={0.05}
+                defaultValue={typeof document !== 'undefined' ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale')) || 1 : 1}
+                onChange={(e) => {
+                  const v = parseFloat(e.target.value)
+                  try { localStorage.setItem('edubloom_font_scale', String(v)) } catch {}
+                  document.documentElement.style.setProperty('--font-scale', String(v))
+                }}
+                aria-label="Font size"
+              />
+              <span className="text-sm text-muted-foreground">Larger</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <Label>High Contrast</Label>
+              <button
+                className="px-3 py-1 rounded border"
+                onClick={() => {
+                  const on = !document.documentElement.classList.contains('high-contrast')
+                  document.documentElement.classList.toggle('high-contrast', on)
+                  try { localStorage.setItem('edubloom_high_contrast', on ? '1' : '0') } catch {}
+                }}
+              >
+                Toggle
+              </button>
+            </div>
+          </div>
+          <div className="p-4 border rounded-md bg-card space-y-3">
             <Label>Voice Output</Label>
-            <Select value={voiceId} onValueChange={saveVoice}>
-              <SelectTrigger className="w-64">
-                <SelectValue placeholder="Select voice" />
-              </SelectTrigger>
-              <SelectContent>
-                {voices.map(v => (
-                  <SelectItem key={v.id} value={v.id}>{v.name} <span className="text-xs text-muted-foreground">({v.lang || v.source})</span></SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Enable Text-to-Speech</span>
+              <Switch checked={ttsEnabled} onCheckedChange={toggleTts} />
+            </div>
+            <div className="grid gap-2">
+              <Select value={voiceId} onValueChange={saveVoice}>
+                <SelectTrigger className="w-64">
+                  <SelectValue placeholder="Select voice" />
+                </SelectTrigger>
+                <SelectContent>
+                  {voices.map(v => (
+                    <SelectItem key={v.id} value={v.id}>{v.name} <span className="text-xs text-muted-foreground">({v.lang || v.source})</span></SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button type="button" variant="secondary" className="w-fit gap-2" onClick={() => speak('Hello! வணக்கம்!', 'en')}>
+                <Volume2 className="h-4 w-4" /> Test Voice
+              </Button>
+            </div>
           </div>
         </div>
       </section>

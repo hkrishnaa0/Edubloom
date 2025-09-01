@@ -32,20 +32,19 @@ export async function listVoices(langHint?: 'en' | 'ta'): Promise<TTSVoice[]> {
   const preferLang = isTa ? 'ta' : undefined
   const out: TTSVoice[] = []
 
-  if (Capacitor.isNativePlatform()) {
-    try {
-      const { TextToSpeech } = await import('@capacitor-community/text-to-speech') as any
-      const res = await TextToSpeech.getSupportedVoices?.()
-      const voices = (res?.voices || []) as Array<{ name: string; lang: string }>
-      voices.forEach((v: any, i: number) => {
-        if (!preferLang || (v?.lang || '').toLowerCase().startsWith(preferLang)) {
-          out.push({ id: `native:${i}`, name: v?.name || `Voice ${i + 1}`, lang: v?.lang || '', source: 'native', index: i })
-        } else {
-          out.push({ id: `native:${i}`, name: v?.name || `Voice ${i + 1}`, lang: v?.lang || '', source: 'native', index: i })
-        }
-      })
-    } catch {}
-  }
+  // Try Capacitor plugin on all platforms (web/native)
+  try {
+    const { TextToSpeech } = await import('@capacitor-community/text-to-speech') as any
+    const res = await TextToSpeech.getSupportedVoices?.()
+    const voices = (res?.voices || []) as Array<{ name: string; lang: string }>
+    voices.forEach((v: any, i: number) => {
+      out.push({ id: `native:${i}`,
+        name: v?.name || `Voice ${i + 1}`,
+        lang: v?.lang || '',
+        source: 'native',
+        index: i })
+    })
+  } catch {}
 
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
@@ -85,15 +84,14 @@ export async function speak(text: string, langHint?: 'en' | 'ta') {
   const isTa = langHint ? langHint === 'ta' : /[\u0B80-\u0BFF]/.test(text)
   const locale = isTa ? 'ta-IN' : 'en-US'
 
+  // On native, use Capacitor plugin; on web, force Web Speech with Google US English
   if (Capacitor.isNativePlatform()) {
     try {
       const { TextToSpeech } = await import('@capacitor-community/text-to-speech') as any
-      // Try preferred native voice index if available
       let voiceIndex: number | undefined
       try {
         const pref = getPreferredVoice()
         if (pref?.source === 'native') {
-          // Map by index if still valid, else attempt by (name,lang)
           if (typeof pref.index === 'number') voiceIndex = pref.index
           else {
             const vv = await TextToSpeech.getSupportedVoices?.()
@@ -114,8 +112,7 @@ export async function speak(text: string, langHint?: 'en' | 'ta') {
       })
       return
     } catch (e) {
-      // Fall through to web speech if plugin not available
-      console.warn('[TTS] Native TTS unavailable, falling back to web speech', e)
+      console.warn('[TTS] Native speak failed; trying web speech', e)
     }
   }
 
@@ -123,6 +120,7 @@ export async function speak(text: string, langHint?: 'en' | 'ta') {
 
   const synth = window.speechSynthesis
   try { synth.cancel() } catch {}
+  try { await ensureWebVoicesLoaded(synth) } catch {}
 
   const utter = new SpeechSynthesisUtterance(text)
   utter.lang = locale
@@ -132,17 +130,22 @@ export async function speak(text: string, langHint?: 'en' | 'ta') {
 
   // Try to pick a matching voice if available
   const voices = synth.getVoices?.() || []
-  const pref = getPreferredVoice()
   let chosen: SpeechSynthesisVoice | undefined
-  if (pref?.source === 'web') {
-    chosen = voices.find(v => (pref.id.endsWith(v.voiceURI) || v.name === pref.name))
+  if (webPreferredVoiceURI) {
+    chosen = voices.find(v => v.voiceURI === webPreferredVoiceURI)
   }
-  // Prefer Google US English on desktop when speaking English
-  if (!chosen && !isTa) {
-    chosen = voices.find(v => (v.name || '').toLowerCase().includes('google us english'))
+  // Force Google US English for English on web when available
+  if (!isTa) {
+    chosen = chosen
+      || voices.find(v => (v.name || '').toLowerCase() === 'google us english')
+      || voices.find(v => (v.name || '').toLowerCase().includes('google') && (v.lang || '').toLowerCase().startsWith('en-us'))
+      || voices.find(v => (v.lang || '').toLowerCase() === 'en-us' && !(v.name || '').toLowerCase().includes('microsoft'))
+      || voices.find(v => (v.lang || '').toLowerCase().startsWith('en') && !(v.name || '').toLowerCase().includes('microsoft'))
   }
+  // Tamil or fallback
   if (!chosen) chosen = voices.find(v => (v.lang || '').toLowerCase().startsWith(isTa ? 'ta' : 'en'))
   if (chosen) utter.voice = chosen
+  try { webPreferredVoiceURI = chosen?.voiceURI || null } catch {}
 
   synth.speak(utter)
 }
@@ -154,10 +157,10 @@ export async function speakAsync(text: string, langHint?: 'en' | 'ta'): Promise<
   const isTa = langHint ? langHint === 'ta' : /[\u0B80-\u0BFF]/.test(text)
   const locale = isTa ? 'ta-IN' : 'en-US'
 
+  // On native, use Capacitor plugin; on web, use Web Speech with Google US English for English
   if (Capacitor.isNativePlatform()) {
     try {
       const { TextToSpeech } = await import('@capacitor-community/text-to-speech') as any
-      // preferred native voice as above
       let voiceIndex: number | undefined
       try {
         const pref = getPreferredVoice()
@@ -182,7 +185,7 @@ export async function speakAsync(text: string, langHint?: 'en' | 'ta'): Promise<
       })
       return
     } catch (e) {
-      console.warn('[TTS] Native TTS unavailable, falling back to web speech', e)
+      console.warn('[TTS] Native speak failed; trying web speech', e)
     }
   }
 
@@ -190,6 +193,7 @@ export async function speakAsync(text: string, langHint?: 'en' | 'ta'): Promise<
 
   const synth = window.speechSynthesis
   try { synth.cancel() } catch {}
+  try { await ensureWebVoicesLoaded(synth) } catch {}
 
   const utter = new SpeechSynthesisUtterance(text)
   utter.lang = locale
@@ -198,16 +202,20 @@ export async function speakAsync(text: string, langHint?: 'en' | 'ta'): Promise<
   utter.volume = 1.0
 
   const voices = synth.getVoices?.() || []
-  const pref = getPreferredVoice()
   let chosen: SpeechSynthesisVoice | undefined
-  if (pref?.source === 'web') {
-    chosen = voices.find(v => (pref.id.endsWith(v.voiceURI) || v.name === pref.name))
+  if (webPreferredVoiceURI) {
+    chosen = voices.find(v => v.voiceURI === webPreferredVoiceURI)
   }
-  if (!chosen && !isTa) {
-    chosen = voices.find(v => (v.name || '').toLowerCase().includes('google us english'))
+  if (!isTa) {
+    chosen = chosen
+      || voices.find(v => (v.name || '').toLowerCase() === 'google us english')
+      || voices.find(v => (v.name || '').toLowerCase().includes('google') && (v.lang || '').toLowerCase().startsWith('en-us'))
+      || voices.find(v => (v.lang || '').toLowerCase() === 'en-us' && !(v.name || '').toLowerCase().includes('microsoft'))
+      || voices.find(v => (v.lang || '').toLowerCase().startsWith('en') && !(v.name || '').toLowerCase().includes('microsoft'))
   }
   if (!chosen) chosen = voices.find(v => (v.lang || '').toLowerCase().startsWith(isTa ? 'ta' : 'en'))
   if (chosen) utter.voice = chosen
+  try { webPreferredVoiceURI = chosen?.voiceURI || null } catch {}
 
   await new Promise<void>((resolve) => {
     utter.onend = () => resolve()
@@ -216,16 +224,25 @@ export async function speakAsync(text: string, langHint?: 'en' | 'ta'): Promise<
   })
 }
 
+let webPreferredVoiceURI: string | null = null
+
+async function ensureWebVoicesLoaded(synth: SpeechSynthesis): Promise<void> {
+  const existing = synth.getVoices()
+  if (existing && existing.length) return
+  await new Promise<void>((resolve) => {
+    const on = () => { try { synth.removeEventListener('voiceschanged', on as any) } catch {}; resolve() }
+    try { synth.addEventListener('voiceschanged', on as any) } catch { resolve() }
+    setTimeout(() => resolve(), 250)
+  })
+}
 /**
  * Stop any ongoing speech immediately (native + web).
  */
 export async function stopSpeaking(): Promise<void> {
-  if (Capacitor.isNativePlatform()) {
-    try {
-      const { TextToSpeech } = await import('@capacitor-community/text-to-speech') as any
-      await TextToSpeech.stop()
-    } catch {}
-  }
+  try {
+    const { TextToSpeech } = await import('@capacitor-community/text-to-speech') as any
+    await TextToSpeech.stop?.()
+  } catch {}
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try { window.speechSynthesis.cancel() } catch {}
   }

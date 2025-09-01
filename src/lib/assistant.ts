@@ -1,22 +1,24 @@
 /* Minimal Gemini assistant client with tool-calling loop.
  * Falls back to local heuristics if API key/network unavailable.
  */
-import type { Notice } from '@/lib/types'
+import type { Notice as AppNotice } from '@/lib/types'
 import { getNotices as getNoticesFs, getGalleryItems as getGalleryFs, getEvents as getEventsFs, getMediaFiles, getInstitution, getActivityLogsByStudent, getActivities as getActivitiesFs, getStudentById as getStudentByIdFs } from '@/lib/firestoreService'
 import { getStudents as getStudentsLocal } from '@/lib/dataService'
 import { getAllLocalGallery } from '@/lib/localGallery'
 import { loadHistory, saveHistory, type GeminiContent } from '@/lib/assistantMemory'
+import { webSearchMarkdown } from '@/lib/webSearch'
 
 export type AssistantPayload = {
   text?: string
   images?: string[]
   videos?: string[]
-  notices?: Notice[]
+  notices?: AppNotice[]
+  activities?: any[]
 }
 
 export type AssistantResponse = {
   text?: string
-  content?: { images?: string[]; videos?: string[]; notices?: Notice[] }
+  content?: { images?: string[]; videos?: string[]; notices?: AppNotice[] }
 }
 
 export type AssistantUser = {
@@ -50,6 +52,18 @@ function toolDeclarations() {
   return [
     {
       functionDeclarations: [
+        {
+          name: 'web_search',
+          description: 'Perform a live DuckDuckGo search and return top links.',
+          parameters: {
+            type: 'object',
+            properties: {
+              query: { type: 'string', description: 'Search query text' },
+              maxResults: { type: 'number', description: 'Max links to return (default 5, max 10)' },
+            },
+            required: ['query'],
+          },
+        },
         {
           name: 'get_recent_notices',
           description: 'Return notices for the user’s institution',
@@ -158,6 +172,19 @@ async function execTool(
   user: AssistantUser | null | undefined,
 ): Promise<AssistantPayload> {
   switch (name) {
+    case 'web_search': {
+      const query = String(args?.query || '').trim()
+      let max = Number(args?.maxResults || 5)
+      if (!query) return { text: 'Please provide a query to search.' }
+      if (isNaN(max) || max < 1) max = 1
+      if (max > 10) max = 10
+      try {
+        const md = await webSearchMarkdown(query, max)
+        return { text: md }
+      } catch {
+        return { text: 'Search is unavailable right now.' }
+      }
+    }
     case 'get_recent_notices': {
       let limit = Number(args?.limit || 5)
       if (isNaN(limit) || limit < 1) limit = 1
@@ -190,12 +217,12 @@ async function execTool(
             idx = 0
         }
         const item = sorted[idx]
-        if (item) return { text: `${item.title}\n${item.content || ''}`, notices: [item] }
+        if (item) return { text: `${item.title}\n${item.content || ''}`, notices: [item as AppNotice] }
         return { text: 'No notices found.' }
       }
       return {
         text: sorted.length ? `Here are the requested ${Math.min(sorted.length, limit)} notices.` : 'No notices found.',
-        notices: sorted.slice(0, limit) as Notice[],
+        notices: sorted.slice(0, limit) as AppNotice[],
       }
     }
     case 'get_recent_gallery': {
@@ -628,6 +655,11 @@ export function createAssistant(user: AssistantUser | null | undefined) {
     let out: AssistantResponse | null = null
     if (/(who am i)|(who\s*am\s*i)/i.test(q)) {
       const r = await execTool('who_am_i', {}, user)
+      out = { text: r.text }
+    } else if (/(^|\b)(search|look up|find|what is|who is|news|latest)(\b|:)/i.test(message)) {
+      const m2 = message.match(/(?:search|look up|find)\s*[:\-]?\s*(.*)$/i)
+      const q2 = (m2?.[1] || message).trim()
+      const r = await execTool('web_search', { query: q2, maxResults: 5 }, user)
       out = { text: r.text }
     } else if (q.includes('notice') || q.includes('update')) {
       const r = await execTool('get_recent_notices', { limit: 5 }, user)

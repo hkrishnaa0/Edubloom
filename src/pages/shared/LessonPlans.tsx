@@ -40,27 +40,9 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { getLessonPlans, upsertLessonPlan, deleteLessonPlan, getStudentCategories } from '@/lib/firestoreService';
-import type { StudentCategory } from '@/lib/types';
+import type { StudentCategory, LessonPlan } from '@/lib/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-
-interface LessonPlan {
-  id: string;
-  title: string;
-  subject: string;
-  category: string;
-  objectives: string[];
-  materials: string[];
-  activities: string[];
-  accommodations: string[];
-  assessment: string;
-  date: string;
-  teacherId: string;
-  teacherName: string;
-  status: 'draft' | 'published' | 'archived';
-  createdAt: string;
-  updatedAt: string;
-}
 
 export const LessonPlans: React.FC = () => {
   const { user } = useAuth();
