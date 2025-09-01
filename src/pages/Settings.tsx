@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useTheme } from 'next-themes'
+import { listVoices, setPreferredVoiceById, getPreferredVoice, type TTSVoice } from '@/lib/tts'
 import InstituteSettings from '@/pages/institute/Settings'
 import { updateUserProfile } from '@/lib/firestoreService'
 
@@ -15,6 +16,8 @@ export default function Settings() {
   const { theme, setTheme } = useTheme()
   const [displayName, setDisplayName] = useState(user?.name || '')
   const [saving, setSaving] = useState(false)
+  const [voices, setVoices] = useState<TTSVoice[]>([])
+  const [voiceId, setVoiceId] = useState<string>('')
 
   const saveProfile = async () => {
     if (!user) return
@@ -25,6 +28,25 @@ export default function Settings() {
     } finally {
       setSaving(false)
     }
+  }
+
+  React.useEffect(() => {
+    let mounted = true
+    const load = async () => {
+      const list = await listVoices(language as any)
+      if (!mounted) return
+      setVoices(list)
+      const pref = getPreferredVoice()
+      if (pref && list.some(v => v.id === pref.id)) setVoiceId(pref.id)
+      else if (list.length) setVoiceId(list[0].id)
+    }
+    load()
+    return () => { mounted = false }
+  }, [language])
+
+  const saveVoice = async (id: string) => {
+    setVoiceId(id)
+    await setPreferredVoiceById(id)
   }
 
   return (
@@ -78,6 +100,19 @@ export default function Settings() {
               <button onClick={() => setTheme('dark')} className={`px-3 py-1 rounded border ${theme==='dark'?'bg-primary text-primary-foreground':''}`}>Dark</button>
               <button onClick={() => setTheme('system')} className={`px-3 py-1 rounded border ${theme==='system'?'bg-primary text-primary-foreground':''}`}>System</button>
             </div>
+          </div>
+          <div className="p-4 border rounded-md bg-card space-y-2">
+            <Label>Voice Output</Label>
+            <Select value={voiceId} onValueChange={saveVoice}>
+              <SelectTrigger className="w-64">
+                <SelectValue placeholder="Select voice" />
+              </SelectTrigger>
+              <SelectContent>
+                {voices.map(v => (
+                  <SelectItem key={v.id} value={v.id}>{v.name} <span className="text-xs text-muted-foreground">({v.lang || v.source})</span></SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </section>

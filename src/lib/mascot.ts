@@ -17,7 +17,7 @@ export function defaultSteps(): TourStep[] {
       selector: '[data-tour-id="assistant-trigger"], [data-tour-id="assistant-trigger-mobile"]',
       title: 'Meet Bloomie',
       description:
-        'I\'m your assistant. Tap me to chat.\nLong-press mic for voice mode; short tap for one-shot.',
+        'I\'m your assistant. Tap me to chat.\nUse the Voice Mode button (top-right in chat) for continuous talk.',
     },
     {
       id: 'notices',
@@ -63,7 +63,7 @@ export function getStepsForRole(role: Role): TourStep[] {
       id: 'assistant',
       selector: '[data-tour-id="assistant-trigger"], [data-tour-id="assistant-trigger-mobile"]',
       title: 'Meet Bloomie',
-      description: 'I\'m your assistant. Tap to chat, and ask for help anywhere. Long-press mic for voice mode; short tap for a quick reply.',
+      description: 'I\'m your assistant. Tap to chat, and ask for help anywhere. Use the Voice Mode button (top-right in chat) for hands‑free conversation.',
       titleKey: 'tour.meetBloomie.title',
       descriptionKey: 'tour.meetBloomie.desc',
     },
