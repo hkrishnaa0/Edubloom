@@ -150,6 +150,18 @@ export const DashboardLayout = () => {
     };
   }, []);
 
+  // On route changes, inform user if offline
+  useEffect(() => {
+    if (online === false) {
+      toast({
+        title: t('No internet connection'),
+        description: t('Some actions may fail.'),
+        variant: 'destructive',
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname])
+
   // Ensure navigation is consistent after role changes (e.g., dev role switcher)
   useEffect(() => {
     if (!user) return;
@@ -241,7 +253,7 @@ export const DashboardLayout = () => {
         <div className="fixed top-2 left-1/2 -translate-x-1/2 z-50">
           <div className="flex items-center gap-2 bg-amber-100 text-amber-900 border border-amber-200 rounded-md px-3 py-2 shadow-sm">
             <WifiOff className="h-4 w-4" />
-            <span className="text-sm font-medium">{t('noInternet') || 'No internet connection. Some actions may fail.'}</span>
+            <span className="text-sm font-medium">No internet connection. Some actions may fail.</span>
           </div>
         </div>
       )}

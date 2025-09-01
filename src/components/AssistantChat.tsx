@@ -1,7 +1,7 @@
 ﻿import React from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { toast } from '@/hooks/use-toast'
-import { Mic, MicOff, Send, Loader2, ChevronLeft, ChevronRight, SquarePen, Volume2, VolumeX } from 'lucide-react'
+import { Mic, MicOff, Send, Loader2, ChevronLeft, ChevronRight, SquarePen, Volume2, VolumeX, WifiOff } from 'lucide-react'
 import BloomieIcon from '@/components/BloomieMascot'
 import { useMobile } from '@/hooks/use-mobile'
 import { Button, IconButton } from '@/components/ui/button'
@@ -221,6 +221,19 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
   React.useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
   }, [messages, isThinking])
+
+  // Online status for warnings in Bloomie
+  const [online, setOnline] = React.useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true)
+  React.useEffect(() => {
+    const on = () => setOnline(true)
+    const off = () => setOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
 
   // Cleanup timers/listeners on unmount
   React.useEffect(() => {
@@ -586,9 +599,14 @@ function ChatUI({ onSend, onClose }: { onSend: (text: string, tts: boolean) => v
     <div className="flex flex-col h-full">
       {/* Status / Controls */}
       <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+        {online === false && (
+          <span className="inline-flex items-center rounded-md bg-amber-100 text-amber-900 px-2 py-1 text-xs whitespace-nowrap">
+            <WifiOff className="h-3.5 w-3.5 mr-1" /> Offline. Responses may be limited.
+          </span>
+        )}
         {!isGeminiConfigured() && (
           <span className="inline-flex items-center rounded-md bg-amber-100 text-amber-900 px-2 py-1 text-xs whitespace-nowrap">
-            {(t('assistant') || 'Bloomie')} is in local mode — set VITE_GEMINI_API_KEY or VITE_GEMINI_PROXY_URL
+            {(t('assistant') || 'Bloomie')} is in local mode - set VITE_GEMINI_API_KEY or VITE_GEMINI_PROXY_URL
           </span>
         )}
         {/* Voice Mode toggle (STT+TTS when enabled) */}
