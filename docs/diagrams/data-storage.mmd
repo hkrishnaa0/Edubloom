@@ -1,0 +1,13 @@
+flowchart TD
+  subgraph Firestore
+    users
+    lessons
+    events
+    media
+  end
+  subgraph Supabase
+    bucket_media
+    signed_urls
+  end
+  App --> Firestore
+  App --> Supabase

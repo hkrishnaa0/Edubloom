@@ -1,11 +1,15 @@
-# Architecture Documentation
+# Edubloom Documentation Index
 
-This section provides a detailed view of Edubloom's technical architecture. Each page covers a specific aspect of the system.
+Welcome to the Edubloom documentation. This guide covers all major aspects of the codebase and platform.
 
-- [Overview](architecture/overview.md)
-- [Routing & Layout](architecture/routing.md)
-- [Authentication](architecture/authentication.md)
-- [Data & Storage](architecture/data-storage.md)
-- [Mobile Capabilities](architecture/mobile.md)
+## Contents
 
-Additional feature-specific docs can be found alongside these pages.
+- [1. Architecture Overview](architecture/overview.md)
+- [2. Routing & Layout](architecture/routing.md)
+- [3. Authentication](architecture/authentication.md)
+- [4. Data & Storage](architecture/data-storage.md)
+- [5. Mobile Capabilities](architecture/mobile.md)
+- [6. Upload Flow](../upload-flow.md)
+- [7. Gemini Proxy](../gemini-proxy.md)
+
+Each section is self-contained and provides code references, diagrams, and best practices for working with Edubloom.

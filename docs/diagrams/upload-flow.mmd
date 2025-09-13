@@ -1,0 +1,8 @@
+flowchart TD
+  User --> App
+  App --> uploadMedia
+  uploadMedia --> SupabaseStorage
+  App --> addGalleryItem
+  addGalleryItem --> Firestore
+  SupabaseStorage --> signedURL
+  App --> signedURL
