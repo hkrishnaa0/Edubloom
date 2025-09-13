@@ -150,21 +150,7 @@ export default function Settings() {
               <span className="text-sm text-muted-foreground">Enable Text-to-Speech</span>
               <Switch checked={ttsEnabled} onCheckedChange={toggleTts} />
             </div>
-            <div className="grid gap-2">
-              <Select value={voiceId} onValueChange={saveVoice}>
-                <SelectTrigger className="w-64">
-                  <SelectValue placeholder="Select voice" />
-                </SelectTrigger>
-                <SelectContent>
-                  {voices.map(v => (
-                    <SelectItem key={v.id} value={v.id}>{v.name} <span className="text-xs text-muted-foreground">({v.lang || v.source})</span></SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button type="button" variant="secondary" className="w-fit gap-2" onClick={() => speak('Hello! வணக்கம்!', 'en')}>
-                <Volume2 className="h-4 w-4" /> Test Voice
-              </Button>
-            </div>
+              {/* Voice selection and test button removed */}
           </div>
         </div>
       </section>

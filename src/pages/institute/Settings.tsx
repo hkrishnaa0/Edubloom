@@ -68,12 +68,6 @@ const InstituteSettings: React.FC = () => {
               <Input id="email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
           </div>
-          {joinCode && (
-            <div className="pt-2">
-              <div className="text-sm text-muted-foreground">Teacher Join Code</div>
-              <div className="text-lg font-mono">{joinCode}</div>
-            </div>
-          )}
           <div className="pt-2">
             <Button onClick={save} disabled={loading}>{loading ? 'Saving...' : 'Save Changes'}</Button>
           </div>
