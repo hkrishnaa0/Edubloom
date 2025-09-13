@@ -719,7 +719,7 @@ export const Gallery: React.FC = () => {
                       <Input
                         id="file"
                         type="file"
-                        accept="image/*,video/*"
+                        accept="image/*,video/*,.heic,.HEIC"
                         multiple
                         onChange={(e) => {
                           const files = Array.from(e.target.files || []);

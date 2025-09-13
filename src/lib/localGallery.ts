@@ -19,14 +19,17 @@ export interface LocalGalleryItem {
 
 // Eagerly import as URLs so values are string paths we can use in <img src>
 // Key shape example: '../assets/localGallery/2025-08-20/pic1.jpg'
-// NOTE: per requirement, we consider "pics" (images) of any common format; videos excluded here
-const allAssets = import.meta.glob('../assets/localGallery/**/*.{png,jpg,jpeg,webp,gif}', {
+// Import both images and videos
+const allAssets = import.meta.glob('../assets/localGallery/**/*.{png,jpg,jpeg,webp,gif,heic,HEIC,mp4,webm,mov}', {
   eager: true,
   as: 'url',
 }) as Record<string, string>;
 
 function inferTypeFromExt(path: string): LocalMediaType {
   const lower = path.toLowerCase();
+  if (lower.endsWith('.mp4') || lower.endsWith('.webm') || lower.endsWith('.mov')) {
+    return 'video';
+  }
   return 'photo';
 }
 
@@ -81,24 +84,55 @@ export async function getLocalGalleryByDate(dateISO: string): Promise<LocalGalle
   return items;
 }
 
+interface LocalMediaMetadata {
+  date?: string;
+  title?: string;
+  description?: string;
+}
+
+// Get metadata for a file from metadata.json if available
+async function getLocalMediaMetadata(filePath: string): Promise<LocalMediaMetadata | null> {
+  try {
+    const metadata = await import('../assets/localGallery/metadata.json');
+    const fileName = fileNameFromPath(filePath);
+    const fileMetadata = metadata.files?.[fileName];
+    
+    if (fileMetadata) {
+      return {
+        date: fileMetadata.date && /^\d{4}-\d{2}-\d{2}$/.test(fileMetadata.date) ? fileMetadata.date : undefined,
+        title: fileMetadata.title || undefined,
+        description: fileMetadata.description || undefined
+      };
+    }
+    return null;
+  } catch (err) {
+    console.warn('Failed to load metadata:', err);
+    return null;
+  }
+}
+
 // Load all local images under src/assets/localGallery, using the parent folder name (YYYY-MM-DD)
-// as the item's title and uploadedAt date.
+// as the item's title and uploadedAt date, or custom date from metadata.json if available
 export async function getAllLocalGallery(): Promise<LocalGalleryItem[]> {
   const items: LocalGalleryItem[] = [];
   const dateRegex = /\/localGallery\/(\d{4}-\d{2}-\d{2})\//;
   const fixed = getFixedLocalMediaDate();
   let idx = 0;
   for (const [key, url] of Object.entries(allAssets)) {
+    // Get metadata for the file
+    const metadata = await getLocalMediaMetadata(key);
     const match = key.match(dateRegex);
-    const dateStr = fixed || match?.[1] || new Date().toISOString().slice(0, 10);
+    const dateStr = metadata?.date || fixed || match?.[1] || new Date().toISOString().slice(0, 10);
     const type = inferTypeFromExt(url);
-    const title = dateStr; // Title should be the date
+    const fileName = fileNameFromPath(key);
+    const title = metadata?.title || dateStr; // Use custom title if available, fallback to date
+    const description = metadata?.description || ''; // Use custom description if available
     const id = `local-${dateStr}-${idx++}`;
     const media = [{ url, type, alt: title }];
     items.push({
       id,
       title,
-      description: '',
+      description,
       mediaUrl: url,
       mediaType: type,
       category: 'activities',
