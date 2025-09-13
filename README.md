@@ -24,7 +24,6 @@ Additional Docs
 
 - [Upload Flow](docs/upload-flow.md)
 - [Gemini Proxy](docs/gemini-proxy.md)
-- [UX Audit](docs/UX_AUDIT.md)
 
 ## Getting Started
 
