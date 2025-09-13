@@ -1,9 +1,34 @@
-# Mobile Capabilities
+# 5. Mobile Capabilities
 
-Through [Capacitor](https://capacitorjs.com/), Edubloom can be compiled to native mobile apps. The following plugins are used to access device features:
+Edubloom uses [Capacitor](https://capacitorjs.com/) to compile the app to native mobile platforms (iOS/Android).
 
-- `capacitor-status-bar` to customise the native status bar
-- `@capacitor/local-notifications` for local alerts
-- `capacitor-voice-recorder`, `@capacitor-community/speech-recognition` and `@capacitor-community/text-to-speech` for voice interactions
+## Plugins Used
 
-Capacitor configuration lives in `capacitor.config.ts` and platform‑specific code can be added under the `resources/` directory when building for iOS or Android.
+- `capacitor-status-bar`: Customizes native status bar
+- `@capacitor/local-notifications`: Local alerts
+- `capacitor-voice-recorder`, `@capacitor-community/speech-recognition`, `@capacitor-community/text-to-speech`: Voice interactions
+
+## Configuration
+
+- Capacitor config: `capacitor.config.ts`
+- Platform-specific code: `resources/` directory
+- Android/iOS builds: See `android/` and `resources/`
+
+## Notes
+
+- Mobile features are accessed via Capacitor plugins and React hooks
+- The app can be distributed via app stores or run as a PWA
+
+## Diagram
+
+```mermaid
+%% See docs/diagrams/mobile-capabilities.mmd for source
+
+flowchart TD
+  App --> Capacitor
+  Capacitor --> StatusBar
+  Capacitor --> LocalNotifications
+  Capacitor --> VoiceRecorder
+  Capacitor --> SpeechRecognition
+  Capacitor --> TextToSpeech
+```

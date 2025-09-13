@@ -1,0 +1,9 @@
+graph TD
+  main.tsx --> ThemeProvider
+  ThemeProvider --> AuthProvider
+  AuthProvider --> LanguageProvider
+  LanguageProvider --> TutorialProvider
+  TutorialProvider --> App
+  App --> ReactRouter
+  App --> CapacitorAPIs
+  App --> FirebaseSupabase

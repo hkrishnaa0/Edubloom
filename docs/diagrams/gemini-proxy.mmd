@@ -1,0 +1,8 @@
+sequenceDiagram
+  participant Client
+  participant Proxy
+  participant GeminiAPI
+  Client->>Proxy: POST /api/generate
+  Proxy->>GeminiAPI: Forward request
+  GeminiAPI-->>Proxy: Response
+  Proxy-->>Client: Response

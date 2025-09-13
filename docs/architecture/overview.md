@@ -1,56 +1,53 @@
-# Architecture Overview
+# 1. Architecture Overview
 
-Edubloom is a cross-platform educational management application built with React, Vite and TypeScript. The project supports mobile and web through [Capacitor](https://capacitorjs.com/) and integrates Firebase and Supabase for data and storage.
+Edubloom is a cross-platform educational management platform built with React, Vite, and TypeScript. It supports both web and mobile (via Capacitor) and integrates Firebase and Supabase for authentication, data, and media storage.
 
 ## Technology Stack
 
-- **React 18** with **Vite** for a fast SPA development experience.
-- **TypeScript** for type safety.
-- **Tailwind CSS** and Radix UI/shadcn components for styling.
-- **React Router** for client‑side routing.
-- **Firebase** (Authentication, Firestore, Storage) for user management and persistent data.
-- **Supabase** for file uploads and media storage.
-- **Capacitor** plugins for native features (StatusBar, Local Notifications, Speech Recognition, Text‑to‑Speech and more).
-- **TanStack Query** for data fetching and caching.
+- **React 18** + **Vite**: Fast SPA development
+- **TypeScript**: Type safety
+- **Tailwind CSS** + Radix UI/shadcn: Modern UI
+- **React Router**: Client-side routing
+- **Firebase**: Auth, Firestore, Storage
+- **Supabase**: File/media storage
+- **Capacitor**: Native mobile features
+- **TanStack Query**: Data fetching/caching
 
-## Application Structure
+## Folder Structure
 
-```txt
+```
 src/
-├─ assets/              # Static assets used by the app
-├─ components/          # Reusable UI components (e.g. DashboardLayout, AuthPortal)
-├─ contexts/            # React context providers (Auth, Language, Tutorial)
-├─ hooks/               # Custom React hooks
-├─ lib/                 # Integration libraries (firebase, supabase, assistants, etc.)
-├─ pages/               # Route components grouped by user role
-├─ utils/               # General utility functions
-└─ routes.ts            # Central route configuration
+├── assets/       # Static assets (images, videos, etc.)
+├── components/   # Reusable UI components
+├── contexts/     # React context providers (Auth, Language, Tutorial)
+├── hooks/        # Custom React hooks
+├── lib/          # Integrations (firebase, supabase, assistants, etc.)
+├── pages/        # Route components by user role
+├── utils/        # Utility functions
+└── routes.ts     # Central route configuration
 ```
 
-The main entry point `src/main.tsx` wires up global providers and renders `App`.
+## Entry Point & Providers
+
+The main entry point is `src/main.tsx`, which wires up global providers and renders the app:
 
 ```mermaid
 graph TD
-  A[main.tsx] --> B[ThemeProvider]
-  B --> C[AuthProvider]
-  C --> D[LanguageProvider]
-  D --> E[TutorialProvider]
-  E --> F[App]
-  F --> G[React Router]
-  G --> H[Role Specific Pages]
-  F --> I[Capacitor APIs]
-  F --> J[Firebase & Supabase]
+  main.tsx --> ThemeProvider
+  ThemeProvider --> AuthProvider
+  AuthProvider --> LanguageProvider
+  LanguageProvider --> TutorialProvider
+  TutorialProvider --> App
+  App --> ReactRouter
+  App --> CapacitorAPIs
+  App --> FirebaseSupabase
 ```
 
-Further reading:
+## Next Steps
 
-- [Routing & Layout](routing.md)
-- [Authentication](authentication.md)
-- [Data & Storage](data-storage.md)
-- [Mobile Capabilities](mobile.md)
-
-Other feature-specific docs:
-
-- [Upload Flow](../upload-flow.md)
-- [Gemini Proxy](../gemini-proxy.md)
-- [UX Audit Notes](../UX_AUDIT.md)
+- [2. Routing & Layout](routing.md)
+- [3. Authentication](authentication.md)
+- [4. Data & Storage](data-storage.md)
+- [5. Mobile Capabilities](mobile.md)
+- [6. Upload Flow](../upload-flow.md)
+- [7. Gemini Proxy](../gemini-proxy.md)

@@ -1,49 +1,42 @@
-Upload Flow Overview
+# 6. Upload Flow
 
-- Storage: Supabase Storage (single backend)
-- Metadata: Captions, category, tags, uploader, and visibility (institution/global) are stored in Firebase Firestore under `gallery`.
+## Overview
 
-Client Path
+- **Storage:** Supabase Storage (private bucket)
+- **Metadata:** Captions, category, tags, uploader, and visibility (institution/global) stored in Firebase Firestore under `media` or `gallery` collections
 
-- Binary upload: `src/lib/galleryApi.ts -> uploadMedia()` uploads to Supabase via `@supabase/supabase-js` and returns a signed URL + object key.
-- Firestore write: `src/lib/firestoreService.ts -> addGalleryItem()` persists metadata with `institutionId` or `isGlobal`.
+## Client Path
 
-Supabase Notes
+- Binary upload: `src/lib/galleryApi.ts -> uploadMedia()` uploads to Supabase and returns a signed URL + object key
+- Firestore write: `src/lib/firestoreService.ts -> addGalleryItem()` persists metadata with `institutionId` or `isGlobal`
 
-- Keep the bucket Private and use signed URLs for delivery.
-- Suggested bucket: `media`; keys are `gallery/{institutionId|global}/<timestamp>-<safeName>`.
-- The UI refreshes signed URLs on load and when opening the viewer.
+## Supabase Notes
 
-Environment Variables (Client)
+- Bucket: `media` (private)
+- Keys: `gallery/{institutionId|global}/<timestamp>-<safeName>`
+- Signed URLs for delivery
 
-- Supabase:
-  - `VITE_SUPABASE_URL`
-  - `VITE_SUPABASE_ANON_KEY`
-  - `VITE_SUPABASE_BUCKET` (default: `media`)
-  - `VITE_SUPABASE_SIGNED_TTL` (seconds; default: `3600`)
-- Firebase (Firestore/Auth):
-  - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
+## Environment Variables
 
-Environment
+- Supabase: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SUPABASE_BUCKET`, `VITE_SUPABASE_SIGNED_TTL`
+- Firebase: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
 
-- This project reads from a single `.env` file. Set the variables listed above.
+## Storage Policies
 
-Supabase Storage Policies (client-only, anon role)
+- Use Supabase SQL editor to set select/insert/delete policies for anon role
+- For production, restrict with RLS or use Edge Functions
 
-- Run in SQL editor (adjust bucket name if needed). The delete policy name matches your request.
+## Diagram
 
+```mermaid
+%% See docs/diagrams/upload-flow.mmd for source
+
+flowchart TD
+  User --> App
+  App --> uploadMedia
+  uploadMedia --> SupabaseStorage
+  App --> addGalleryItem
+  addGalleryItem --> Firestore
+  SupabaseStorage --> signedURL
+  App --> signedURL
 ```
-create policy "anon-select-media 1ps738_0" on storage.objects
-for select to anon using (bucket_id = 'media');
-
-create policy "anon-insert-media 1ps738_0" on storage.objects
-for insert to anon with check (bucket_id = 'media');
-
-create policy "anon-delete-media 1ps738_0" on storage.objects
-for delete to anon using (bucket_id = 'media');
-```
-
-Hardening (recommended for production)
-
-- Use Supabase Auth and restrict Storage with RLS (e.g., allow only certain roles or institution-scoped prefixes).
-- Or move upload/delete into a Supabase Edge Function (service role) and call it from the client; keep the bucket private and remove client delete policy.

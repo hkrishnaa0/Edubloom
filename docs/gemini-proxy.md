@@ -1,10 +1,11 @@
-Gemini proxy (server-side) — hide API key
+# 7. Gemini Proxy
 
-Overview
-- This app can call Gemini directly from the browser using `@google/genai`, but that exposes the API key.
-- For production, run a tiny server that forwards requests to Gemini and set `VITE_GEMINI_PROXY_URL` to that endpoint.
+## Purpose
 
-Minimal Express server (Node 18+)
+- Hide Gemini API key from client
+- Forward requests to Gemini securely via a minimal server
+
+## Example Express Server
 
 ```ts
 // server/index.ts
@@ -34,25 +35,26 @@ const port = process.env.PORT || 8787
 app.listen(port, () => console.log('Gemini proxy listening on :' + port))
 ```
 
-Run locally
-- `npm i express cors @google/genai`
-- `export GOOGLE_API_KEY=...`
-- `node server/index.js` (or `ts-node server/index.ts`)
+## Usage
 
-Configure the app
-- In `.env`, set `VITE_GEMINI_PROXY_URL=http://localhost:8787/api/generate`
-- Remove `VITE_GEMINI_API_KEY` from the client env in production
+- Install dependencies: `npm i express cors @google/genai`
+- Set API key: `export GOOGLE_API_KEY=...`
+- Run: `node server/index.js` or `ts-node server/index.ts`
+- Set `VITE_GEMINI_PROXY_URL` in client `.env`
+- Remove `VITE_GEMINI_API_KEY` from client env in production
 
-Request shape from the client
-```json
-{
-  "model": "gemini-2.5-flash",
-  "contents": [ { "role": "user", "parts": [{ "text": "Recent gallery" }] } ],
-  "config": {
-    "tools": [ { "functionDeclarations": [ /* ... */ ] } ],
-    "systemInstruction": "...",
-    "toolConfig": { "functionCallingConfig": { "mode": "auto" } }
-  }
-}
+## Diagram
+
+```mermaid
+%% See docs/diagrams/gemini-proxy.mmd for source
+
+sequenceDiagram
+  participant Client
+  participant Proxy
+  participant GeminiAPI
+  Client->>Proxy: POST /api/generate
+  Proxy->>GeminiAPI: Forward request
+  GeminiAPI-->>Proxy: Response
+  Proxy-->>Client: Response
 ```
 
