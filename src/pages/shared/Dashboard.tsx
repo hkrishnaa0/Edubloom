@@ -239,6 +239,19 @@ export const Dashboard: React.FC = () => {
     .filter(n => !dismissedNotices.includes(n.id));
   const { isDesktop } = useMobile();
 
+  if (isLoading) {
+    return (
+      <div className="p-4 md:p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center space-y-3">
+            <div className="h-8 w-8 animate-spin mx-auto border-2 border-primary border-t-transparent rounded-full" />
+            <p className="text-muted-foreground">Loading dashboard...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 p-4 md:p-6">
       {visibleNotices.length > 0 && (
@@ -285,12 +298,15 @@ export const Dashboard: React.FC = () => {
         )
       )}
 
-      {/* Header */}
+      {/* Enhanced Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{t('dashboard')}</h1>
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold">{t('dashboard')}</h1>
+          </div>
           <p className="text-muted-foreground">
-            {t('welcomeBack')}, {user?.name}! {t('overview')}
+            Welcome back, {user?.name}! Here's your overview.
           </p>
         </div>
         {/* Only abs-admin/institute can add students */}
