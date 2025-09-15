@@ -1,45 +1,91 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Basic helper functions
+    // Helper functions
     function isSignedIn() { 
       return request.auth != null;
     }
 
-    function nonEmptyString(v) {
-      return v is string && v.size() > 0;
+    function isAbsAdmin() {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'abs-admin';
     }
 
-    // Collections needed for dashboard functionality
-    match /institutions/{id} {
-      allow read: if true;  // Public read access
-      allow write: if isSignedIn(); // Only authenticated users can write
+    function isInstituteAdmin() {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'institute';
     }
 
+    function isParent() {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'parent';
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // INSTITUTE APPROVAL FLOW RULES
+    
+    // Users collection - Critical for approval flow
     match /users/{uid} {
-      allow read: if true;  // Allow public read for user validation
-      allow write: if isSignedIn() && request.auth.uid == uid;  // Users can only write their own data
+      // Allow public read for user validation and role checking
+      allow read: if true;
+      
+      // Users can update their own profile
+      allow update: if isSignedIn() && request.auth.uid == uid;
+      
+      // Allow user creation during signup (no auth required for initial creation)
+      allow create: if true;
+      
+      // abs-admin can update any user (for approval flow)
+      allow update: if isAbsAdmin();
+      
+      // abs-admin can delete users if needed
+      allow delete: if isAbsAdmin();
     }
 
-    match /students/{studentId} {
-      allow read: if true;  // Allow public read for student data
-      allow write: if isSignedIn();  // Only authenticated users can write
+    // Institutions collection
+    match /institutions/{id} {
+      // Public read access for basic info
+      allow read: if true;
+      
+      // abs-admin can create/update/delete institutions
+      allow write: if isAbsAdmin();
+      
+      // Institute admins can update their own institution
+      allow update: if isInstituteAdmin() && 
+                       getUserData().institutionId == id;
     }
 
-    match /events/{id} {
-      allow read: if true;  // Public read access for dashboard events
-      allow write: if isSignedIn();  // Only authenticated users can write
+    // Institute approval audit trail
+    match /instituteApprovals/{id} {
+      // abs-admin can read/write approval records
+      allow read, write: if isAbsAdmin();
+      
+      // Users can read their own approval status
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
-    match /notices/{id} {
-      allow read: if true;  // Public read access for dashboard notices
-      allow write: if isSignedIn();  // Only authenticated users can write
+    // ACTIVITY PLANNER FLOW RULES
+    
+    match /activityPlans/{id} {
+      // Public read access for activity plans
+      allow read: if true;
+      
+      // Institute admins can create/update/delete activity plans for their institution
+      allow write: if isInstituteAdmin();
+      
+      // abs-admin can manage all activity plans
+      allow write: if isAbsAdmin();
     }
 
-    // Activities and related collections
     match /activities/{id} {
-      allow read: if true;  // Public read access
-      allow write: if isSignedIn();  // Only authenticated users can write
+      allow read: if true;
+      allow write: if isSignedIn();
     }
 
     match /activityDomains/{id} {
@@ -52,61 +98,88 @@ service cloud.firestore {
       allow write: if isSignedIn();
     }
 
+    match /skills/{id} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
     match /activityLogs/{id} {
-      allow read: if true;  // Allow parents to read activity logs
-      allow write: if isSignedIn();  // Only authenticated users can write
+      allow read: if true;
+      allow write: if isSignedIn();
     }
 
-    match /activityPlans/{id} {
-      allow read: if true;  // Allow read access to activity plans
-      allow write: if isSignedIn();  // Only authenticated users can create/update
+    // NOTICE FLOW RULES
+    
+    match /notices/{id} {
+      // Public read access for notices
+      allow read: if true;
+      
+      // Institute admins can create/update/delete notices for their institution
+      allow write: if isInstituteAdmin();
+      
+      // abs-admin can manage all notices
+      allow write: if isAbsAdmin();
     }
 
-    // Media collection
+    // STUDENT AND PARENT MANAGEMENT
+    
+    match /students/{studentId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // SUPPORTING COLLECTIONS
+    
+    match /events/{id} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
     match /media/{docId} {
-      allow read: if true;  // Allow public read for media
-      allow write: if isSignedIn();  // Only authenticated users can upload/modify
+      allow read: if true;
+      allow write: if isSignedIn();
     }
 
-    // Parent Feedback collection
     match /feedbacks/{id} {
-      allow read: if true;  // Allow feedback read access
-      allow create: if request.resource.data.keys().hasAll(['institutionId', 'parentId', 'message']);  // Basic validation for feedback creation
-      allow update, delete: if isSignedIn();  // Only authenticated users can update/delete
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['institutionId', 'parentId', 'message']);
+      allow update, delete: if isSignedIn();
     }
 
-    // Attendance collection
     match /attendance/{docId} {
-      allow read: if true;  // Allow public read for attendance
-      allow write: if isSignedIn();  // Only authenticated users can write
+      allow read: if true;
+      allow write: if isSignedIn();
     }
 
-    // Categories collection
     match /categories/{categoryId} {
-      allow read: if true;  // Allow public read
-      allow write: if isSignedIn();  // Only authenticated users can write
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /notifications/{id} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /gallery/{id} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /lessonPlans/{id} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    match /institutionJoinRequests/{id} {
+      allow read: if true;
+      allow write: if isSignedIn();
     }
 
     // Allow read access to any subcollections under institutions
     match /institutions/{id}/{document=**} {
       allow read: if true;
       allow write: if isSignedIn();
-    }
-
-    // Additional collections used by the dashboard
-    match /notifications/{id} {
-      allow read: if true;  // Allow read access for notifications
-      allow write: if isSignedIn();  // Only authenticated users can write
-    }
-
-    match /gallery/{id} {
-      allow read: if true;  // Allow public read access
-      allow write: if isSignedIn();  // Only authenticated users can upload/modify
-    }
-
-    match /lessonPlans/{id} {
-      allow read: if true;  // Allow read access for lesson plans
-      allow write: if isSignedIn();  // Only authenticated users can write
     }
 
     // Default deny for anything not explicitly allowed

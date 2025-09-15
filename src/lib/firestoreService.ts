@@ -157,45 +157,234 @@ export async function updateInstitution(id: string, data: Partial<Institution>):
 }
 
 /**
- * Admin workflow: list pending institute users (role === 'institute' && status === 'pending')
+ * INSTITUTE APPROVAL FLOW - Complete Rewrite
+ * 
+ * Flow:
+ * 1. Institute user signs up with role='institute', status='pending'
+ * 2. abs-admin sees pending requests and can approve/reject
+ * 3. On approval: create institution, assign user as admin, set status='active'
+ * 4. On rejection: set status='denied', user cannot login
  */
-export interface PendingInstituteUser { id: string; name: string; email: string; createdAt?: string }
+
+export interface PendingInstituteUser { 
+  id: string; 
+  name: string; 
+  email: string; 
+  phone?: string;
+  createdAt?: string;
+  institutionName?: string; // Requested institution name
+}
+
+export interface InstituteApprovalRequest {
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userPhone?: string;
+  requestedInstitutionName: string;
+  status: 'pending' | 'approved' | 'denied';
+  createdAt: string;
+  processedAt?: string;
+  processedBy?: string; // abs-admin user id
+  rejectionReason?: string;
+}
+
+/**
+ * Get all pending institute approval requests
+ */
 export async function getPendingInstituteUsers(): Promise<PendingInstituteUser[]> {
-  const snap = await getDocs(
-    query(
-      collection(db, 'users'),
-      where('role', '==', 'institute'),
-      where('status', '==', 'pending'),
-    ),
-  );
-  return snap.docs.map((d) => {
-    const data = d.data() as any;
-    return { id: d.id, name: data.name, email: data.email, createdAt: data.createdAt };
-  });
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'users'),
+        where('role', '==', 'institute'),
+        where('status', '==', 'pending')
+      )
+    );
+    
+    return snap.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        name: data.name || '',
+        email: data.email || '',
+        phone: data.phone,
+        createdAt: data.createdAt,
+        institutionName: data.requestedInstitutionName || ''
+      };
+    });
+  } catch (error) {
+    console.error('Error fetching pending institute users:', error);
+    throw new Error('Failed to fetch pending institute users');
+  }
 }
 
 /**
- * Admin workflow: approve institute user by creating an institution and assigning it.
+ * Approve institute user - creates institution and activates user
  */
-export async function approveInstituteUser(userId: string, institutionName: string): Promise<string> {
-  const ref = await addDoc(collection(db, 'institutions'), {
-    name: institutionName,
-    adminId: userId,
-    joinCode: Math.random().toString(36).slice(2, 8).toUpperCase(),
-    createdAt: new Date().toISOString(),
-  });
-  await updateDoc(doc(db, 'users', userId), {
-    status: 'active',
-    institutionId: ref.id,
-  } as Partial<User>);
-  return ref.id;
+export async function approveInstituteUser(
+  userId: string, 
+  institutionName: string,
+  adminUserId: string
+): Promise<{ institutionId: string; joinCode: string }> {
+  try {
+    // Validate inputs
+    if (!userId || !institutionName || !adminUserId) {
+      throw new Error('Missing required parameters for approval');
+    }
+
+    // Check if user exists and is pending
+    const userDoc = await getDoc(doc(db, 'users', userId));
+    if (!userDoc.exists()) {
+      throw new Error('User not found');
+    }
+
+    const userData = userDoc.data();
+    if (userData.role !== 'institute' || userData.status !== 'pending') {
+      throw new Error('User is not eligible for approval');
+    }
+
+    // Generate unique join code
+    const joinCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+    
+    // Create institution document
+    const institutionData = {
+      name: institutionName.trim(),
+      admins: [userId], // User becomes admin of their institution
+      teachers: [],
+      status: 'active',
+      joinCode,
+      contactInfo: {
+        email: userData.email,
+        phone: userData.phone || ''
+      },
+      settings: {
+        theme: 'system',
+        language: 'en'
+      },
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      createdBy: adminUserId
+    };
+
+    const institutionRef = await addDoc(collection(db, 'institutions'), institutionData);
+    
+    // Update user status and assign institution
+    await updateDoc(doc(db, 'users', userId), {
+      status: 'active',
+      institutionId: institutionRef.id,
+      approvedAt: new Date().toISOString(),
+      approvedBy: adminUserId,
+      updatedAt: new Date().toISOString()
+    });
+
+    // Create approval record for audit trail (filter out undefined values)
+    const approvalRecord = {
+      userId,
+      userName: userData.name || '',
+      userEmail: userData.email || '',
+      requestedInstitutionName: institutionName,
+      actualInstitutionName: institutionName,
+      institutionId: institutionRef.id,
+      status: 'approved' as const,
+      createdAt: userData.createdAt || new Date().toISOString(),
+      processedAt: new Date().toISOString(),
+      processedBy: adminUserId
+    };
+
+    // Only add userPhone if it exists
+    if (userData.phone) {
+      (approvalRecord as any).userPhone = userData.phone;
+    }
+
+    await addDoc(collection(db, 'instituteApprovals'), approvalRecord);
+
+    return {
+      institutionId: institutionRef.id,
+      joinCode
+    };
+  } catch (error) {
+    console.error('Error approving institute user:', error);
+    throw new Error(`Failed to approve institute user: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 }
 
 /**
- * Admin workflow: reject institute user
+ * Reject institute user - sets status to denied
  */
-export async function rejectInstituteUser(userId: string): Promise<void> {
-  await updateDoc(doc(db, 'users', userId), { status: 'denied' } as Partial<User>);
+export async function rejectInstituteUser(
+  userId: string, 
+  adminUserId: string, 
+  reason?: string
+): Promise<void> {
+  try {
+    // Validate inputs
+    if (!userId || !adminUserId) {
+      throw new Error('Missing required parameters for rejection');
+    }
+
+    // Check if user exists and is pending
+    const userDoc = await getDoc(doc(db, 'users', userId));
+    if (!userDoc.exists()) {
+      throw new Error('User not found');
+    }
+
+    const userData = userDoc.data();
+    if (userData.role !== 'institute' || userData.status !== 'pending') {
+      throw new Error('User is not eligible for rejection');
+    }
+
+    // Update user status to denied
+    await updateDoc(doc(db, 'users', userId), {
+      status: 'denied',
+      rejectedAt: new Date().toISOString(),
+      rejectedBy: adminUserId,
+      rejectionReason: reason || 'No reason provided',
+      updatedAt: new Date().toISOString()
+    });
+
+    // Create rejection record for audit trail (filter out undefined values)
+    const rejectionRecord = {
+      userId,
+      userName: userData.name || '',
+      userEmail: userData.email || '',
+      requestedInstitutionName: userData.requestedInstitutionName || '',
+      status: 'denied' as const,
+      createdAt: userData.createdAt || new Date().toISOString(),
+      processedAt: new Date().toISOString(),
+      processedBy: adminUserId,
+      rejectionReason: reason || 'No reason provided'
+    };
+
+    // Only add userPhone if it exists
+    if (userData.phone) {
+      (rejectionRecord as any).userPhone = userData.phone;
+    }
+
+    await addDoc(collection(db, 'instituteApprovals'), rejectionRecord);
+
+  } catch (error) {
+    console.error('Error rejecting institute user:', error);
+    throw new Error(`Failed to reject institute user: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+/**
+ * Get approval history for audit purposes
+ */
+export async function getInstituteApprovalHistory(): Promise<InstituteApprovalRequest[]> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'instituteApprovals'),
+        orderBy('processedAt', 'desc')
+      )
+    );
+    
+    return snap.docs.map(doc => ({ ...doc.data() } as InstituteApprovalRequest));
+  } catch (error) {
+    console.error('Error fetching approval history:', error);
+    return [];
+  }
 }
 
 /**
@@ -1027,6 +1216,7 @@ export async function getAdminStats() {
  */
 export async function uploadGlobalMedia(file: File, uploaderId: string) {
   try {
+    // Create a unique filename
     const timestamp = Date.now();
     const fileName = `${timestamp}_${file.name}`;
     const storageRef = ref(storage, `global-media/${fileName}`);
