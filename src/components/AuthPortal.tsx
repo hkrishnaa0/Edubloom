@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { GraduationCap, User, Lock, Mail, Globe, Phone, Loader2 } from 'lucide-react'
+import { GraduationCap, User, Lock, Mail, Globe, Phone, Loader2, Building } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { toast } from '@/hooks/use-toast'
@@ -27,6 +27,7 @@ const AuthPortal: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false)
 
   const [name, setName] = useState('')
+  const [institutionName, setInstitutionName] = useState('')
   const [role, setRole] = useState<SignupRole>('institute')
 
   const [studentId, setStudentId] = useState('')
@@ -53,7 +54,7 @@ const AuthPortal: React.FC = () => {
 
   const resetForm = () => {
     setEmail(''); setPassword(''); setShowPassword(false)
-    setName(''); setRole('institute')
+    setName(''); setInstitutionName(''); setRole('institute')
     setLoginRole('institute'); setStudentId(''); setParentPhone('')
   }
 
@@ -63,8 +64,12 @@ const AuthPortal: React.FC = () => {
       return !email || !password || !!emailError || !!passwordError
     }
     const baseInvalid = !name || !email || !password || !!emailError || !!passwordError
+    // For institute signup, also require institution name
+    if (role === 'institute') {
+      return baseInvalid || !institutionName.trim()
+    }
     return baseInvalid
-  }, [mode, loginRole, studentId, parentPhone, parentPhoneError, email, password, emailError, passwordError, name])
+  }, [mode, loginRole, studentId, parentPhone, parentPhoneError, email, password, emailError, passwordError, name, role, institutionName])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -120,12 +125,26 @@ const AuthPortal: React.FC = () => {
         }
       }
     } else {
+      // Validate required fields
       if (!name || !email || !password || emailError || passwordError) {
         toast({ title: t('error'), description: t('required'), variant: 'destructive' }); return
       }
+      
+      // For institute signup, require institution name
+      if (role === 'institute' && !institutionName.trim()) {
+        toast({ title: t('error'), description: 'Institution name is required', variant: 'destructive' }); return
+      }
+      
       setIsSubmitting(true)
       try {
-        const r = await signup({ email, password, name, role, institutionId: undefined, institutionName: undefined })
+        const r = await signup({ 
+          email, 
+          password, 
+          name, 
+          role, 
+          institutionId: undefined, 
+          institutionName: role === 'institute' ? institutionName.trim() : undefined 
+        })
         if (r.success) {
           if (role === 'institute') {
             navigate('/pending-approval')
@@ -294,6 +313,24 @@ const AuthPortal: React.FC = () => {
                       <Input id="name" type="text" placeholder={language === 'en' ? 'Enter your full name' : 'உங்கள் முழு பெயரை உள்ளிடவும்'} value={name} onChange={(e) => setName(e.target.value)} className="pl-10" autoComplete="name" required disabled={isSubmitting} />
                     </div>
                   </div>
+                  {role === 'institute' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="institution-name">{language === 'en' ? 'Institution Name' : 'நிறுவனத்தின் பெயர்'}</Label>
+                      <div className="relative">
+                        <Building className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                          id="institution-name" 
+                          type="text" 
+                          placeholder={language === 'en' ? 'Enter your institution name' : 'உங்கள் நிறுவனத்தின் பெயரை உள்ளிடவும்'} 
+                          value={institutionName} 
+                          onChange={(e) => setInstitutionName(e.target.value)} 
+                          className="pl-10" 
+                          required 
+                          disabled={isSubmitting} 
+                        />
+                      </div>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <Label htmlFor="signup-email">{t('email')}</Label>
                     <div className="relative">

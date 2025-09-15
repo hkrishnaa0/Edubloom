@@ -583,23 +583,46 @@ export const Gallery: React.FC = () => {
     setLightboxIndex(idx >= 0 ? idx : 0);
     setIsViewOpen(true);
   };
+  if (isLoading) {
+    return (
+      <div className="p-4 md:p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center space-y-3">
+            <div className="h-8 w-8 animate-spin mx-auto border-2 border-primary border-t-transparent rounded-full" />
+            <p className="text-muted-foreground">Loading media library...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 sm:p-6 md:grid md:grid-cols-[1fr_250px] md:gap-6">
       <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 md:gap-4">
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold font-lexend">{t('mediaLibrary')}</h1>
-            <p className="text-muted-foreground">
-              {filteredItems.length} {t('items')}
-            </p>
+        {/* Enhanced Header */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="flex-1 space-y-1">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="h-6 w-6 text-primary" />
+              <h1 className="text-2xl font-bold">{t('mediaLibrary')}</h1>
+            </div>
+            <p className="text-muted-foreground">Explore photos and videos from school activities</p>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <span>{filteredItems.length} items</span>
+              {searchTerm && (
+                <>
+                  <span>•</span>
+                  <span>filtered by "{searchTerm}"</span>
+                </>
+              )}
+            </div>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
               <SheetTrigger asChild>
-                <Button variant="secondary" className="sm:w-auto">
+                <Button variant="outline">
                   <Search className="w-4 h-4 mr-2" />
-                  <span className="hidden sm:inline">{t('search')}</span>
+                  Search & Filter
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-72 sm:w-80">
@@ -658,13 +681,13 @@ export const Gallery: React.FC = () => {
             {user?.role !== 'parent' && (
               <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="primary" disabled={isLoading} className="hidden sm:inline-flex">
+                  <Button disabled={isLoading}>
                     {isLoading ? (
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     ) : (
-                      <Plus className="w-4 h-4 mr-2" />
+                      <Upload className="w-4 h-4 mr-2" />
                     )}
-                    {t('uploadMedia')}
+                    Upload Media
                   </Button>
                 </DialogTrigger>
                 <DialogTrigger asChild>

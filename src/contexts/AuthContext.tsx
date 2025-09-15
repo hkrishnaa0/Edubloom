@@ -76,19 +76,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-        const data = userDoc.data();
-        if (data) {
-          setUser({
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            name: data.name,
-            role: data.role,
-            institutionId: data.institutionId,
-            childIds: data.childIds || [],
-            status: data.status || 'active',
-            phone: data.phone,
-          });
+        try {
+          const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+          const data = userDoc.data();
+          if (data) {
+            // Check if user is denied - force logout
+            if (data.status === 'denied') {
+              await signOut(auth);
+              setUser(null);
+              setLoading(false);
+              return;
+            }
+
+            setUser({
+              uid: firebaseUser.uid,
+              email: firebaseUser.email,
+              name: data.name,
+              role: data.role,
+              institutionId: data.institutionId,
+              childIds: data.childIds || [],
+              status: data.status || 'active',
+              phone: data.phone,
+            });
+          } else {
+            // User document doesn't exist, sign out
+            await signOut(auth);
+            setUser(null);
+          }
+        } catch (error) {
+          console.error('Error loading user data:', error);
+          await signOut(auth);
+          setUser(null);
         }
       } else {
         setUser(null);
@@ -111,7 +129,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Eagerly load user profile to avoid UI flash while waiting for onAuthStateChanged
       const userDoc = await getDoc(doc(db, 'users', cred.user.uid));
       const data = userDoc.data();
+      
       if (data) {
+        // Check user status
+        if (data.status === 'denied') {
+          await signOut(auth);
+          return { 
+            success: false, 
+            error: 'Your account has been denied. Please contact support.' 
+          };
+        }
+
+        if (data.status === 'pending' && data.role === 'institute') {
+          // Allow login for pending institute users - they'll see pending approval page
+          setUser({
+            uid: cred.user.uid,
+            email: cred.user.email,
+            name: data.name,
+            role: data.role,
+            institutionId: data.institutionId,
+            childIds: data.childIds || [],
+            status: data.status,
+            phone: data.phone,
+          });
+          return { success: true, role: data.role };
+        }
+
+        // Normal active user login
         setUser({
           uid: cred.user.uid,
           email: cred.user.email,
@@ -119,15 +163,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           role: data.role,
           institutionId: data.institutionId,
           childIds: data.childIds || [],
+          status: data.status || 'active',
           phone: data.phone,
         });
         return { success: true, role: data.role };
       }
-      return { success: true };
+      
+      // No user data found
+      await signOut(auth);
+      return { success: false, error: 'User account not found' };
+      
     } catch (error: any) {
       let message = 'Invalid email or password';
       if (error?.code === 'auth/invalid-email') {
         message = 'Invalid email address';
+      } else if (error?.code === 'auth/user-not-found') {
+        message = 'No account found with this email';
+      } else if (error?.code === 'auth/wrong-password') {
+        message = 'Incorrect password';
+      } else if (error?.code === 'auth/too-many-requests') {
+        message = 'Too many failed attempts. Please try again later';
       }
       return { success: false, error: message };
     }
@@ -216,6 +271,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     role: User['role'];
     institutionId?: string;
     institutionName?: string;
+    phone?: string;
   }): Promise<{ success: boolean; error?: string }> => {
     if (BYPASS_AUTH) {
       // Dev bypass: allow signup flow but keep mock user
@@ -225,6 +281,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (userData.role === 'abs-admin' && !ALLOW_ADMIN_AUTH) {
         throw new Error('Admin signups are not allowed');
       }
+      
       const cred = await createUserWithEmailAndPassword(auth, userData.email, userData.password);
 
       let resolvedInstitutionId = userData.institutionId || '';
@@ -233,26 +290,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Institute signup: set pending without institution; abs-admin will create/assign institution
       if (userData.role === 'institute') {
         status = 'pending';
-        resolvedInstitutionId = '';
+        resolvedInstitutionId = ''; // No institution assigned until approved
+        
+        // Institution name is now required for new signups
+        if (!userData.institutionName?.trim()) {
+          throw new Error('Institution name is required for institute signup');
+        }
       }
 
       const payload: any = {
         uid: cred.user.uid,
-        name: userData.name,
+        name: userData.name.trim(),
         role: userData.role,
         institutionId: resolvedInstitutionId,
-        email: userData.email,
+        email: userData.email.toLowerCase(),
         status,
         createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
+
+      // Add phone if provided
+      if (userData.phone?.trim()) {
+        payload.phone = userData.phone.trim();
+      }
+
+      // Add requested institution name for institute users
+      if (userData.role === 'institute' && userData.institutionName) {
+        payload.requestedInstitutionName = userData.institutionName.trim();
+      }
+
+      // Add childIds for parent users
       if (userData.role === 'parent') {
         payload.childIds = [];
       }
+
       await setDoc(doc(db, 'users', cred.user.uid), payload);
 
       return { success: true };
     } catch (error: any) {
-      return { success: false, error: error.message };
+      console.error('Signup error:', error);
+      return { 
+        success: false, 
+        error: error.message || 'Failed to create account' 
+      };
     }
   };
 

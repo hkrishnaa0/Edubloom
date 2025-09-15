@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, CalendarDays, Pencil, Trash2, ListChecks, Brain, Search, Minus, PlusCircle } from 'lucide-react';
+import { Plus, CalendarDays, Pencil, Trash2, ListChecks, Brain, Search, Minus, PlusCircle, BookOpen } from 'lucide-react';
 
 // Utils
 function dedupeById<T extends { id: string }>(arr: T[]): T[] {
@@ -208,13 +208,36 @@ export default function ActivitiesPlanner() {
     })
   }
 
+  if (loading) {
+    return (
+      <div className="p-4 md:p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center space-y-3">
+            <div className="h-8 w-8 animate-spin mx-auto border-2 border-primary border-t-transparent rounded-full" />
+            <p className="text-muted-foreground">Loading activity plans...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-4 p-3 md:space-y-6 md:p-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold">{t('activitiesPlanner')}</h1>
-          <p className="text-sm md:text-base text-muted-foreground">{t('planActivities')}</p>
+    <div className="space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
+      {/* Enhanced Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <BookOpen className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold">{t('activitiesPlanner')}</h1>
+          </div>
+          <p className="text-muted-foreground">{t('planActivities')}</p>
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+            <span>{plans.length} plans</span>
+            <span>•</span>
+            <span>{activities.length} activities</span>
+            <span>•</span>
+            <span>{skills.length} skills</span>
+          </div>
         </div>
         <div className="flex flex-row flex-wrap gap-2 w-full sm:w-auto">
           {/* Search Sheet trigger */}

@@ -266,24 +266,54 @@ export const Notices: React.FC = () => {
     }
   };
 
-  return (
-    <div className="space-y-4 p-3 md:space-y-6 md:p-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
-        <div>
-          <h1 className="text-2xl font-bold font-lexend">{t('notices')}</h1>
-          <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
+  if (isLoading) {
+    return (
+      <div className="p-4 md:p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center space-y-3">
+            <div className="h-8 w-8 animate-spin mx-auto border-2 border-primary border-t-transparent rounded-full" />
+            <p className="text-muted-foreground">Loading notices...</p>
+          </div>
         </div>
-        <div className="ml-auto flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 pr-2 border-r">
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 p-4 md:p-6">
+      {/* Enhanced Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Megaphone className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold">{t('notices')}</h1>
+          </div>
+          <p className="text-muted-foreground">{t('stayUpdatedWithSchoolAnnouncements')}</p>
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+            <span>{notices.length} total notices</span>
+            {filteredNotices.length !== notices.length && (
+              <>
+                <span>•</span>
+                <span>{filteredNotices.length} filtered</span>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-2 pr-3 border-r">
             <Label htmlFor="dyn-trans-switch" className="text-sm whitespace-nowrap">Dynamic Translate</Label>
             <Switch id="dyn-trans-switch" checked={enableDynamicTranslate} onCheckedChange={setEnableDynamicTranslate} />
           </div>
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
-              <Button variant="secondary" className="sm:w-auto">
+              <Button variant="outline">
                 <Search className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">{t('search')}</span>
+                Filter & Search
+                {(searchTerm || selectedCategory !== 'all' || selectedPriority !== 'all') && (
+                  <Badge variant="secondary" className="ml-2 h-5 w-5 p-0 text-xs">
+                    {[searchTerm, selectedCategory !== 'all' ? '1' : '', selectedPriority !== 'all' ? '1' : ''].filter(Boolean).length}
+                  </Badge>
+                )}
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
@@ -354,9 +384,9 @@ export const Notices: React.FC = () => {
           {canCreateNotices && (
             <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
               <DialogTrigger asChild>
-                <Button variant="primary" className="hidden sm:inline-flex">
+                <Button>
                   <Plus className="w-4 h-4 mr-2" />
-                  {t('createNotice')}
+                  Create Notice
                 </Button>
               </DialogTrigger>
               <DialogTrigger asChild>
@@ -529,17 +559,26 @@ export const Notices: React.FC = () => {
         )}
         {!isLoading && deferredNotices.length === 0 && (
           <Card>
-            <CardContent className="text-center py-12">
-              <div className="text-muted-foreground">
-                <Megaphone className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">{t('noNoticesFound')}</h3>
-                <p className="text-sm">
-                  {searchTerm || selectedCategory !== 'all' || selectedPriority !== 'all'
-                    ? t('tryAdjustingYourSearchOrFilters')
-                    : t('noNoticesHaveBeenPostedYet')
-                  }
-                </p>
-              </div>
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <Megaphone className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-2">
+                {searchTerm || selectedCategory !== 'all' || selectedPriority !== 'all'
+                  ? 'No notices match your filters'
+                  : 'No notices posted yet'
+                }
+              </h3>
+              <p className="text-muted-foreground text-center mb-4">
+                {searchTerm || selectedCategory !== 'all' || selectedPriority !== 'all'
+                  ? 'Try adjusting your search criteria or filters to find more notices.'
+                  : 'Create your first notice to start sharing announcements with the community.'
+                }
+              </p>
+              {!searchTerm && selectedCategory === 'all' && selectedPriority === 'all' && canCreateNotices && (
+                <Button onClick={() => setIsCreateOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create First Notice
+                </Button>
+              )}
             </CardContent>
           </Card>
         )}

@@ -527,34 +527,57 @@ export const Students: React.FC = () => {
     }).length,
   };
 
-  return (
-    <div className="space-y-4 p-3 md:space-y-6 md:p-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 md:gap-4">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold">{t('students')}</h1>
-          <p className="text-sm md:text-base text-muted-foreground">
-            {t('manageStudents')}
-          </p>
+  if (isLoading && students.length === 0) {
+    return (
+      <div className="p-4 md:p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center space-y-3">
+            <div className="h-8 w-8 animate-spin mx-auto border-2 border-primary border-t-transparent rounded-full" />
+            <p className="text-muted-foreground">Loading students...</p>
+          </div>
         </div>
-        <div className="flex flex-row flex-wrap gap-2 w-full sm:w-auto">
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 p-4 md:p-6 max-w-7xl mx-auto">
+      {/* Enhanced Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Users className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold">{t('students')}</h1>
+          </div>
+          <p className="text-muted-foreground">{t('manageStudents')}</p>
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-1">
+              <UserCheck className="h-4 w-4" />
+              <span>{stats.totalStudents} students</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <GraduationCap className="h-4 w-4" />
+              <span>{categories.length} categories</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Clock className="h-4 w-4" />
+              <span>{stats.recentEnrollments} recent</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => openCategoryDialog()}
             variant="outline"
-            className="flex-1 sm:flex-none"
           >
-            <GraduationCap className="w-4 h-4 sm:mr-2" />
-            <span className="hidden sm:inline">{language === 'en' ? 'Manage Categories' : 'வகைகளை நிர்வகிக்கவும்'}</span>
+            <GraduationCap className="w-4 h-4 mr-2" />
+            Categories
           </Button>
           <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
             <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                className="flex-1 sm:flex-none"
-                aria-label={t('search')}
-              >
-                <Search className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">{t('search')}</span>
+              <Button variant="outline">
+                <Search className="w-4 h-4 mr-2" />
+                Search & Filter
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 sm:w-80">
@@ -618,13 +641,9 @@ export const Students: React.FC = () => {
           </Button>
           <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
             <DialogTrigger asChild>
-              <Button
-                disabled={isLoading}
-                className="w-full sm:w-auto"
-                aria-label={t('addStudent')}
-              >
-                {isLoading ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Plus className="w-4 h-4 sm:mr-2" />}
-                <span className="hidden sm:inline">{t('addStudent')}</span>
+              <Button disabled={isLoading}>
+                {isLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
+                Add Student
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-full w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-hidden">
