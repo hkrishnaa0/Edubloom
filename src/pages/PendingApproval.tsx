@@ -101,16 +101,6 @@ const PendingApproval: React.FC = () => {
               Sign Out
             </Button>
           </div>
-
-          {/* Contact Info */}
-          <div className="text-center text-sm text-muted-foreground">
-            <p>
-              Need help? Contact support at{' '}
-              <a href="mailto:support@edubloom.com" className="text-blue-600 hover:underline">
-                support@edubloom.com
-              </a>
-            </p>
-          </div>
         </CardContent>
       </Card>
     </div>
