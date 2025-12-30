@@ -1062,8 +1062,7 @@ export function mapLessonPlanToActivityPlan(lp: LessonPlan, teacherIdFallback?: 
 // Student Categories Management
 export async function getStudentCategories(institutionId: string): Promise<StudentCategory[]> {
   const institution = await getInstitution(institutionId);
-  if (!institution || !institution.categories) {
-    // Return default categories if none exist
+  if (!institution || !institution.categories || institution.categories.length === 0) {
     return [
       {
         id: 'cat-1',
@@ -1110,19 +1109,22 @@ export async function addStudentCategory(
   institutionId: string,
   categoryData: Omit<StudentCategory, 'id'>
 ): Promise<string> {
-  const institution = await getInstitution(institutionId);
-  if (!institution) throw new Error('Institution not found');
+  const institutionDoc = await getDoc(doc(db, 'institutions', institutionId));
+  if (!institutionDoc.exists()) throw new Error('Institution not found');
   
+  const institution = institutionDoc.data();
   const categories = institution.categories || [];
-  const maxOrder = categories.length > 0 ? Math.max(...categories.map(c => c.order)) : 0;
+  const maxOrder = categories.length > 0 ? Math.max(...categories.map((c: StudentCategory) => c.order)) : 0;
   const newCategory: StudentCategory = {
-    id: `cat-${Date.now()}`,
+    id: `cat-${Date.now()}-${Math.random().toString(36).substring(7)}`,
     ...categoryData,
     order: maxOrder + 1,
   };
   
+  const updatedCategories = [...categories, newCategory];
   await updateDoc(doc(db, 'institutions', institutionId), {
-    categories: arrayUnion(newCategory)
+    categories: updatedCategories,
+    updatedAt: new Date().toISOString()
   });
   
   return newCategory.id;
@@ -1133,21 +1135,24 @@ export async function updateStudentCategory(
   categoryId: string,
   updates: Partial<Pick<StudentCategory, 'displayName' | 'order' | 'isActive'>> & { updatedAt: string }
 ): Promise<void> {
-  const institution = await getInstitution(institutionId);
-  if (!institution) throw new Error('Institution not found');
+  const institutionDoc = await getDoc(doc(db, 'institutions', institutionId));
+  if (!institutionDoc.exists()) throw new Error('Institution not found');
   
-  const categories = institution.categories || [];
-  const categoryIndex = categories.findIndex(c => c.id === categoryId);
+  const institution = institutionDoc.data();
+  const categories: StudentCategory[] = institution.categories || [];
+  const categoryIndex = categories.findIndex((c: StudentCategory) => c.id === categoryId);
   if (categoryIndex === -1) throw new Error('Category not found');
   
-  categories[categoryIndex] = {
-    ...categories[categoryIndex],
+  const updatedCategories = [...categories];
+  updatedCategories[categoryIndex] = {
+    ...updatedCategories[categoryIndex],
     ...updates,
     updatedAt: new Date().toISOString(),
   };
   
   await updateDoc(doc(db, 'institutions', institutionId), {
-    categories
+    categories: updatedCategories,
+    updatedAt: new Date().toISOString()
   });
 }
 
@@ -1155,15 +1160,19 @@ export async function deleteStudentCategory(
   institutionId: string,
   categoryId: string
 ): Promise<void> {
-  const institution = await getInstitution(institutionId);
-  if (!institution) throw new Error('Institution not found');
+  const institutionDoc = await getDoc(doc(db, 'institutions', institutionId));
+  if (!institutionDoc.exists()) throw new Error('Institution not found');
   
-  const categories = (institution.categories || []).map(cat => 
+  const institution = institutionDoc.data();
+  const categories: StudentCategory[] = institution.categories || [];
+  
+  const updatedCategories = categories.map((cat: StudentCategory) => 
     cat.id === categoryId ? { ...cat, isActive: false, updatedAt: new Date().toISOString() } : cat
   );
   
   await updateDoc(doc(db, 'institutions', institutionId), {
-    categories
+    categories: updatedCategories,
+    updatedAt: new Date().toISOString()
   });
 }
 
