@@ -1122,7 +1122,7 @@ export async function addStudentCategory(
   };
   
   await updateDoc(doc(db, 'institutions', institutionId), {
-    categories: [...categories, newCategory]
+    categories: arrayUnion(newCategory)
   });
   
   return newCategory.id;
